@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg-glow" cx="30%" cy="22%" r="78%">
+      <stop offset="0%" stop-color="#1a1a24"/>
+      <stop offset="55%" stop-color="#0d0d12"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+    <radialGradient id="cyan-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#8b5cf6" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc-grad" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="52%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="hand-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4f4f5"/>
+      <stop offset="100%" stop-color="#a1a1aa"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base Surface -->
+  <rect width="512" height="512" rx="116" fill="url(#bg-glow)"/>
+  <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3"/>
+
+  <!-- Subtle Ambient Halo -->
+  <circle cx="256" cy="256" r="210" fill="url(#cyan-halo)"/>
+
+  <!-- Precision Outer Dial Track -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#27272a" stroke-width="20"/>
+
+  <!-- Tick Marks (12, 3, 6, 9) -->
+  <g stroke="#52525b" stroke-width="6" stroke-linecap="round">
+    <line x1="256" y1="68" x2="256" y2="84"/>
+    <line x1="444" y1="256" x2="428" y2="256"/>
+    <line x1="256" y1="444" x2="256" y2="428"/>
+    <line x1="68" y1="256" x2="84" y2="256"/>
+  </g>
+
+  <!-- Active Neon Chrono Arc (approx 270 deg C-shape) -->
+  <path
+    d="M 365 147 A 154 154 0 1 0 365 365"
+    fill="none"
+    stroke="url(#arc-grad)"
+    stroke-width="24"
+    stroke-linecap="round"
+    filter="url(#glow)"
+  />
+
+  <!-- Inner Glass Core Ring -->
+  <circle cx="256" cy="256" r="98" fill="#121216" fill-opacity="0.88" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3"/>
+
+  <!-- Stylized Clock / Task Check Vector inside Core -->
+  <path
+    d="M 256 196 L 256 256 L 304 282"
+    fill="none"
+    stroke="url(#hand-grad)"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="256" r="14" fill="#06b6d4" filter="url(#soft-glow)"/>
+  <circle cx="256" cy="256" r="6" fill="#09090b"/>
+
+  <!-- Live Amber Activity Pulse Dot on Orbital Tip -->
+  <circle cx="386" cy="256" r="16" fill="#f59e0b" filter="url(#soft-glow)"/>
+  <circle cx="386" cy="256" r="7" fill="#fef3c7"/>
+</svg>

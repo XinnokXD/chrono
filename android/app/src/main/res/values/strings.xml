@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Chrono</string>
+    <string name="title_activity_main">Chrono</string>
+    <string name="package_name">app.chrono.study</string>
+    <string name="custom_url_scheme">app.chrono.study</string>
+    <string name="google_oauth_android_client_id">13570323210-ee6qlo1ugb8r8s12auble770vf490tu7.apps.googleusercontent.com</string>
+    <string name="widget_description">ดูตารางเรียนประจำวัน สถานะกำลังเรียน/รอเข้าเรียน และงานด่วนใน 48 ชม. บนหน้าจอหลักได้ทันที</string>
+    <string name="widget_label">Chrono • ตารางเรียนวันนี้</string>
+    <string name="widget_mini_description">การ์ดขนาดกะทัดรัดแสดงวิชาที่กำลังเรียนหรือวิชาถัดไป เวลานับถอยหลัง และห้องเรียนบนหน้าโฮม</string>
+    <string name="widget_mini_label">Chrono • วิชาถัดไป (Mini 2×2)</string>
+    <string name="widget_tasks_description">ดูงานการบ้านและกิจกรรมที่ใกล้ถึงกำหนด พร้อมกดติ๊กทำเสร็จได้ทันทีจากหน้าจอหลัก</string>
+    <string name="widget_tasks_label">Chrono • เช็กลิสต์งานด่วน</string>
+</resources>

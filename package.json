@@ -1,0 +1,22 @@
+{
+  "name": "chrono-app",
+  "version": "1.6.0",
+  "description": "Chrono — ตารางเรียน งาน และกิจกรรม (Android / Capacitor)",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync android",
+    "build:android": "cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.2",
+    "@capacitor/local-notifications": "^6.1.0",
+    "@capacitor/share": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
