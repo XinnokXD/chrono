@@ -2,7 +2,9 @@ package app.chrono.study;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -61,6 +63,19 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void configureWebViewChrome() {
+        if (getBridge() == null) {
+            return;
+        }
+        final WebView webView = getBridge().getWebView();
+        if (webView != null) {
+            webView.setVerticalScrollBarEnabled(false);
+            webView.setHorizontalScrollBarEnabled(false);
+            webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        }
+    }
+
     @Override
     public void onCreate(Bundle bundle) {
         googleAuthLauncher = registerForActivityResult(
@@ -74,7 +89,33 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChronoWidgetPlugin.class);
         registerPlugin(ChronoGoogleDrivePlugin.class);
         super.onCreate(bundle);
+        configureWebViewChrome();
         captureTabExtra(getIntent());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                    return;
+                }
+                final WebView webView = getBridge().getWebView();
+                webView.evaluateJavascript(
+                    "(function(){try{return Boolean(window.__chronoHandleBack && window.__chronoHandleBack());}catch(e){return false;}})();",
+                    result -> {
+                        if (!"true".equals(result)) {
+                            runOnUiThread(() -> {
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                                setEnabled(true);
+                            });
+                        }
+                    }
+                );
+            }
+        });
     }
 
     @Override
@@ -88,6 +129,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        configureWebViewChrome();
         dispatchPendingTab();
         notifyWebViewResumed();
     }

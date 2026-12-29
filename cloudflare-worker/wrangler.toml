@@ -1,0 +1,12 @@
+name = "chrono-ai-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+DAILY_LIMIT = "10"
+GEMINI_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest"
+ALLOWED_ORIGINS = "https://localhost,capacitor://localhost,http://localhost,https://xinnokxd.github.io"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "44896a66d7a2425494d8c3170a97ef2c"

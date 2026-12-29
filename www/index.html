@@ -32,6 +32,7 @@
   <!-- Custom Cyber-Minimalist Glassmorphism, Accent Themes & Safe-Area Styles -->
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./styles-v17.css" />
+  <link rel="stylesheet" href="./styles-v18.css" />
   <script src="./vendor/qrcode.js" defer></script>
 </head>
 
@@ -243,7 +244,6 @@
       <section id="view-schedule" class="view-panel space-y-4" aria-label="ตารางเรียน">
         <header class="flex items-center justify-between gap-2 pt-1">
           <div>
-            <p class="text-[11px] font-mono-num uppercase tracking-wider accent-text">CLASS SCHEDULE</p>
             <h2 class="text-xl font-semibold tracking-tight text-zinc-50">ตารางเรียน</h2>
           </div>
 
@@ -483,7 +483,6 @@
       <section id="view-focus" class="view-panel space-y-4" aria-label="สอบและโหมดโฟกัส">
         <header class="flex items-center justify-between gap-2 pt-1">
           <div>
-            <p class="text-[11px] font-mono-num uppercase tracking-wider text-amber-400">EXAMS &amp; FOCUS</p>
             <h2 class="text-xl font-semibold tracking-tight text-zinc-50">สอบ &amp; โฟกัสอ่านหนังสือ</h2>
           </div>
           <button
@@ -567,7 +566,6 @@
               <span class="w-2 h-2 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.7)]"></span>
               <h3 class="text-sm font-semibold text-zinc-100">นับถอยหลังวันสอบ</h3>
             </div>
-            <button type="button" data-open-exam-modal="new" class="text-xs text-amber-300 font-medium">+ เพิ่มสอบ</button>
           </div>
           <div id="focus-exams-list" class="space-y-2.5">
             <!-- Dynamically rendered by features-v17.js -->
@@ -592,7 +590,7 @@
               <div>
                 <div class="flex items-center gap-2">
                   <h3 class="text-sm font-semibold text-zinc-100">Chrono</h3>
-                  <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded accent-pill">v1.7</span>
+                  <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded accent-pill">v1.8</span>
                   <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                 </div>
                 <p id="sw-status-text" class="text-xs text-zinc-400 mt-0.5">บันทึกอัตโนมัติในเครื่อง (Local Storage)</p>
@@ -609,7 +607,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1 border-t border-white/5">
-            <span id="update-check-status" class="truncate font-mono-num">เวอร์ชันปัจจุบัน v1.7.0</span>
+            <span id="update-check-status" class="truncate font-mono-num">เวอร์ชันปัจจุบัน v1.8.0</span>
             <div class="flex items-center gap-2.5 shrink-0">
               <a href="https://xinnokxd.github.io/chrono/privacy.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Privacy</a>
               <a href="https://xinnokxd.github.io/chrono/terms.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Terms</a>
@@ -1592,7 +1590,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v1.7</span>
+          <span class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v1.8</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ
@@ -1735,89 +1733,79 @@
   </div>
 
   <!-- ========================================================================
-       MODAL: AI SCHEDULE ASSISTANT (v1.7)
+       MODAL: CALM SINGLE-BOX AI ASSISTANT (v1.8)
        ======================================================================== -->
   <div id="modal-ai-schedule" class="modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="modal-ai-title">
-    <div class="modal-sheet v17-modal-scroll w-full max-w-[480px] rounded-t-3xl border border-white/10 bg-[#121217] p-5 pb-7 space-y-3.5">
-      <div class="flex items-center justify-between">
+    <div class="modal-sheet v17-modal-scroll w-full max-w-[480px] rounded-t-3xl border border-white/10 bg-[#121217] p-5 pb-6 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
         <div>
-          <h3 id="modal-ai-title" class="text-lg font-bold text-zinc-50">✨ AI ช่วยจัดตารางเรียน</h3>
-          <p class="text-xs text-zinc-400">แยกข้อความออฟไลน์ • อ่านรูปด้วย Gemini • วางแผนอ่านสอบ</p>
+          <h3 id="modal-ai-title" class="text-lg font-bold text-zinc-50 leading-snug">ให้ช่วยจัดการอะไรดี?</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">พิมพ์บอก วางแชท LINE หรือเลือกรูปตารางได้เลย</p>
         </div>
-        <button type="button" data-close-modal="modal-ai-schedule" aria-label="ปิด" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="v17-seg">
-        <button type="button" data-ai-tab="text" class="v17-seg-btn active">⚡ ข้อความ/JSON</button>
-        <button type="button" data-ai-tab="photo" class="v17-seg-btn">📷 จากรูปภาพ</button>
-        <button type="button" data-ai-tab="planner" class="v17-seg-btn">🗓️ แผนอ่านสอบ</button>
-      </div>
-
-      <!-- Panel 1: Offline Text / JSON Smart Parser -->
-      <div id="ai-panel-text" class="space-y-2.5">
-        <p class="text-[11px] text-zinc-400 leading-relaxed">
-          วางข้อความตารางเรียนจากเว็บลงทะเบียน, LINE หรือ JSON ที่ได้จาก ChatGPT/Gemini — แยกวัน เวลา รหัสวิชา และห้องเรียนให้อัตโนมัติแบบออฟไลน์ 100%
-        </p>
-        <textarea id="ai-text-input" class="v17-textarea font-mono-num" placeholder="ตัวอย่าง:&#10;จ. 09:30-11:00 140107 Anti-corruption PSB1309&#10;อ., ศ. 14:30-16:00 126349 Japan Foreign Policy PSB1204&#10;Mon/Thu 11:00-12:30 211100 Eating Well CB1220"></textarea>
-        <div class="flex items-center gap-2">
-          <button id="btn-ai-sample-text" type="button" class="v17-chip-btn">ใส่ตัวอย่าง</button>
-          <button id="btn-ai-parse-text" type="button" class="flex-1 py-2.5 rounded-xl accent-btn-primary text-xs font-bold active:scale-[0.98] transition">
-            วิเคราะห์และแยกคาบเรียน
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="v18-ai-clear" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/5 text-zinc-400 text-xs v18-press">ล้าง</button>
+          <button type="button" data-close-modal="modal-ai-schedule" aria-label="ปิด" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-zinc-400 v18-press">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <!-- Panel 2: Photo-to-Schedule (BYOK Gemini Vision + Copy Prompt) -->
-      <div id="ai-panel-photo" class="hidden space-y-3">
-        <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-3 space-y-2">
-          <div class="text-xs font-semibold text-zinc-200">วิธีฟรี ไม่ต้องใช้ API Key</div>
-          <p class="text-[11px] text-zinc-400">กดคัดลอก Prompt นี้ → ส่งพร้อมรูปตารางเรียนในแอป Gemini/ChatGPT → ก๊อป JSON กลับมาวางในแท็บ "ข้อความ/JSON" ได้เลย</p>
-          <button id="btn-ai-copy-prompt" type="button" class="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-zinc-200 text-xs font-semibold">
-            คัดลอก Prompt สำหรับ Gemini / ChatGPT
-          </button>
+      <!-- Single clean composer -->
+      <div class="v18-ai-composer">
+        <textarea
+          id="v18-ai-input"
+          class="v18-ai-textarea"
+          placeholder="เช่น ย้าย DB302 วันศุกร์เป็น 13:00-15:00&#10;หรือวางประกาศจากแชทอาจารย์ได้เลย..."
+        ></textarea>
+
+        <div id="v18-ai-photo-preview-wrap" class="hidden relative mt-2">
+          <img id="v18-ai-photo-preview" alt="ตัวอย่างรูปที่เลือก" class="w-full max-h-36 object-contain rounded-xl border border-white/10 bg-black/40" />
+          <button id="v18-ai-photo-remove" type="button" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/75 text-xs text-zinc-200 border border-white/15">ลบรูป</button>
         </div>
 
-        <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-3 space-y-2.5">
-          <div class="text-xs font-semibold text-purple-200">อ่านรูปโดยตรงในแอป (Gemini API Key ส่วนตัว)</div>
-          <input id="ai-gemini-key" type="password" placeholder="วาง Gemini API Key (เก็บในเครื่องคุณเท่านั้น)" class="cyber-input !py-2 !text-xs font-mono-num" autocomplete="off" />
-          <div class="flex items-center gap-2">
-            <label for="ai-photo-input" class="flex-1 text-center py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-zinc-200 text-xs font-semibold cursor-pointer">
-              📷 เลือกรูปตารางเรียน
-            </label>
-            <input id="ai-photo-input" type="file" accept="image/*" class="hidden" />
-            <button id="btn-ai-clear-key" type="button" class="v17-chip-btn">ล้างคีย์</button>
+        <div class="v18-ai-toolbar">
+          <label for="v18-ai-photo-input" class="v18-ai-photo-btn v18-press">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>ใช้รูปภาพ</span>
+          </label>
+          <input id="v18-ai-photo-input" type="file" accept="image/*" class="hidden" />
+          <button id="v18-ai-submit" type="button" class="v18-ai-submit-btn v18-press">จัดการให้เลย</button>
+        </div>
+      </div>
+
+      <!-- 3 human example chips -->
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-v18-preset="move" class="v18-ai-chip v18-press">เพิ่มงาน/ย้ายคาบ</button>
+        <button type="button" data-v18-preset="line" class="v18-ai-chip v18-press">วางแชทอาจารย์</button>
+        <button type="button" data-v18-preset="ask" class="v18-ai-chip v18-press">พรุ่งนี้เรียนอะไร</button>
+      </div>
+
+      <!-- Plain Thai approval cards -->
+      <div id="v18-ai-result" class="space-y-2.5"></div>
+
+      <!-- Quiet optional settings drawer (hidden by default) -->
+      <div class="pt-2 border-t border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between text-xs text-zinc-500">
+          <span>ทำงานได้แม้ไม่ต่อเน็ต</span>
+          <button id="v18-ai-toggle-setup" type="button" class="v18-quiet-link">ตั้งค่าอ่านรูป</button>
+        </div>
+
+        <div id="v18-ai-setup-drawer" class="hidden rounded-2xl bg-black/35 border border-white/10 p-3 space-y-2.5">
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            ถ้าผู้พัฒนาเปิดบริการกลางแล้ว เว้นว่างไว้ได้เลย — หรือใส่ลิงก์ Worker / คีย์ส่วนตัวเพื่ออ่านรูปตารางเรียนโดยตรง
+          </p>
+          <div class="space-y-1">
+            <label for="v18-proxy-url-input" class="block text-[11px] text-zinc-400">ลิงก์บริการ AI (ไม่บังคับ)</label>
+            <input id="v18-proxy-url-input" type="url" placeholder="https://chrono-ai-proxy.xxx.workers.dev" class="cyber-input !py-2 !text-xs font-mono-num" autocomplete="off" />
           </div>
-          <img id="ai-photo-preview" alt="ตัวอย่างรูปตารางเรียน" class="hidden w-full max-h-40 object-contain rounded-xl border border-white/10 bg-black/40" />
-          <button id="btn-ai-run-photo" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-400 to-cyan-400 text-zinc-950 text-xs font-bold active:scale-[0.98] transition">
-            ✨ ให้ AI แกะตารางจากรูป
-          </button>
-        </div>
-      </div>
-
-      <!-- Panel 3: Smart Exam Study Planner -->
-      <div id="ai-panel-planner" class="hidden space-y-2.5">
-        <p class="text-[11px] text-zinc-400">
-          ระบบหาช่วงเวลาว่างที่ไม่มีคาบเรียนใน 7 วันข้างหน้า เพื่อแนะนำรอบอ่านหนังสือเตรียมสอบให้อัตโนมัติ
-        </p>
-        <div id="ai-planner-list" class="space-y-2"></div>
-      </div>
-
-      <!-- Shared Parsed Classes Preview -->
-      <div id="ai-preview-wrap" class="hidden space-y-2.5 pt-2 border-t border-white/10">
-        <div class="flex items-center justify-between">
-          <span id="ai-preview-count" class="text-xs font-semibold text-emerald-300">พบ 0 คาบ</span>
-          <span class="text-[10.5px] text-zinc-500">ติ๊กเลือกคาบที่ต้องการนำเข้า</span>
-        </div>
-        <div id="ai-preview-list" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-ai-import-merge" type="button" class="py-2.5 rounded-xl accent-btn-primary text-xs font-bold">
-            + เพิ่มเข้าตาราง
-          </button>
-          <button id="btn-ai-import-replace" type="button" class="py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs font-semibold">
-            แทนที่ตารางเทอมนี้
-          </button>
+          <div class="space-y-1">
+            <label for="v18-gemini-key-input" class="block text-[11px] text-zinc-400">Gemini API Key ส่วนตัว (ไม่บังคับ)</label>
+            <input id="v18-gemini-key-input" type="password" placeholder="เก็บเฉพาะในเครื่องของคุณ" class="cyber-input !py-2 !text-xs font-mono-num" autocomplete="off" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="v18-ai-copy-prompt" type="button" class="v18-ghost-btn v18-press !text-xs !py-2">คัดลอกไปถามฟรี</button>
+            <button id="v18-ai-save-setup" type="button" class="v18-ai-submit-btn v18-press !text-xs !py-2">บันทึก</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1864,7 +1852,7 @@
         </label>
         <input id="share-qr-file-input" type="file" accept="image/*" class="hidden" />
 
-        <textarea id="share-import-input" class="v17-textarea font-mono-num" placeholder="หรือวางโค้ดแชร์ CHRONO1:... / ไฟล์ JSON ที่เพื่อนส่งมา"></textarea>
+        <textarea id="share-import-input" class="v17-textarea font-mono-num" placeholder="หรือวางโค้ดแชร์ CHRONO2:... / CHRONO1:... / JSON ที่เพื่อนส่งมา"></textarea>
         <button id="btn-share-parse-code" type="button" class="w-full py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 text-zinc-100 text-xs font-semibold">
           ตรวจสอบตารางเรียน
         </button>
@@ -1889,5 +1877,6 @@
   <script src="./features-v14.js" defer></script>
   <script src="./features-v16.js" defer></script>
   <script src="./features-v17.js" defer></script>
+  <script src="./features-v18.js" defer></script>
 </body>
 </html>

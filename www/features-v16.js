@@ -8,7 +8,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.8.0';
   const RELEASES_API = 'https://api.github.com/repos/XinnokXD/chrono/releases/latest';
   const RELEASES_PAGE = 'https://github.com/XinnokXD/chrono/releases/latest';
   const ONBOARDING_KEY = 'chrono_onboarding_done_v1';

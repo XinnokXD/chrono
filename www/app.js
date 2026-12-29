@@ -3343,7 +3343,7 @@
           notifications: [
             {
               id: 999001,
-              title: '🔔 ทดสอบการแจ้งเตือน Chrono v1.7 สำเร็จ!',
+              title: '🔔 ทดสอบการแจ้งเตือน Chrono v1.8 สำเร็จ!',
               body: 'ลองกดปุ่ม "✓ ทำเสร็จแล้ว" หรือ "⏰ เลื่อน 10 นาที" ด้านล่างได้เลย',
               channelId: NOTIF_CHANNEL_ID,
               actionTypeId: ACTION_TYPE_TASK,
@@ -3365,7 +3365,7 @@
     showToast('จะส่งการแจ้งเตือนในอีก 3 วินาที...', 'cyan');
     setTimeout(() => {
       fireWebNotification(
-        '🔔 ทดสอบการแจ้งเตือน Chrono v1.7 สำเร็จ!',
+        '🔔 ทดสอบการแจ้งเตือน Chrono v1.8 สำเร็จ!',
         'ระบบแจ้งเตือนตารางเรียน งาน และวันสอบพร้อมใช้งานแล้ว',
         'today'
       );
@@ -3581,7 +3581,7 @@
     };
     const plugin = getChronoWidgetPlugin();
     if (!isNativeAndroid() || !plugin || typeof plugin.pinWidget !== 'function') {
-      showToast(`ติดตั้ง Chrono-v1.7.apk บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
+      showToast(`ติดตั้ง Chrono-v1.8.apk บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
       return;
     }
     try {

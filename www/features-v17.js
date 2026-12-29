@@ -499,13 +499,13 @@
 
         return `
           <div class="v17-grade-row">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background:${core.escapeHtml(course.color || '#06b6d4')}"></span>
-                <span class="text-xs font-semibold text-zinc-100 truncate">${core.escapeHtml(course.code || course.name)}</span>
+            <div class="min-w-0 flex-1 pr-1">
+              <div class="flex items-start gap-1.5">
+                <span class="w-2 h-2 rounded-full shrink-0 mt-1.5" style="background:${core.escapeHtml(course.color || '#06b6d4')}"></span>
+                <span class="v18-gpa-title text-xs font-semibold text-zinc-100">${core.escapeHtml(course.name || course.code)}</span>
               </div>
-              <div class="text-[10.5px] text-zinc-400 truncate mt-0.5">
-                ${core.escapeHtml(course.name)}${hint ? ` • <span class="text-emerald-300">คะแนน ${pct}% ≈ ${hint}</span>` : ''}
+              <div class="v18-gpa-sub truncate font-mono-num">
+                ${core.escapeHtml(course.code || '')}${hint ? ` • <span class="text-emerald-300 font-sans">คะแนน ${pct}% ≈ ${hint}</span>` : ''}
               </div>
             </div>
             <div class="v17-grade-controls">
