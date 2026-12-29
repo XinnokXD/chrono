@@ -340,12 +340,68 @@
       }
     }
 
-    // Multi-task extraction (LINE chat / syllabus / timetable text)
+    // Multi-task extraction (LINE chat / syllabus / timetable / scores text)
     const classes = [];
     const tasks = [];
     const exams = [];
+    const scores = [];
     const fallbackCodeMatch = text.match(/\b([A-Z]{2,4}\d{3}|\d{6})\b/i);
     const fallbackCode = fallbackCodeMatch ? fallbackCodeMatch[1].toUpperCase() : '';
+    const uniqueCourses = core.getUniqueCourses ? core.getUniqueCourses() : [];
+
+    function parseScoreLine(line, codeHint) {
+      // Match patterns like "ได้ 26/30", "26 / 30", "ได้ 9 เต็ม 10", "ได้ 8.5 คะแนน", "18 จาก 20"
+      const fracMatch = line.match(/(?:ได้\s*)?(\d+(?:\.\d+)?)\s*(?:\/|เต็ม|จาก)\s*(\d+(?:\.\d+)?)(?:\s*คะแนน)?/i);
+      const singleScoreMatch = line.match(/(?:ได้|คะแนน)\s*(\d+(?:\.\d+)?)\s*(?:คะแนน|แต้ม|pt|pts)/i);
+      const hasScoreCue = /คะแนน|ได้\s*\d|เต็ม\s*\d|midterm|final|quiz|แล็บ|lab|เช็คชื่อ|รายงาน|กลางภาค|ปลายภาค|สอบย่อย|ควิซ/i.test(line);
+      if (!hasScoreCue || (!fracMatch && !singleScoreMatch)) return null;
+      // Avoid mis-parsing dates like 10/01 or times like 09:00 as scores when "วันที่" is present without "ได้/เต็ม/คะแนน"
+      if (fracMatch && /วันที่\s*\d+\/\d+/i.test(line) && !/ได้|เต็ม|คะแนน/.test(line)) return null;
+
+      const earned = Number(fracMatch ? fracMatch[1] : singleScoreMatch[1]);
+      const max = fracMatch ? Number(fracMatch[2]) : null;
+      if (!Number.isFinite(earned)) return null;
+
+      const weightMatch = line.match(/(?:น้ำหนัก|weight|คิดเป็น|สัดส่วน)?\s*(\d+(?:\.\d+)?)\s*%/i);
+      const weight = weightMatch ? Math.min(100, Number(weightMatch[1])) : null;
+
+      let code = codeHint || '';
+      if (!code && uniqueCourses.length) {
+        const hit = uniqueCourses.find((c) => c.name && line.toLowerCase().includes(c.name.toLowerCase().slice(0, 8)));
+        if (hit) code = hit.code;
+      }
+
+      const category = /กลางภาค|midterm/i.test(line)
+        ? 'midterm'
+        : /ปลายภาค|final/i.test(line)
+        ? 'final'
+        : /quiz|สอบย่อย|ควิซ/i.test(line)
+        ? 'quiz'
+        : 'classwork';
+
+      let label = line
+        .replace(/\b([A-Z]{2,4}\d{3}|\d{6})\b/gi, '')
+        .replace(/วิชา/g, '')
+        .replace(/(?:ได้\s*)?\d+(?:\.\d+)?\s*(?:\/|เต็ม|จาก)\s*\d+(?:\.\d+)?(?:\s*คะแนน)?/gi, '')
+        .replace(/(?:ได้|คะแนน)\s*\d+(?:\.\d+)?\s*(?:คะแนน|แต้ม|pt|pts)/gi, '')
+        .replace(/\(?\s*(?:น้ำหนัก|weight|คิดเป็น|สัดส่วน)?\s*\d+(?:\.\d+)?\s*%\s*\)?/gi, '')
+        .replace(/^(?:จด|บันทึก|เพิ่ม)(?:คะแนน)?\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!label) {
+        label = category === 'midterm' ? 'สอบกลางภาค (Midterm)' : category === 'final' ? 'สอบปลายภาค (Final)' : category === 'quiz' ? 'สอบย่อย (Quiz)' : 'คะแนนเก็บ';
+      }
+
+      return {
+        code: (code || uniqueCourses[0]?.code || 'GENERAL').toUpperCase(),
+        label: label.slice(0, 60),
+        category,
+        earned: Math.max(0, earned),
+        max: max && max > 0 ? max : null,
+        weight: weight && weight > 0 ? weight : null,
+        note: '',
+      };
+    }
 
     lines.forEach((line) => {
       const cm = line.match(/\b([A-Z]{2,4}\d{3}|\d{6})\b/i);
@@ -360,7 +416,10 @@
           ? bldgMatch[1].toUpperCase()
           : '';
 
-      if (/สอบ/.test(line) && !/วางแผนอ่าน/.test(line)) {
+      const scoreDraft = !timeRange ? parseScoreLine(line, code) : null;
+      if (scoreDraft) {
+        scores.push(scoreDraft);
+      } else if (/สอบ/.test(line) && !/วางแผนอ่าน/.test(line)) {
         const dt = parseThaiDateStr(line);
         const tm = singleTime ? `${core.pad2(singleTime[1])}:${singleTime[2]}` : '09:00';
         exams.push({
@@ -386,8 +445,8 @@
       }
     });
 
-    if (classes.length || tasks.length || exams.length) {
-      return { kind: 'multi', classes, tasks, exams };
+    if (classes.length || tasks.length || exams.length || scores.length) {
+      return { kind: 'multi', classes, tasks, exams, scores };
     }
 
     // Fallback single line -> quick task draft if user typed something short
@@ -406,6 +465,7 @@
           },
         ],
         exams: [],
+        scores: [],
       };
     }
 
@@ -441,7 +501,8 @@
     }
 
     const prompt = `คุณคือผู้ช่วยตารางเรียน Chrono (ประเทศไทย) วิเคราะห์ข้อมูลแล้วตอบเป็น JSON Object เท่านั้น:
-{ "kind": "multi", "summary": "สรุปสั้นๆ", "classes": [{ "day": 1, "code": "CS301", "name": "...", "startTime": "09:30", "endTime": "11:00", "room": "" }], "tasks": [{ "code": "", "title": "...", "dueDate": "YYYY-MM-DD", "dueTime": "23:59" }], "exams": [{ "code": "", "title": "...", "dateTime": "YYYY-MM-DDTHH:mm", "type": "final", "room": "" }] }
+{ "kind": "multi", "summary": "สรุปสั้นๆ", "classes": [{ "day": 1, "code": "CS301", "name": "...", "startTime": "09:30", "endTime": "11:00", "room": "" }], "tasks": [{ "code": "", "title": "...", "dueDate": "YYYY-MM-DD", "dueTime": "23:59" }], "exams": [{ "code": "", "title": "...", "dateTime": "YYYY-MM-DDTHH:mm", "type": "final", "room": "" }], "scores": [{ "code": "CS301", "label": "สอบกลางภาค", "category": "midterm", "earned": 26, "max": 30, "weight": 25, "note": "" }] }
+category ของ scores: "classwork" | "quiz" | "midterm" | "final"
 todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
 
     const parts = [{ text: prompt }];
@@ -585,33 +646,86 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
       return;
     }
 
-    // Multi-item approval list (classes + tasks + exams)
+    // Multi-item approval list (scores + tasks + exams + classes)
+    const SCORE_CAT_TH = { classwork: 'คะแนนเก็บ', quiz: 'Quiz', midterm: 'กลางภาค', final: 'ปลายภาค' };
+    const normScoreKey = (str) => String(str || '').toLowerCase().replace(/[\s()\-_/]+/g, '');
     const items = [];
+
+    (result.scores || []).forEach((s) => {
+      const code = String(s.code || core.getUniqueCourses?.()?.[0]?.code || 'GENERAL').toUpperCase();
+      const label = String(s.label || 'คะแนนเก็บ').trim().slice(0, 60);
+      const cat = SCORE_CAT_TH[s.category] ? s.category : (/กลางภาค|midterm/i.test(label) ? 'midterm' : /ปลายภาค|final/i.test(label) ? 'final' : /quiz|สอบย่อย|ควิซ/i.test(label) ? 'quiz' : 'classwork');
+      const earned = Math.max(0, Number(s.earned) || 0);
+      const max = s.max !== null && s.max !== undefined && Number(s.max) > 0 ? Number(s.max) : null;
+      const weight = s.weight !== null && s.weight !== undefined && Number(s.weight) > 0 ? Math.min(100, Number(s.weight)) : null;
+
+      const existingList = core.appState.data.scoreLogs?.[code] || [];
+      const dupMatch = existingList.find((ex) => {
+        const a = normScoreKey(ex.label);
+        const b = normScoreKey(label);
+        return a === b || (a && b && (a.includes(b) || b.includes(a)));
+      });
+
+      const scoreStr = max ? `${earned} / ${max}` : `+${earned} คะแนน`;
+      const weightStr = weight ? ` • น้ำหนัก ${weight}%` : '';
+      items.push({
+        kind: 'score',
+        tag: `คะแนน • ${SCORE_CAT_TH[cat]}`,
+        color: '#34d399',
+        raw: { ...s, code, label, category: cat, earned, max, weight },
+        title: `${code} — ${label}`,
+        meta: `${scoreStr}${weightStr}`,
+        dupExisting: dupMatch || null,
+        dupMode: dupMatch ? 'update' : 'new',
+      });
+    });
+
     (result.tasks || []).forEach((t) => items.push({ kind: 'task', tag: 'งาน', color: '#c084fc', raw: t, title: t.title || 'งานใหม่', meta: `${t.code ? t.code + ' • ' : ''}${t.dueDate || ''} ${t.dueTime || ''}`.trim() }));
     (result.exams || []).forEach((e) => items.push({ kind: 'exam', tag: 'วันสอบ', color: '#fbbf24', raw: e, title: e.title || 'วันสอบ', meta: `${e.code ? e.code + ' • ' : ''}${String(e.dateTime || '').replace('T', ' ')}${e.room ? ' • ' + e.room : ''}` }));
     (result.classes || []).forEach((c) => items.push({ kind: 'class', tag: 'คาบเรียน', color: '#22d3ee', raw: c, title: `${c.code ? c.code + ' ' : ''}${c.name || 'รายวิชา'}`, meta: `วัน${DAY_SHORT[Number(c.day) || 0]} ${c.startTime || ''}–${c.endTime || ''}${c.room ? ' • ' + c.room : ''}` }));
 
     if (!items.length) {
-      out.innerHTML = `<div class="v18-ai-card text-xs text-zinc-300">ยังอ่านไม่เจอรายการชัดเจน ลองเขียนสั้น ๆ เช่น "ส่งรายงาน AI340 ศุกร์หน้า 23:59" ครับ</div>`;
+      out.innerHTML = `<div class="v18-ai-card text-xs text-zinc-300">ยังอ่านไม่เจอรายการชัดเจน ลองเขียนสั้น ๆ เช่น "CS301 กลางภาคได้ 26/30" หรือ "ส่งรายงาน AI340 ศุกร์หน้า 23:59" ครับ</div>`;
       return;
     }
 
     out.innerHTML = `
       <div class="space-y-2.5">
-        <div class="text-xs font-semibold text-zinc-300">เจอ ${items.length} รายการ เลือกอันที่จะเพิ่มได้เลย</div>
-        <div class="space-y-2 max-h-56 overflow-y-auto v18-stagger">
+        <div class="text-xs font-semibold text-zinc-300">เจอ ${items.length} รายการ เลือกอันที่จะบันทึกได้เลย</div>
+        <div class="space-y-2 max-h-64 overflow-y-auto v18-stagger">
           ${items.map((it, idx) => `
-            <label class="v18-ai-card flex items-start gap-2.5 cursor-pointer">
-              <input type="checkbox" checked data-v18-idx="${idx}" class="mt-1 accent-cyan-400" />
+            <div class="v18-ai-card flex items-start gap-2.5">
+              <input type="checkbox" checked data-v18-idx="${idx}" class="mt-1 accent-cyan-400 cursor-pointer" />
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold" style="color:${it.color}">${it.tag}</div>
                 <div class="text-sm text-zinc-100 leading-snug mt-0.5">${esc(it.title)}</div>
                 ${it.meta ? `<div class="text-xs text-zinc-400 font-mono-num mt-0.5">${esc(it.meta)}</div>` : ''}
+                ${it.dupExisting ? `
+                  <div class="text-[10.5px] text-amber-300 mt-1">
+                    พบรายการคล้ายกัน: "${esc(it.dupExisting.label)}" (${it.dupExisting.max ? `${it.dupExisting.earned}/${it.dupExisting.max}` : `+${it.dupExisting.earned}`})
+                  </div>
+                  <div class="v20-dup-bar">
+                    <button type="button" data-v18-dup="${idx}" data-dup-mode="update" class="v20-dup-pill active">อัปเดตทับของเดิม</button>
+                    <button type="button" data-v18-dup="${idx}" data-dup-mode="new" class="v20-dup-pill">เพิ่มเป็นรายการใหม่</button>
+                  </div>
+                ` : ''}
               </div>
-            </label>`).join('')}
+            </div>`).join('')}
         </div>
-        <button type="button" id="v18-ai-apply-all" class="v18-ai-submit-btn v18-press w-full !py-2.5">เพิ่ม ${items.length} รายการ</button>
+        <button type="button" id="v18-ai-apply-all" class="v18-ai-submit-btn v18-press w-full !py-2.5">บันทึก ${items.length} รายการ</button>
       </div>`;
+
+    out.querySelectorAll('[data-v18-dup]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.v18Dup);
+        const mode = btn.dataset.dupMode;
+        if (!items[idx]) return;
+        items[idx].dupMode = mode;
+        out.querySelectorAll(`[data-v18-dup="${idx}"]`).forEach((b) => {
+          b.classList.toggle('active', b.dataset.dupMode === mode);
+        });
+      });
+    });
 
     document.getElementById('v18-ai-apply-all')?.addEventListener('click', () => {
       const checked = Array.from(out.querySelectorAll('input[data-v18-idx]:checked')).map((el) => items[Number(el.dataset.v18Idx)]).filter(Boolean);
@@ -621,8 +735,37 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
       }
       saveUndoSnapshot();
       let added = 0;
+      let scoreTouched = false;
       checked.forEach((it) => {
-        if (it.kind === 'task') {
+        if (it.kind === 'score') {
+          const s = it.raw;
+          if (!core.appState.data.scoreLogs || typeof core.appState.data.scoreLogs !== 'object') {
+            core.appState.data.scoreLogs = {};
+          }
+          if (!Array.isArray(core.appState.data.scoreLogs[s.code])) {
+            core.appState.data.scoreLogs[s.code] = [];
+          }
+          const arr = core.appState.data.scoreLogs[s.code];
+          const entry = {
+            id: it.dupExisting && it.dupMode === 'update' ? it.dupExisting.id : `sc_${Date.now()}_${added}`,
+            label: s.label,
+            category: s.category || 'classwork',
+            earned: s.earned,
+            max: s.max,
+            weight: s.weight,
+            note: String(s.note || 'บันทึกด้วยผู้ช่วย AI').slice(0, 100),
+            createdAt: new Date().toISOString(),
+            isMock: false,
+          };
+          if (it.dupExisting && it.dupMode === 'update') {
+            const existIdx = arr.findIndex((x) => x.id === it.dupExisting.id);
+            if (existIdx !== -1) arr[existIdx] = entry;
+            else arr.push(entry);
+          } else {
+            arr.push(entry);
+          }
+          scoreTouched = true;
+        } else if (it.kind === 'task') {
           core.appState.data.tasks.unshift({
             id: `t_${Date.now()}_${added}`,
             title: String(it.raw.title || 'งานใหม่').slice(0, 120),
@@ -666,11 +809,12 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
       });
       core.saveState?.();
       core.renderAll?.();
+      if (scoreTouched) window.ChronoV14?.renderScoresView?.();
       out.innerHTML = '';
       const ta = document.getElementById('v18-ai-input');
       if (ta) ta.value = '';
       core.closeModal?.('modal-ai-schedule');
-      notifyWithUndo(`เพิ่ม ${added} รายการเรียบร้อยแล้ว`, 'emerald');
+      notifyWithUndo(`บันทึก ${added} รายการเรียบร้อยแล้ว`, 'emerald');
     });
   }
 
@@ -785,6 +929,7 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
     });
 
     const PRESETS = {
+      score: 'CS301 สอบกลางภาคได้ 26/30 น้ำหนัก 25%\nAI340 แล็บ 3 ได้ 9 เต็ม 10 (น้ำหนัก 5%)',
       move: 'ย้าย DB302 วันศุกร์เป็น 13:00-15:00',
       line: 'ประกาศอาจารย์ AI340\n- ส่งรายงาน Lab 5 วันที่ 3 ม.ค. 23:59\n- สอบกลางภาค AI340 วันที่ 10 ม.ค. 09:00 ห้อง IT304\n- เสาร์ 13:00-15:00 AI340 เรียนชดเชย ห้อง IT304',
       ask: 'พรุ่งนี้เรียนอะไรบ้าง',

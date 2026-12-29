@@ -853,6 +853,411 @@
     } catch {}
   }
 
+  const FOCUS_AUDIO_STORAGE = 'chrono_focus_audio_v1';
+  const FOCUS_ISLAND_STORAGE = 'chrono_focus_island_v1';
+  const FOCUS_SOUND_LABELS = {
+    off: 'ปิดอยู่',
+    rain: '🌧️ ฝนตก',
+    brown: '🌊 โฟกัสลึก',
+    cafe: '☕ คาเฟ่',
+    lofi: '🎹 Lo-Fi',
+    custom: '✨ เพลงฉัน',
+  };
+
+  const focusAudio = {
+    preset: 'off',
+    volume: 60,
+    autoSync: true,
+    customUrl: '',
+    customName: '',
+    playing: false,
+    previewing: false,
+    ctx: null,
+    masterGain: null,
+    nodes: [],
+    chordTimer: null,
+    htmlAudio: null,
+    objectUrl: '',
+  };
+
+  let focusIslandEnabled = false;
+  let lastFocusNativeState = '';
+
+  function loadFocusExtras() {
+    try {
+      const raw = localStorage.getItem(FOCUS_AUDIO_STORAGE);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && typeof s === 'object') {
+          if (FOCUS_SOUND_LABELS[s.preset]) focusAudio.preset = s.preset;
+          if (Number.isFinite(Number(s.volume))) focusAudio.volume = Math.max(5, Math.min(100, Number(s.volume)));
+          if (typeof s.autoSync === 'boolean') focusAudio.autoSync = s.autoSync;
+          if (typeof s.customUrl === 'string') focusAudio.customUrl = s.customUrl;
+          if (typeof s.customName === 'string') focusAudio.customName = s.customName;
+        }
+      }
+    } catch {}
+    try {
+      focusIslandEnabled = localStorage.getItem(FOCUS_ISLAND_STORAGE) === '1';
+    } catch {}
+  }
+
+  function saveFocusAudioPrefs() {
+    try {
+      localStorage.setItem(
+        FOCUS_AUDIO_STORAGE,
+        JSON.stringify({
+          preset: focusAudio.preset,
+          volume: focusAudio.volume,
+          autoSync: focusAudio.autoSync,
+          customUrl: focusAudio.customUrl,
+          customName: focusAudio.customName,
+        }),
+      );
+    } catch {}
+  }
+
+  function getChronoFocusPlugin() {
+    return window.Capacitor?.Plugins?.ChronoFocus || null;
+  }
+
+  function triggerFocusFeedback(isStarting) {
+    try {
+      if (window.ChronoDevice?.feedback) window.ChronoDevice.feedback();
+      else navigator.vibrate?.(isStarting ? 16 : 10);
+    } catch {}
+
+    const btn = document.getElementById('btn-focus-toggle');
+    if (btn) {
+      btn.classList.remove('is-pop');
+      void btn.offsetWidth;
+      btn.classList.add('is-pop');
+    }
+
+    if (isStarting) {
+      const ripple = document.getElementById('focus-timer-ripple');
+      if (ripple) {
+        ripple.classList.remove('is-burst');
+        void ripple.offsetWidth;
+        ripple.classList.add('is-burst');
+      }
+    }
+  }
+
+  function stopFocusAudioNodes(immediate = false) {
+    if (focusAudio.chordTimer) {
+      clearInterval(focusAudio.chordTimer);
+      focusAudio.chordTimer = null;
+    }
+    if (focusAudio.masterGain && focusAudio.ctx) {
+      try {
+        const now = focusAudio.ctx.currentTime;
+        focusAudio.masterGain.gain.cancelScheduledValues(now);
+        if (immediate) {
+          focusAudio.masterGain.gain.setValueAtTime(0.0001, now);
+        } else {
+          focusAudio.masterGain.gain.setValueAtTime(Math.max(0.0001, focusAudio.masterGain.gain.value), now);
+          focusAudio.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+        }
+      } catch {}
+    }
+    const oldNodes = focusAudio.nodes.slice();
+    focusAudio.nodes = [];
+    setTimeout(() => {
+      oldNodes.forEach((n) => {
+        try { n.stop?.(); } catch {}
+        try { n.disconnect?.(); } catch {}
+      });
+    }, immediate ? 0 : 380);
+
+    if (focusAudio.htmlAudio) {
+      try { focusAudio.htmlAudio.pause(); } catch {}
+    }
+    focusAudio.playing = false;
+    focusAudio.previewing = false;
+    renderFocusAudioUI();
+  }
+
+  function createNoiseBuffer(ctx, mode = 'pink', seconds = 3) {
+    const sampleRate = ctx.sampleRate;
+    const len = sampleRate * seconds;
+    const buffer = ctx.createBuffer(2, len, sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const out = buffer.getChannelData(ch);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        if (mode === 'brown') {
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          out[i] = lastOut * 2.8;
+        } else {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
+          b6 = white * 0.115926;
+        }
+      }
+    }
+    return buffer;
+  }
+
+  function startFocusAudio(isPreview = false) {
+    if (focusAudio.preset === 'off') {
+      stopFocusAudioNodes(true);
+      return;
+    }
+    stopFocusAudioNodes(true);
+
+    const vol = Math.max(0.05, Math.min(1, focusAudio.volume / 100));
+
+    if (focusAudio.preset === 'custom') {
+      const src = focusAudio.objectUrl || focusAudio.customUrl;
+      if (!src) {
+        C()?.showToast?.('กรุณาวางลิงก์เสียง หรือเลือกไฟล์เพลงในเครื่องก่อนนะครับ', 'amber');
+        renderFocusAudioUI();
+        return;
+      }
+      if (!focusAudio.htmlAudio) {
+        focusAudio.htmlAudio = new Audio();
+        focusAudio.htmlAudio.loop = true;
+        focusAudio.htmlAudio.playsInline = true;
+      }
+      if (focusAudio.htmlAudio.src !== src) {
+        focusAudio.htmlAudio.src = src;
+      }
+      focusAudio.htmlAudio.volume = vol;
+      focusAudio.htmlAudio
+        .play()
+        .then(() => {
+          focusAudio.playing = true;
+          focusAudio.previewing = isPreview;
+          renderFocusAudioUI();
+        })
+        .catch(() => {
+          C()?.showToast?.('ไม่สามารถเล่นไฟล์เสียงนี้ได้ ลองตรวจสอบลิงก์หรือเลือกไฟล์ใหม่', 'rose');
+          focusAudio.playing = false;
+          focusAudio.previewing = false;
+          renderFocusAudioUI();
+        });
+      return;
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!focusAudio.ctx) focusAudio.ctx = new AudioCtx();
+      const ctx = focusAudio.ctx;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(vol * 0.42, ctx.currentTime + 0.5);
+      master.connect(ctx.destination);
+      focusAudio.masterGain = master;
+
+      const nodes = [];
+      if (focusAudio.preset === 'rain') {
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 'pink', 3);
+        src.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1150;
+        bp.Q.value = 0.55;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 3400;
+        src.connect(bp);
+        bp.connect(lp);
+        lp.connect(master);
+        src.start();
+        nodes.push(src, bp, lp);
+      } else if (focusAudio.preset === 'brown') {
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 'brown', 4);
+        src.loop = true;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 320;
+        src.connect(lp);
+        lp.connect(master);
+        src.start();
+        nodes.push(src, lp);
+      } else if (focusAudio.preset === 'cafe') {
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 'brown', 4);
+        src.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 520;
+        bp.Q.value = 0.9;
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.22;
+        lfoGain.gain.value = 120;
+        lfo.connect(lfoGain);
+        lfoGain.connect(bp.frequency);
+        src.connect(bp);
+        bp.connect(master);
+        src.start();
+        lfo.start();
+        nodes.push(src, bp, lfo, lfoGain);
+      } else if (focusAudio.preset === 'lofi') {
+        // Warm offline procedural Lo-Fi Rhodes pad + subtle vinyl texture (0 KB!)
+        const vinyl = ctx.createBufferSource();
+        vinyl.buffer = createNoiseBuffer(ctx, 'pink', 3);
+        vinyl.loop = true;
+        const vFilter = ctx.createBiquadFilter();
+        vFilter.type = 'highpass';
+        vFilter.frequency.value = 1800;
+        const vGain = ctx.createGain();
+        vGain.gain.value = 0.06;
+        vinyl.connect(vFilter);
+        vFilter.connect(vGain);
+        vGain.connect(master);
+        vinyl.start();
+        nodes.push(vinyl, vFilter, vGain);
+
+        const chords = [
+          [261.63, 329.63, 392.0, 493.88], // Cmaj7
+          [220.0, 261.63, 329.63, 392.0],  // Am7
+          [174.61, 220.0, 261.63, 329.63], // Fmaj7
+          [196.0, 246.94, 293.66, 392.0],  // G6
+        ];
+        let step = 0;
+        const playPad = () => {
+          if (!focusAudio.playing || !focusAudio.ctx || !focusAudio.masterGain) return;
+          const chord = chords[step % chords.length];
+          step++;
+          const now = ctx.currentTime;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 920;
+          lp.connect(master);
+          chord.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = idx === 0 ? 'triangle' : 'sine';
+            osc.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.09, now + 0.65);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 3.95);
+            osc.connect(g);
+            g.connect(lp);
+            osc.start(now);
+            osc.stop(now + 4.05);
+          });
+        };
+        focusAudio.playing = true;
+        playPad();
+        focusAudio.chordTimer = setInterval(playPad, 4000);
+      }
+
+      focusAudio.nodes = nodes;
+      focusAudio.playing = true;
+      focusAudio.previewing = isPreview;
+      renderFocusAudioUI();
+    } catch {
+      focusAudio.playing = false;
+      focusAudio.previewing = false;
+      renderFocusAudioUI();
+    }
+  }
+
+  function updateFocusAudioVolume() {
+    const vol = Math.max(0.05, Math.min(1, focusAudio.volume / 100));
+    if (focusAudio.htmlAudio) focusAudio.htmlAudio.volume = vol;
+    if (focusAudio.masterGain && focusAudio.ctx) {
+      try {
+        focusAudio.masterGain.gain.setTargetAtTime(vol * 0.42, focusAudio.ctx.currentTime, 0.08);
+      } catch {}
+    }
+  }
+
+  function syncFocusAudioWithTimer() {
+    if (!focusAudio.autoSync) return;
+    const t = v17State.timer;
+    if (t.running && focusAudio.preset !== 'off') {
+      if (!focusAudio.playing) startFocusAudio(false);
+    } else if (!focusAudio.previewing && focusAudio.playing) {
+      stopFocusAudioNodes(false);
+    }
+  }
+
+  function renderFocusAudioUI() {
+    const box = document.getElementById('focus-audio-panel');
+    const status = document.getElementById('focus-audio-status');
+    const volEl = document.getElementById('focus-audio-volume');
+    const volLbl = document.getElementById('focus-audio-vol-lbl');
+    const syncChk = document.getElementById('focus-audio-autosync');
+    const customWrap = document.getElementById('focus-custom-audio-wrap');
+    const customUrlEl = document.getElementById('focus-custom-url');
+    const customNameEl = document.getElementById('focus-custom-track-name');
+    const previewBtn = document.getElementById('btn-focus-audio-preview');
+
+    if (box) box.classList.toggle('is-playing', focusAudio.playing);
+    if (status) {
+      const lbl = FOCUS_SOUND_LABELS[focusAudio.preset] || 'ปิดอยู่';
+      status.textContent = focusAudio.playing ? `${lbl} • ${focusAudio.volume}%` : lbl;
+    }
+    if (volEl) volEl.value = String(focusAudio.volume);
+    if (volLbl) volLbl.textContent = `${focusAudio.volume}%`;
+    if (syncChk) syncChk.checked = Boolean(focusAudio.autoSync);
+    if (customWrap) customWrap.classList.toggle('hidden', focusAudio.preset !== 'custom');
+    if (customUrlEl && !customUrlEl.matches(':focus')) customUrlEl.value = focusAudio.customUrl || '';
+    if (customNameEl) {
+      customNameEl.textContent = focusAudio.customName || (focusAudio.customUrl ? 'ใช้ลิงก์เสียงออนไลน์' : 'ยังไม่ได้เลือกเพลง');
+    }
+    if (previewBtn) previewBtn.textContent = focusAudio.playing ? 'หยุดฟัง' : 'ทดลองฟัง';
+
+    document.querySelectorAll('[data-focus-sound]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.focusSound === focusAudio.preset);
+    });
+  }
+
+  function syncNativeFocusService(force = false) {
+    const plugin = getChronoFocusPlugin();
+    if (!C()?.isNativeAndroid?.() || !plugin) return;
+    const t = v17State.timer;
+    const totalMs = getModeDurationMs(t.mode);
+    const remMs = Math.max(0, t.running && t.endAt ? t.endAt - Date.now() : t.remainingMs);
+    const isBreak = t.mode !== 'focus';
+    const modeLabel = t.mode === 'focus' ? 'โหมดโฟกัส' : t.mode === 'short' ? 'พักสั้น' : 'พักยาว';
+    const accentHex = window.ChronoV20?.getWidgetThemePayload?.()?.accent || (isBreak ? '#34d399' : '#22d3ee');
+
+    const sig = `${t.running}|${t.mode}|${t.courseCode}|${t.endAt || Math.round(remMs / 1000)}|${focusIslandEnabled}|${accentHex}`;
+    if (!force && sig === lastFocusNativeState) return;
+    lastFocusNativeState = sig;
+
+    if (t.running && t.endAt) {
+      plugin.startFocusTimer?.({
+        endAt: t.endAt,
+        remainingMs: remMs,
+        totalMs,
+        running: true,
+        isBreak,
+        title: t.courseCode ? `${modeLabel} • ${t.courseCode}` : modeLabel,
+        islandEnabled: focusIslandEnabled,
+        accentColor: accentHex,
+      }).catch(() => {});
+    } else if (remMs > 0 && remMs < totalMs) {
+      plugin.pauseFocusTimer?.({
+        remainingMs: remMs,
+        totalMs,
+        isBreak,
+        title: t.courseCode ? `${modeLabel} • ${t.courseCode}` : modeLabel,
+        islandEnabled: focusIslandEnabled,
+        accentColor: accentHex,
+      }).catch(() => {});
+    } else {
+      plugin.stopFocusTimer?.().catch(() => {});
+    }
+  }
+
   function applyKeepScreenOn(enabled) {
     const plugin = C()?.getChronoWidgetPlugin?.();
     if (C()?.isNativeAndroid?.() && plugin && typeof plugin.setKeepScreenOn === 'function') {
@@ -875,26 +1280,36 @@
     const core = C();
     if (!core) return;
     const t = v17State.timer;
+    const card = core.$('#focus-timer-card');
     const display = core.$('#focus-timer-display');
     const sub = core.$('#focus-timer-sub');
     const ring = core.$('#focus-timer-ring');
     const playBtn = core.$('#btn-focus-toggle');
+    const playIcon = core.$('#btn-focus-toggle-icon');
     const playLbl = core.$('#btn-focus-toggle-label');
     const keepChk = core.$('#focus-keep-screen-on');
+    const islandChk = core.$('#focus-island-toggle');
 
     const totalMs = getModeDurationMs(t.mode);
     const remMs = Math.max(0, t.running && t.endAt ? t.endAt - Date.now() : t.remainingMs);
+    const isPausedMid = !t.running && remMs < totalMs && remMs > 0;
     const totalSec = Math.ceil(remMs / 1000);
     const mm = Math.floor(totalSec / 60);
     const ss = totalSec % 60;
 
     if (display) display.textContent = `${core.pad2(mm)}:${core.pad2(ss)}`;
     if (sub) {
-      const modeName = t.mode === 'focus' ? 'โหมดโฟกัส' : t.mode === 'short' ? 'พักสายตาสั้น' : 'พักยาว';
-      sub.textContent = `${modeName}${t.courseCode ? ` • ${t.courseCode}` : ''} • รอบ ${t.sessionsInCycle % 4 || (t.running ? 1 : 0)}/4`;
+      const modeName = t.mode === 'focus' ? 'โฟกัส' : t.mode === 'short' ? 'พักสั้น' : 'พักยาว';
+      const stateTag = t.running ? '● ' : isPausedMid ? '❚❚ พัก • ' : '';
+      sub.textContent = `${stateTag}${modeName}${t.courseCode ? ` • ${t.courseCode}` : ''} • รอบ ${t.sessionsInCycle % 4 || (t.running ? 1 : 0)}/4`;
     }
 
     const isBreak = t.mode !== 'focus';
+    if (card) {
+      card.classList.toggle('is-running', Boolean(t.running));
+      card.classList.toggle('is-paused', isPausedMid);
+      card.classList.toggle('is-break', isBreak);
+    }
     if (ring) {
       ring.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
       const remainingRatio = totalMs > 0 ? Math.min(1, Math.max(0, remMs / totalMs)) : 1;
@@ -903,9 +1318,18 @@
       ring.classList.toggle('is-idle', !t.running && remMs >= totalMs);
     }
 
-    if (playBtn) playBtn.classList.toggle('is-break', isBreak);
-    if (playLbl) playLbl.textContent = t.running ? 'หยุดชั่วคราว' : (remMs < totalMs && remMs > 0 ? 'ทำต่อ' : 'เริ่มโฟกัส');
+    if (playBtn) {
+      playBtn.classList.toggle('is-break', isBreak);
+      playBtn.classList.toggle('is-running', Boolean(t.running));
+    }
+    if (playIcon) {
+      playIcon.innerHTML = t.running
+        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+    }
+    if (playLbl) playLbl.textContent = t.running ? 'หยุดชั่วคราว' : (isPausedMid ? 'ทำต่อ' : 'เริ่มโฟกัส');
     if (keepChk) keepChk.checked = Boolean(t.keepScreenOn);
+    if (islandChk) islandChk.checked = Boolean(focusIslandEnabled);
 
     core.$$('[data-focus-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.focusMode === t.mode);
@@ -932,6 +1356,7 @@
     t.running = false;
     t.endAt = null;
     applyKeepScreenOn(false);
+    stopFocusAudioNodes(false);
 
     if (t.mode === 'focus' && autoCompleted) {
       if (!core.appState.data.focusStats || typeof core.appState.data.focusStats !== 'object') {
@@ -960,10 +1385,12 @@
     t.remainingMs = getModeDurationMs(t.mode);
     persistTimerState();
     renderFocusTimerUI();
+    syncNativeFocusService(true);
   }
 
   function toggleFocusTimer() {
     const t = v17State.timer;
+    const willStart = !t.running;
     if (t.running) {
       t.remainingMs = Math.max(1000, t.endAt - Date.now());
       t.endAt = null;
@@ -974,8 +1401,11 @@
       t.running = true;
       if (t.keepScreenOn) applyKeepScreenOn(true);
     }
+    triggerFocusFeedback(willStart);
     persistTimerState();
     renderFocusTimerUI();
+    syncFocusAudioWithTimer();
+    syncNativeFocusService(true);
   }
 
   function resetFocusTimer() {
@@ -984,8 +1414,10 @@
     t.endAt = null;
     t.remainingMs = getModeDurationMs(t.mode);
     applyKeepScreenOn(false);
+    if (!focusAudio.previewing && focusAudio.playing) stopFocusAudioNodes(false);
     persistTimerState();
     renderFocusTimerUI();
+    syncNativeFocusService(true);
   }
 
   function setFocusMode(mode) {
@@ -2063,6 +2495,123 @@
       persistTimerState();
     });
 
+    // Floating Dynamic Island toggle (requests Android Overlay permission cleanly if needed)
+    core.$('#focus-island-toggle')?.addEventListener('change', async (e) => {
+      const want = Boolean(e.target.checked);
+      if (want && core.isNativeAndroid?.()) {
+        const plugin = getChronoFocusPlugin();
+        try {
+          const perm = await plugin?.checkOverlayPermission?.();
+          if (perm && !perm.granted) {
+            focusIslandEnabled = true;
+            try { localStorage.setItem(FOCUS_ISLAND_STORAGE, '1'); } catch {}
+            core.showToast('กรุณาเปิดสิทธิ์ "แสดงทับแอปอื่น" เพื่อโชว์แคปซูลลอยเวลาออกจากแอป', 'cyan');
+            await plugin?.requestOverlayPermission?.();
+            return;
+          }
+        } catch {}
+      }
+      focusIslandEnabled = want;
+      try { localStorage.setItem(FOCUS_ISLAND_STORAGE, want ? '1' : '0'); } catch {}
+      getChronoFocusPlugin()?.setIslandEnabled?.({ enabled: want }).catch(() => {});
+      syncNativeFocusService(true);
+      core.showToast(want ? 'เปิดแคปซูลลอย (Island) เมื่อออกจากแอปแล้ว' : 'ปิดแคปซูลลอยแล้ว (ยังแสดงแถบแจ้งเตือนปกติ)', 'cyan');
+    });
+
+    // Hybrid Focus Audio Bar controls
+    core.$('#btn-focus-audio-expand')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const body = core.$('#focus-audio-body');
+      if (!body) return;
+      const open = body.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', String(open));
+      core.refreshIcons?.();
+    });
+
+    core.$$('[data-focus-sound]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.focusSound;
+        if (!FOCUS_SOUND_LABELS[next]) return;
+        focusAudio.preset = next;
+        saveFocusAudioPrefs();
+        if (next === 'off') {
+          stopFocusAudioNodes(false);
+        } else if (v17State.timer.running || focusAudio.playing) {
+          startFocusAudio(focusAudio.previewing);
+        } else {
+          renderFocusAudioUI();
+        }
+      });
+    });
+
+    core.$('#focus-audio-volume')?.addEventListener('input', (e) => {
+      focusAudio.volume = Math.max(5, Math.min(100, Number(e.target.value) || 60));
+      saveFocusAudioPrefs();
+      updateFocusAudioVolume();
+      renderFocusAudioUI();
+    });
+
+    core.$('#focus-audio-autosync')?.addEventListener('change', (e) => {
+      focusAudio.autoSync = Boolean(e.target.checked);
+      saveFocusAudioPrefs();
+    });
+
+    core.$('#btn-focus-audio-preview')?.addEventListener('click', () => {
+      if (focusAudio.playing) {
+        stopFocusAudioNodes(false);
+      } else {
+        if (focusAudio.preset === 'off') {
+          focusAudio.preset = 'rain';
+          saveFocusAudioPrefs();
+        }
+        startFocusAudio(true);
+      }
+    });
+
+    core.$('#btn-focus-custom-save')?.addEventListener('click', () => {
+      const url = (core.$('#focus-custom-url')?.value || '').trim();
+      if (!url || !/^https?:\/\//i.test(url)) {
+        core.showToast('กรุณาวางลิงก์ http:// หรือ https:// ของไฟล์เสียงครับ', 'amber');
+        return;
+      }
+      if (focusAudio.objectUrl) {
+        try { URL.revokeObjectURL(focusAudio.objectUrl); } catch {}
+        focusAudio.objectUrl = '';
+      }
+      focusAudio.customUrl = url;
+      focusAudio.customName = url.split('/').pop()?.split('?')[0]?.slice(0, 28) || 'เพลงออนไลน์';
+      focusAudio.preset = 'custom';
+      saveFocusAudioPrefs();
+      startFocusAudio(!v17State.timer.running);
+      core.showToast('บันทึกลิงก์เพลงโฟกัสแล้ว ✓', 'emerald');
+    });
+
+    core.$('#focus-custom-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (focusAudio.objectUrl) {
+        try { URL.revokeObjectURL(focusAudio.objectUrl); } catch {}
+      }
+      focusAudio.objectUrl = URL.createObjectURL(file);
+      focusAudio.customName = file.name.slice(0, 30);
+      focusAudio.preset = 'custom';
+      saveFocusAudioPrefs();
+      startFocusAudio(!v17State.timer.running);
+      core.showToast(`เลือกเพลง "${focusAudio.customName}" แล้ว`, 'emerald');
+    });
+
+    // Listen to native Android Notification / Floating Island button events!
+    window.addEventListener('chronoFocusAction', (ev) => {
+      const action = ev?.detail?.action || ev?.detail;
+      if (action === 'toggle') {
+        toggleFocusTimer();
+      } else if (action === 'stop') {
+        resetFocusTimer();
+      } else if (action === 'complete') {
+        completeCurrentTimerSession(true);
+      }
+    });
+
     // Delegated clicks & changes
     document.addEventListener('click', (e) => {
       const t = e.target;
@@ -2188,8 +2737,11 @@
     v17State.initialized = true;
     ensureSemesters();
     loadTimerState();
+    loadFocusExtras();
     bindV17Events();
     onRenderAll();
+    renderFocusAudioUI();
+    syncNativeFocusService(true);
   }
 
   function startOrResumeFocusFromGap({ preset = '25/5', startNow = false } = {}) {
@@ -2222,10 +2774,13 @@
       t.endAt = Date.now() + Math.max(1000, t.remainingMs);
       t.running = true;
       if (t.keepScreenOn) applyKeepScreenOn(true);
+      triggerFocusFeedback(true);
+      syncFocusAudioWithTimer();
     }
 
     persistTimerState();
     renderFocusTimerUI();
+    syncNativeFocusService(true);
     return { status: startNow ? 'started' : 'prepared', preset: p, running: t.running };
   }
 

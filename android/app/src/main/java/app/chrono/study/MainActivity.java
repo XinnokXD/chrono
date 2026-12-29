@@ -65,6 +65,49 @@ public class MainActivity extends BridgeActivity {
         public void icons(final boolean dark) {
             runOnUiThread(() -> applySystemIcons(dark));
         }
+
+        @JavascriptInterface
+        public void saveLaunchTheme(final String bgHex, final boolean dark) {
+            try {
+                if (bgHex == null || bgHex.trim().isEmpty()) return;
+                int parsed = Color.parseColor(bgHex.trim());
+                getSharedPreferences("ChronoLaunchTheme", MODE_PRIVATE)
+                    .edit()
+                    .putInt("bgColor", parsed)
+                    .putBoolean("isDark", dark)
+                    .apply();
+                runOnUiThread(() -> applyLaunchBackground(parsed, dark));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void applyLaunchBackground(int bgColor, boolean dark) {
+        try {
+            Window window = getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bgColor));
+            }
+            View contentRoot = findViewById(android.R.id.content);
+            if (contentRoot != null) {
+                contentRoot.setBackgroundColor(bgColor);
+            }
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().setBackgroundColor(bgColor);
+            }
+            applySystemIcons(dark);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private int getSavedLaunchBg() {
+        return getSharedPreferences("ChronoLaunchTheme", MODE_PRIVATE)
+            .getInt("bgColor", Color.parseColor("#071116"));
+    }
+
+    private boolean getSavedLaunchDark() {
+        return getSharedPreferences("ChronoLaunchTheme", MODE_PRIVATE)
+            .getBoolean("isDark", true);
     }
 
     public void setAuthPlugin(ChronoGoogleDrivePlugin plugin) {
@@ -126,7 +169,7 @@ public class MainActivity extends BridgeActivity {
                 window.setStatusBarContrastEnforced(false);
                 window.setNavigationBarContrastEnforced(false);
             }
-            applySystemIcons(true);
+            applyLaunchBackground(getSavedLaunchBg(), getSavedLaunchDark());
 
             final View contentRoot = findViewById(android.R.id.content);
             if (contentRoot != null) {
@@ -227,7 +270,7 @@ public class MainActivity extends BridgeActivity {
             webView.setHorizontalScrollBarEnabled(false);
             webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-            webView.setBackgroundColor(Color.TRANSPARENT);
+            webView.setBackgroundColor(getSavedLaunchBg());
             if (!bridgeBound) {
                 webView.addJavascriptInterface(new ChronoNativeBridge(), "ChronoNative");
                 webView.addJavascriptInterface(new ChronoDeviceBridge(), "ChronoDevice");
@@ -249,8 +292,22 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private static volatile MainActivity sInstance = null;
+
+    public static void dispatchFocusAction(final String action) {
+        final MainActivity act = sInstance;
+        if (act == null || act.getBridge() == null || act.getBridge().getWebView() == null) return;
+        final WebView webView = act.getBridge().getWebView();
+        final String safeAction = action == null ? "" : action.replaceAll("[^a-zA-Z0-9_]", "");
+        webView.post(() -> webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('chronoFocusAction',{detail:{action:'" + safeAction + "'}}));",
+            null
+        ));
+    }
+
     @Override
     public void onCreate(Bundle bundle) {
+        sInstance = this;
         googleAuthLauncher = registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(),
             result -> {
@@ -261,6 +318,7 @@ public class MainActivity extends BridgeActivity {
         );
         registerPlugin(ChronoWidgetPlugin.class);
         registerPlugin(ChronoGoogleDrivePlugin.class);
+        registerPlugin(ChronoFocusPlugin.class);
         super.onCreate(bundle);
         setupEdgeToEdge();
         configureWebViewChrome();
@@ -303,8 +361,22 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        sInstance = this;
+        ChronoFocusService.notifyAppVisibility(this, true);
         configureWebViewChrome();
         dispatchPendingTab();
         notifyWebViewResumed();
+    }
+
+    @Override
+    public void onPause() {
+        ChronoFocusService.notifyAppVisibility(this, false);
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (sInstance == this) sInstance = null;
+        super.onDestroy();
     }
 }

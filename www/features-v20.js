@@ -439,9 +439,17 @@
       widgetStyle: prefs.widgetStyle || 'solid',
     };
 
-    // Meta theme color + Native Edge-to-Edge icons (0ms lag!)
+    // Meta theme color + Native Edge-to-Edge icons & launch background (0ms cold-start flash!)
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', v.bg);
+    try {
+      localStorage.setItem('chrono_launch_bg', JSON.stringify({ bg: v.bg, dark: Boolean(dark) }));
+      const pp = document.getElementById('v20-prepaint-order');
+      if (pp) pp.remove();
+    } catch {}
+    try {
+      window.ChronoDevice?.saveLaunchTheme?.(v.bg, Boolean(dark));
+    } catch {}
     syncSystemIcons(dark);
 
     if (persist) {
@@ -2078,6 +2086,8 @@
     restorePrefs,
     getWidgetThemePayload: () => (lastWidgetTheme ? { ...lastWidgetTheme, widgetStyle: prefs.widgetStyle || 'solid' } : null),
     renderWidgetPreview,
+    renderHero: renderLabHero,
+    renderTodayMini: renderLabTodayMini,
     getPrefs: () => ({ ...prefs }),
     openStudio: handleStudioOpen,
     refresh: () => {
@@ -2092,8 +2102,8 @@
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 50));
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    setTimeout(boot, 50);
+    boot();
   }
 })();

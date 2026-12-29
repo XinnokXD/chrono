@@ -38,6 +38,9 @@ const SYSTEM_PROMPT = `คุณคือผู้ช่วยจัดการ
   "exams": [
     { "code": "CS301", "title": "สอบปลายภาค Algorithms", "dateTime": "2027-01-05T09:00", "type": "final", "room": "SC201", "seat": "", "note": "" }
   ],
+  "scores": [
+    { "code": "CS301", "label": "สอบกลางภาค", "category": "midterm", "earned": 26, "max": 30, "weight": 25, "note": "" }
+  ],
   "move": { "code": "DB302", "fromDay": null, "toDay": 5, "startTime": "13:00", "endTime": "15:00" },
   "deleteTarget": { "code": "EN204", "day": 2 }
 }
@@ -46,6 +49,7 @@ const SYSTEM_PROMPT = `คุณคือผู้ช่วยจัดการ
 - เวลาเป็นรูปแบบ 24 ชั่วโมง HH:mm
 - วันที่อ้างอิงจาก todayIso ที่ให้มา (ถ้ามีคำว่า "พรุ่งนี้", "ศุกร์หน้า")
 - ถ้าวิชาเดียวเรียนหลายวัน ให้แยก object ตามวัน
+- scores.category ใช้ค่า: "classwork" | "quiz" | "midterm" | "final" (weight เป็นตัวเลข % เช่น 20 หรือ null ถ้าไม่ระบุ)
 - ใส่เฉพาะ array ที่มีข้อมูลจริง อันไหนไม่มีให้เป็น []
 - ถ้าเป็นคำสั่งย้ายคาบ ให้ตั้ง kind="move_class" และเติม move
 - ถ้าเป็นคำสั่งลบคาบ ให้ตั้ง kind="delete_class" และเติม deleteTarget
@@ -136,6 +140,7 @@ function extractJsonObject(text) {
     classes: Array.isArray(parsed.classes) ? parsed.classes.slice(0, 40) : [],
     tasks: Array.isArray(parsed.tasks) ? parsed.tasks.slice(0, 30) : [],
     exams: Array.isArray(parsed.exams) ? parsed.exams.slice(0, 20) : [],
+    scores: Array.isArray(parsed.scores) ? parsed.scores.slice(0, 30) : [],
     move: parsed.move && typeof parsed.move === 'object' ? parsed.move : null,
     deleteTarget: parsed.deleteTarget && typeof parsed.deleteTarget === 'object' ? parsed.deleteTarget : null,
   };

@@ -718,6 +718,7 @@
   function sanitizeScoreLogsMap(rawScores) {
     const out = {};
     if (!rawScores || typeof rawScores !== 'object') return out;
+    const validCats = new Set(['classwork', 'quiz', 'midterm', 'final']);
     Object.entries(rawScores).forEach(([k, arr]) => {
       if (!k || !Array.isArray(arr)) return;
       const code = String(k).trim().toUpperCase().slice(0, 16);
@@ -726,9 +727,13 @@
         .map((item) => ({
           id: typeof item.id === 'string' && item.id ? item.id : uid('sc'),
           label: String(item.label || '').trim().slice(0, 60),
+          category: validCats.has(item.category) ? item.category : 'classwork',
           earned: Math.max(0, Math.min(1000, Number(item.earned) || 0)),
           max: item.max !== '' && item.max !== null && item.max !== undefined && Number(item.max) > 0
             ? Math.min(1000, Number(item.max))
+            : null,
+          weight: item.weight !== '' && item.weight !== null && item.weight !== undefined && Number(item.weight) > 0
+            ? Math.min(100, Number(item.weight))
             : null,
           note: String(item.note || '').trim().slice(0, 100),
           createdAt: item.createdAt || new Date().toISOString(),
@@ -983,6 +988,10 @@
    * Returns true if the hero state transitioned (e.g. waiting -> live or live -> next).
    */
   function renderHeroCard(now = new Date(), forceRender = false) {
+    if (document.documentElement.dataset.v20 === '1' && window.ChronoV20?.renderHero) {
+      window.ChronoV20.renderHero(now);
+      return false;
+    }
     const status = computeLiveClassStatus(now);
     const container = $('#hero-card-container');
     const stateChanged = appState.heroKey !== status.key;
@@ -1277,7 +1286,9 @@
 
     // Render Today's Mini Schedule Timeline
     const miniContainer = $('#today-schedule-mini');
-    if (todayClasses.length === 0) {
+    if (document.documentElement.dataset.v20 === '1' && window.ChronoV20?.renderTodayMini) {
+      window.ChronoV20.renderTodayMini(now);
+    } else if (todayClasses.length === 0) {
       miniContainer.innerHTML = `
         <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">

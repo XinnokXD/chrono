@@ -548,6 +548,22 @@
     if (target === 'scores') renderScoresView();
   }
 
+  const SCORE_CATEGORIES = {
+    classwork: 'คะแนนเก็บ',
+    quiz: 'Quiz',
+    midterm: 'กลางภาค',
+    final: 'ปลายภาค',
+  };
+
+  function inferScoreCategory(label, explicitCat) {
+    if (SCORE_CATEGORIES[explicitCat]) return explicitCat;
+    const s = String(label || '');
+    if (/กลางภาค|midterm/i.test(s)) return 'midterm';
+    if (/ปลายภาค|final/i.test(s)) return 'final';
+    if (/quiz|สอบย่อย|ควิซ/i.test(s)) return 'quiz';
+    return 'classwork';
+  }
+
   function renderScoresView() {
     const core = C();
     const summaryEl = core?.$('#scores-summary-bar');
@@ -579,8 +595,15 @@
       const totalEarned = items.reduce((sum, it) => sum + (Number(it.earned) || 0), 0);
       const maxItems = items.filter((it) => it.max !== null && Number(it.max) > 0);
       const totalMax = maxItems.reduce((sum, it) => sum + Number(it.max), 0);
-      const pct = totalMax > 0 ? Math.min(100, Math.round((totalEarned / totalMax) * 100)) : null;
-      return { course, items, totalEarned, totalMax, pct };
+      const weightedItems = items.filter((it) => it.weight !== null && Number(it.weight) > 0 && it.max !== null && Number(it.max) > 0);
+      const totalWeight = weightedItems.reduce((sum, it) => sum + Number(it.weight), 0);
+      const weightedEarned = weightedItems.reduce((sum, it) => sum + (Number(it.earned) / Number(it.max)) * Number(it.weight), 0);
+      const pct = totalWeight > 0
+        ? Math.min(100, Math.round((weightedEarned / totalWeight) * 100))
+        : totalMax > 0
+        ? Math.min(100, Math.round((totalEarned / totalMax) * 100))
+        : null;
+      return { course, items, totalEarned, totalMax, totalWeight, weightedEarned, pct };
     });
 
     // Show courses that already have recorded scores first
@@ -590,7 +613,7 @@
       summaryEl.innerHTML = `
         <div class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-xs font-semibold text-zinc-100">สรุปการบันทึกคะแนนเก็บ</div>
+            <div class="text-xs font-semibold text-zinc-100">สรุปการบันทึกคะแนน</div>
             <div class="text-[11px] text-zinc-400 mt-0.5">บันทึกแล้ว ${totalEntries} หัวข้อ ใน ${coursesWithScores} / ${courses.length} วิชา</div>
           </div>
           <button type="button" data-open-score-modal="new" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold active:scale-95 transition">
@@ -601,11 +624,15 @@
     }
 
     listEl.innerHTML = courseRows
-      .map(({ course, items, totalEarned, totalMax, pct }) => {
+      .map(({ course, items, totalEarned, totalMax, totalWeight, weightedEarned, pct }) => {
         const itemsHtml = items.length
           ? items
               .map((it) => {
+                const cat = inferScoreCategory(it.label, it.category);
+                const catLabel = SCORE_CATEGORIES[cat] || 'คะแนนเก็บ';
                 const scoreStr = it.max ? `${formatNum(it.earned)} / ${formatNum(it.max)}` : `+${formatNum(it.earned)}`;
+                const hasWeight = it.weight !== null && it.weight !== undefined && Number(it.weight) > 0;
+                const contrib = hasWeight && it.max ? ((Number(it.earned) / Number(it.max)) * Number(it.weight)).toFixed(1) : null;
                 return `
                   <button
                     type="button"
@@ -614,7 +641,11 @@
                     class="w-full text-left flex items-center justify-between gap-2 rounded-xl bg-white/[0.035] hover:bg-white/[0.07] border border-white/[0.06] px-3 py-2 transition active:scale-[0.99]"
                   >
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs font-medium text-zinc-100 truncate">${core.escapeHtml(it.label)}</div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="v20-score-cat is-${cat}">${catLabel}</span>
+                        ${hasWeight ? `<span class="v20-score-weight">น้ำหนัก ${formatNum(it.weight)}%${contrib ? ` (+${contrib}%)` : ''}</span>` : ''}
+                      </div>
+                      <div class="text-xs font-medium text-zinc-100 truncate mt-1">${core.escapeHtml(it.label)}</div>
                       ${it.note ? `<div class="text-[10px] text-zinc-500 truncate mt-0.5">${core.escapeHtml(it.note)}</div>` : ''}
                     </div>
                     <span class="font-mono-num text-xs font-bold text-emerald-300 shrink-0">${scoreStr}</span>
@@ -622,11 +653,13 @@
                 `;
               })
               .join('')
-          : '<p class="text-[11px] text-zinc-500 py-1">ยังไม่มีรายการคะแนน — กด "+ เพิ่มหัวข้อ" เพื่อจดคะแนนเช็คชื่อ รายงาน หรือ Quiz</p>';
+          : '<p class="text-[11px] text-zinc-500 py-1">ยังไม่มีรายการคะแนน — กด "+ เพิ่มหัวข้อ" หรือให้ AI ช่วยจดคะแนนได้เลย</p>';
 
         const totalBadge =
           items.length === 0
             ? '<span class="font-mono-num text-[11px] text-zinc-500">0 คะแนน</span>'
+            : totalWeight > 0
+            ? `<span class="font-mono-num text-xs font-bold text-emerald-300">ถ่วงน้ำหนัก ${formatNum(weightedEarned)} / ${formatNum(totalWeight)}% <span class="text-[10px] text-zinc-400">(${pct}%)</span></span>`
             : totalMax > 0
             ? `<span class="font-mono-num text-xs font-bold text-emerald-300">${formatNum(totalEarned)} / ${formatNum(totalMax)} <span class="text-[10px] text-zinc-400">(${pct}%)</span></span>`
             : `<span class="font-mono-num text-xs font-bold text-emerald-300">รวม ${formatNum(totalEarned)} คะแนน</span>`;
@@ -637,7 +670,7 @@
 
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-mono-num text-xs font-bold" style="color:${course.color}">${core.escapeHtml(course.code)}</span>
                   ${totalBadge}
                 </div>
@@ -684,27 +717,33 @@
       .join('');
 
     const delBtn = core.$('#btn-delete-score-modal');
+    const catEl = core.$('#score-category');
+    const weightEl = core.$('#score-weight');
     if (scoreId && scoreId !== 'new' && prefillCourse) {
       const code = prefillCourse.toUpperCase();
       const item = (core.appState.data.scoreLogs?.[code] || []).find((x) => x.id === scoreId);
       if (!item) return;
-      core.$('#modal-score-title').textContent = 'แก้ไขรายการคะแนนเก็บ';
+      core.$('#modal-score-title').textContent = 'แก้ไขรายการคะแนน';
       core.$('#score-id').value = item.id;
       select.value = code;
       select.dataset.prevCourse = code;
       core.$('#score-label').value = item.label || '';
+      if (catEl) catEl.value = inferScoreCategory(item.label, item.category);
+      if (weightEl) weightEl.value = item.weight !== null && item.weight !== undefined ? item.weight : '';
       core.$('#score-earned').value = item.earned;
       core.$('#score-max').value = item.max !== null && item.max !== undefined ? item.max : '';
       core.$('#score-note').value = item.note || '';
       delBtn.classList.remove('hidden');
     } else {
-      core.$('#modal-score-title').textContent = 'บันทึกคะแนนเก็บ';
+      core.$('#modal-score-title').textContent = 'บันทึกคะแนน';
       core.$('#score-id').value = '';
       select.value = prefillCourse && courses.some((c) => c.code === prefillCourse.toUpperCase())
         ? prefillCourse.toUpperCase()
         : courses[0].code;
       select.dataset.prevCourse = '';
       core.$('#score-label').value = '';
+      if (catEl) catEl.value = 'classwork';
+      if (weightEl) weightEl.value = '';
       core.$('#score-earned').value = '';
       core.$('#score-max').value = '';
       core.$('#score-note').value = '';
@@ -722,6 +761,9 @@
     const courseCode = (core.$('#score-course').value || '').toUpperCase();
     const prevCourse = (core.$('#score-course').dataset.prevCourse || '').toUpperCase();
     const label = core.$('#score-label').value.trim();
+    const category = inferScoreCategory(label, core.$('#score-category')?.value);
+    const weightRaw = (core.$('#score-weight')?.value || '').trim();
+    const weight = weightRaw !== '' && Number(weightRaw) > 0 ? Math.min(100, Number(weightRaw)) : null;
     const earned = Number(core.$('#score-earned').value);
     const maxRaw = core.$('#score-max').value.trim();
     const max = maxRaw !== '' && Number(maxRaw) > 0 ? Number(maxRaw) : null;
@@ -743,8 +785,10 @@
     const entry = {
       id: id || core.uid('sc'),
       label,
+      category,
       earned: Math.max(0, earned),
       max,
+      weight,
       note,
       createdAt: new Date().toISOString(),
       isMock: false,
@@ -1434,8 +1478,10 @@
     core.$$('[data-score-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const input = core.$('#score-label');
+        const catEl = core.$('#score-category');
         if (input) {
           input.value = btn.dataset.scorePreset;
+          if (catEl) catEl.value = inferScoreCategory(input.value, '');
           input.focus();
         }
       });
@@ -1558,6 +1604,7 @@
     checkClassConflicts,
     openCourseHub,
     openScoreModal,
+    renderScoresView,
     setTasksSubView,
     exportTimetablePNG,
     openDriveSyncModal,
