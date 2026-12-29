@@ -32,8 +32,15 @@ public class ChronoTasksWidgetProvider extends AppWidgetProvider {
 
     public static void updateSingleWidget(Context context, AppWidgetManager appWidgetManager, int i) {
         RemoteViews remoteViews = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
-        remoteViews.setInt(R.id.tasks_widget_root, "setBackgroundResource", ChronoWidgetDataHelper.getWidgetBgResId(context));
-        remoteViews.setTextColor(R.id.tasks_widget_add, ChronoWidgetDataHelper.getThemeAccentColor(context));
+        ChronoWidgetDataHelper.WidgetTheme theme = ChronoWidgetDataHelper.getWidgetTheme(context);
+        ChronoWidgetDataHelper.applyWidgetSurface(context, remoteViews, R.id.tasks_widget_root, theme);
+        remoteViews.setTextColor(R.id.tasks_widget_title, theme.ink);
+        remoteViews.setInt(R.id.tasks_widget_count, "setBackgroundResource", theme.headerBtnBgRes());
+        remoteViews.setTextColor(R.id.tasks_widget_count, theme.accent);
+        remoteViews.setInt(R.id.tasks_widget_add, "setBackgroundResource", theme.headerBtnBgRes());
+        remoteViews.setTextColor(R.id.tasks_widget_add, theme.accent);
+        remoteViews.setInt(R.id.tasks_widget_refresh, "setBackgroundResource", theme.headerBtnBgRes());
+        remoteViews.setTextColor(R.id.tasks_widget_refresh, theme.muted);
         List<ChronoWidgetDataHelper.TaskItem> pendingTasksForWidget = ChronoWidgetDataHelper.getPendingTasksForWidget(context);
         remoteViews.setTextViewText(R.id.tasks_widget_count, pendingTasksForWidget.size() + " ค้าง");
         Intent intent = new Intent(context, (Class<?>) ChronoTasksWidgetService.class);

@@ -45,7 +45,10 @@
    * ========================================================================== */
   async function applyTheme(themeKey, persist = false) {
     if (window.ChronoV20?.applyTheme) {
-      window.ChronoV20.applyTheme(themeKey, persist);
+      // Single source of truth: ChronoV20 owns appearance; skip routine non-persisting re-renders so active 13-theme palette is never clobbered
+      if (persist) {
+        window.ChronoV20.applyTheme(themeKey, true);
+      }
       return;
     }
     const core = C();
@@ -143,14 +146,15 @@
     const totalHours = maxHour - minHour;
     const pxPerHour = 48;
     const totalHeight = totalHours * pxPerHour;
-    const minGridWidth = showAll7 ? 490 : 340;
+    const colCount = daysToRender.length;
+    const gridTemplate = `36px repeat(${colCount}, minmax(0, 1fr))`;
 
     let hourLinesHtml = '';
     for (let h = minHour; h <= maxHour; h++) {
       const top = (h - minHour) * pxPerHour;
       hourLinesHtml += `
         <div class="absolute left-0 right-0 flex items-start pointer-events-none" style="top:${top}px;">
-          <span class="font-mono-num text-[9px] text-zinc-500 w-9 shrink-0 -mt-1.5 text-right pr-1.5">${core.pad2(h)}:00</span>
+          <span class="font-mono-num text-[9px] text-zinc-500 shrink-0 -mt-1.5 text-right pr-1.5" style="width:36px;">${core.pad2(h)}:00</span>
           <div class="flex-1 border-t border-white/[0.06]"></div>
         </div>
       `;
@@ -165,27 +169,27 @@
             const startMin = core.timeToMinutes(cls.startTime);
             const endMin = core.timeToMinutes(cls.endTime);
             const topPx = Math.max(0, ((startMin - minHour * 60) / 60) * pxPerHour);
-            const heightPx = Math.max(26, ((endMin - startMin) / 60) * pxPerHour - 2);
+            const heightPx = Math.max(28, ((endMin - startMin) / 60) * pxPerHour - 2);
             const accent = cls.color || '#06b6d4';
 
             return `
               <button
                 type="button"
                 data-open-course-hub="${core.escapeHtml(cls.code)}"
-                class="weekly-grid-block text-left border"
-                style="top:${topPx}px; height:${heightPx}px; background:${core.hexToRgba(accent, 0.2)}; border-color:${core.hexToRgba(accent, 0.55)}; border-left: 3px solid ${accent};"
+                class="weekly-grid-block v20-week-block text-left border"
+                style="top:${topPx}px; height:${heightPx}px; --blk:${accent}; background:${core.hexToRgba(accent, 0.2)}; border-color:${core.hexToRgba(accent, 0.55)}; border-left: 3px solid ${accent};"
                 title="${core.escapeHtml(cls.code)} ${core.escapeHtml(cls.name)} (${cls.startTime}–${cls.endTime})"
               >
-                <div class="font-mono-num text-[10px] font-bold leading-tight truncate" style="color:${accent}">${core.escapeHtml(cls.code)}</div>
-                ${heightPx >= 42 ? `<div class="text-[9px] text-zinc-100 leading-tight truncate mt-0.5">${core.escapeHtml(cls.name)}</div>` : ''}
-                ${heightPx >= 58 && cls.room ? `<div class="text-[8px] text-zinc-300/80 truncate mt-0.5">${core.escapeHtml(cls.room)}</div>` : ''}
+                <div class="v20-week-code font-mono-num text-[9.5px] font-bold leading-tight truncate">${core.escapeHtml(cls.code)}</div>
+                ${heightPx >= 42 ? `<div class="v20-week-name text-[8.5px] leading-tight truncate mt-0.5">${core.escapeHtml(cls.name)}</div>` : ''}
+                ${heightPx >= 58 && cls.room ? `<div class="v20-week-room text-[8px] truncate mt-0.5">${core.escapeHtml(cls.room)}</div>` : ''}
               </button>
             `;
           })
           .join('');
 
         return `
-          <div class="flex-1 min-w-0 relative border-l border-white/[0.05] ${isToday ? 'bg-white/[0.025]' : ''}" style="height:${totalHeight}px;">
+          <div class="min-w-0 relative border-l border-white/[0.06] ${isToday ? 'bg-white/[0.03]' : ''}" style="height:${totalHeight}px;">
             ${blocksHtml}
           </div>
         `;
@@ -196,7 +200,7 @@
       .map((d) => {
         const isToday = d.id === todayDay;
         return `
-          <div class="flex-1 text-center py-1.5 rounded-lg ${isToday ? 'accent-pill font-bold' : 'text-zinc-400 font-medium'} text-[11px]">
+          <div class="min-w-0 text-center py-1.5 mx-0.5 rounded-lg ${isToday ? 'accent-pill font-bold' : 'text-zinc-400 font-medium'} text-[11px] truncate">
             ${d.short}
           </div>
         `;
@@ -204,11 +208,15 @@
       .join('');
 
     container.innerHTML = `
-      <div style="min-width:${minGridWidth}px;">
-        <div class="flex items-center gap-1 pl-9 pb-2">${headerHtml}</div>
+      <div class="v20-week-inner" data-col-count="${colCount}" style="width:100%; min-width:100%;">
+        <div class="pb-2" style="display:grid; grid-template-columns:${gridTemplate}; align-items:center;">
+          <span></span>${headerHtml}
+        </div>
         <div class="relative" style="height:${totalHeight + 10}px;">
           ${hourLinesHtml}
-          <div class="flex pl-9 relative z-10">${colsHtml}</div>
+          <div class="relative" style="z-index:10; display:grid; grid-template-columns:${gridTemplate};">
+            <span></span>${colsHtml}
+          </div>
         </div>
       </div>
     `;
@@ -1303,6 +1311,7 @@
 
       const applyRestore = () => {
         core.appState.data = sanitized;
+        window.ChronoV20?.restorePrefs?.(sanitized.appearance, sanitized.theme);
         core.saveState(false);
         core.renderAll(true);
         core.closeModal('modal-drive-sync');
@@ -1545,6 +1554,7 @@
       renderDriveSyncUI();
     },
     renderWeeklyGrid,
+    setScheduleViewMode,
     checkClassConflicts,
     openCourseHub,
     openScoreModal,

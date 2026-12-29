@@ -76,7 +76,10 @@ public class ChronoScheduleWidgetProvider extends AppWidgetProvider {
     }
 
     public static int updateAllChronoWidgets(Context context) {
-        return updateAllWidgets(context) + ChronoMiniWidgetProvider.updateAllWidgets(context) + ChronoTasksWidgetProvider.updateAllWidgets(context);
+        return updateAllWidgets(context)
+                + ChronoMiniWidgetProvider.updateAllWidgets(context)
+                + ChronoTasksWidgetProvider.updateAllWidgets(context)
+                + ChronoExamWidgetProvider.updateAllWidgets(context);
     }
 
     public static int updateAllWidgets(Context context) {
@@ -93,86 +96,109 @@ public class ChronoScheduleWidgetProvider extends AppWidgetProvider {
     }
 
     public static void updateSingleWidget(Context context, AppWidgetManager appWidgetManager, int i) {
-        String str;
-        StringBuilder sb;
-        String str2;
-        String str3;
         RemoteViews remoteViews = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
-        remoteViews.setInt(R.id.widget_root, "setBackgroundResource", ChronoWidgetDataHelper.getWidgetBgResId(context));
-        int themeAccentColor = ChronoWidgetDataHelper.getThemeAccentColor(context);
+        ChronoWidgetDataHelper.WidgetTheme theme = ChronoWidgetDataHelper.getWidgetTheme(context);
+        ChronoWidgetDataHelper.applyWidgetSurface(context, remoteViews, R.id.widget_root, theme);
+
+        int btnBg = theme.headerBtnBgRes();
+        remoteViews.setInt(R.id.widget_btn_prev, "setBackgroundResource", btnBg);
+        remoteViews.setInt(R.id.widget_btn_today, "setBackgroundResource", btnBg);
+        remoteViews.setInt(R.id.widget_btn_next, "setBackgroundResource", btnBg);
+        remoteViews.setInt(R.id.widget_btn_refresh, "setBackgroundResource", btnBg);
+        remoteViews.setInt(R.id.widget_footer_tasks, "setBackgroundResource", theme.footerBgRes());
+
+        remoteViews.setTextColor(R.id.widget_brand, theme.accent);
+        remoteViews.setTextColor(R.id.widget_day_badge, theme.muted);
+        remoteViews.setTextColor(R.id.widget_date_title, theme.ink);
+        remoteViews.setTextColor(R.id.widget_btn_prev, theme.ink);
+        remoteViews.setTextColor(R.id.widget_btn_next, theme.ink);
+        remoteViews.setTextColor(R.id.widget_btn_refresh, theme.muted);
+        remoteViews.setTextColor(R.id.widget_empty_title, theme.ink);
+
         int widgetDayOffset = ChronoWidgetDataHelper.getWidgetDayOffset(context, i);
         Calendar calendar = Calendar.getInstance();
         calendar.add(6, widgetDayOffset);
         List<ChronoWidgetDataHelper.ClassItem> classesForJsDay = ChronoWidgetDataHelper.getClassesForJsDay(context, ChronoWidgetDataHelper.calendarToJsDay(calendar));
         remoteViews.setTextViewText(R.id.widget_date_title, ChronoWidgetDataHelper.formatThaiHeaderDate(calendar));
         remoteViews.setTextViewText(R.id.widget_day_badge, ChronoWidgetDataHelper.formatRelativeDayBadge(widgetDayOffset) + " • " + classesForJsDay.size() + " คาบ");
-        int i2 = R.id.widget_btn_today;
-        if (widgetDayOffset != 0) {
-            themeAccentColor = Color.parseColor("#F59E0B");
-        }
-        remoteViews.setTextColor(i2, themeAccentColor);
-        ChronoWidgetDataHelper.StatusSummary statusSummaryComputeTodayStatus = ChronoWidgetDataHelper.computeTodayStatus(context);
-        remoteViews.setTextViewText(R.id.widget_status_label, statusSummaryComputeTodayStatus.label);
-        remoteViews.setTextViewText(R.id.widget_status_detail, statusSummaryComputeTodayStatus.detail);
-        if (statusSummaryComputeTodayStatus.mode == 0) {
+
+        int warnColor = theme.dark ? Color.parseColor("#FBBF24") : Color.parseColor("#B45309");
+        int okColor = theme.dark ? Color.parseColor("#34D399") : Color.parseColor("#047857");
+        int urgentColor = theme.dark ? Color.parseColor("#FB7185") : Color.parseColor("#BE123C");
+
+        remoteViews.setTextColor(R.id.widget_btn_today, widgetDayOffset == 0 ? theme.accent : warnColor);
+
+        ChronoWidgetDataHelper.StatusSummary status = ChronoWidgetDataHelper.computeTodayStatus(context);
+        remoteViews.setTextViewText(R.id.widget_status_label, status.label);
+        remoteViews.setTextViewText(R.id.widget_status_detail, status.detail);
+        remoteViews.setTextColor(R.id.widget_status_detail, theme.ink);
+        if (!theme.dark) {
+            remoteViews.setInt(R.id.widget_status_banner, "setBackgroundResource", theme.footerBgRes());
+        } else if (status.mode == 0) {
             remoteViews.setInt(R.id.widget_status_banner, "setBackgroundResource", R.drawable.widget_status_live_bg);
-            remoteViews.setTextColor(R.id.widget_status_label, Color.parseColor("#22D3EE"));
-        } else if (statusSummaryComputeTodayStatus.mode == 1) {
+        } else if (status.mode == 1) {
             remoteViews.setInt(R.id.widget_status_banner, "setBackgroundResource", R.drawable.widget_status_wait_bg);
-            remoteViews.setTextColor(R.id.widget_status_label, Color.parseColor("#FBBF24"));
         } else {
             remoteViews.setInt(R.id.widget_status_banner, "setBackgroundResource", R.drawable.widget_status_done_bg);
-            remoteViews.setTextColor(R.id.widget_status_label, Color.parseColor("#34D399"));
         }
+
+        if (status.mode == 0) {
+            remoteViews.setTextColor(R.id.widget_status_label, theme.accent);
+        } else if (status.mode == 1) {
+            remoteViews.setTextColor(R.id.widget_status_label, warnColor);
+        } else {
+            remoteViews.setTextColor(R.id.widget_status_label, okColor);
+        }
+
         Intent intent = new Intent(context, (Class<?>) ChronoWidgetService.class);
         intent.putExtra("appWidgetId", i);
         intent.setData(Uri.parse("chrono://widget/" + i + "/" + widgetDayOffset + "/" + System.currentTimeMillis()));
         remoteViews.setRemoteAdapter(R.id.widget_class_list, intent);
         remoteViews.setEmptyView(R.id.widget_class_list, R.id.widget_empty_view);
-        if (widgetDayOffset == 0) {
-            str = "ไม่มีคาบเรียนในวันนี้";
-        } else {
-            str = "ไม่มีคาบเรียนใน" + ChronoWidgetDataHelper.formatThaiHeaderDate(calendar);
-        }
-        remoteViews.setTextViewText(R.id.widget_empty_title, str);
-        ChronoWidgetDataHelper.TasksFooterSummary tasksFooterSummaryComputeUpcomingTasksFooter = ChronoWidgetDataHelper.computeUpcomingTasksFooter(context);
-        if (tasksFooterSummaryComputeUpcomingTasksFooter.upcoming48hCount > 0) {
-            int i3 = R.id.widget_footer_badge;
-            if (tasksFooterSummaryComputeUpcomingTasksFooter.urgentCount > 0) {
-                sb = new StringBuilder("🔥 ด่วน ");
-                sb.append(tasksFooterSummaryComputeUpcomingTasksFooter.urgentCount);
-                str2 = " / 48ชม.";
-            } else {
-                sb = new StringBuilder("งาน 48 ชม. (");
-                sb.append(tasksFooterSummaryComputeUpcomingTasksFooter.upcoming48hCount);
-                str2 = ")";
-            }
-            sb.append(str2);
-            remoteViews.setTextViewText(i3, sb.toString());
-            remoteViews.setTextColor(R.id.widget_footer_badge, tasksFooterSummaryComputeUpcomingTasksFooter.urgentCount > 0 ? Color.parseColor("#FB7185") : Color.parseColor("#FBBF24"));
-            if (tasksFooterSummaryComputeUpcomingTasksFooter.soonestTitle == null || tasksFooterSummaryComputeUpcomingTasksFooter.soonestTitle.isEmpty()) {
-                str3 = "มีรายการใกล้ถึงกำหนด " + tasksFooterSummaryComputeUpcomingTasksFooter.upcoming48hCount + " รายการ";
-            } else {
-                str3 = tasksFooterSummaryComputeUpcomingTasksFooter.soonestDueShort + " • " + tasksFooterSummaryComputeUpcomingTasksFooter.soonestTitle;
-            }
-            remoteViews.setTextViewText(R.id.widget_footer_text, str3);
-            remoteViews.setTextColor(R.id.widget_footer_text, Color.parseColor("#E4E4E7"));
+        remoteViews.setTextViewText(
+            R.id.widget_empty_title,
+            widgetDayOffset == 0 ? "ไม่มีคาบเรียนในวันนี้" : "ไม่มีคาบเรียนใน" + ChronoWidgetDataHelper.formatThaiHeaderDate(calendar)
+        );
+
+        ChronoWidgetDataHelper.TasksFooterSummary footerTasks = ChronoWidgetDataHelper.computeUpcomingTasksFooter(context);
+        ChronoWidgetDataHelper.ExamCountdownInfo nextExam = ChronoWidgetDataHelper.computeNextExamInfo(context);
+        String footerTab = "tasks";
+
+        if (footerTasks.upcoming48hCount > 0) {
+            String badge = footerTasks.urgentCount > 0
+                ? ("🔥 ด่วน " + footerTasks.urgentCount + " / 48ชม.")
+                : ("งาน 48 ชม. (" + footerTasks.upcoming48hCount + ")");
+            remoteViews.setTextViewText(R.id.widget_footer_badge, badge);
+            remoteViews.setTextColor(R.id.widget_footer_badge, footerTasks.urgentCount > 0 ? urgentColor : warnColor);
+            String txt = (footerTasks.soonestTitle == null || footerTasks.soonestTitle.isEmpty())
+                ? ("มีรายการใกล้ถึงกำหนด " + footerTasks.upcoming48hCount + " รายการ")
+                : (footerTasks.soonestDueShort + " • " + footerTasks.soonestTitle);
+            remoteViews.setTextViewText(R.id.widget_footer_text, txt);
+            remoteViews.setTextColor(R.id.widget_footer_text, theme.ink);
+        } else if (nextExam.hasExam && nextExam.daysRemaining <= 7) {
+            footerTab = "focus";
+            remoteViews.setTextViewText(R.id.widget_footer_badge, "📝 สอบอีก " + nextExam.countNum + " " + (nextExam.daysRemaining >= 1 ? "วัน" : nextExam.countUnit));
+            remoteViews.setTextColor(R.id.widget_footer_badge, nextExam.urgency == 2 ? urgentColor : theme.accent);
+            String label = (!nextExam.courseCode.isEmpty() ? (nextExam.courseCode + " • ") : "") + nextExam.title;
+            remoteViews.setTextViewText(R.id.widget_footer_text, label);
+            remoteViews.setTextColor(R.id.widget_footer_text, theme.ink);
         } else {
             remoteViews.setTextViewText(R.id.widget_footer_badge, "✓ 48 ชม.");
-            remoteViews.setTextColor(R.id.widget_footer_badge, Color.parseColor("#34D399"));
+            remoteViews.setTextColor(R.id.widget_footer_badge, okColor);
             remoteViews.setTextViewText(R.id.widget_footer_text, "เคลียร์หมดแล้ว ไม่มีงานค้างใน 48 ชม.");
-            remoteViews.setTextColor(R.id.widget_footer_text, Color.parseColor("#A1A1AA"));
+            remoteViews.setTextColor(R.id.widget_footer_text, theme.muted);
         }
+
         remoteViews.setOnClickPendingIntent(R.id.widget_btn_prev, buildActionPI(context, ACTION_PREV_DAY, i, 10));
         remoteViews.setOnClickPendingIntent(R.id.widget_btn_today, buildActionPI(context, ACTION_TODAY, i, 11));
         remoteViews.setOnClickPendingIntent(R.id.widget_btn_next, buildActionPI(context, ACTION_NEXT_DAY, i, 12));
         remoteViews.setOnClickPendingIntent(R.id.widget_btn_refresh, buildActionPI(context, ACTION_REFRESH, i, 13));
-        PendingIntent pendingIntentBuildLaunchAppPI = buildLaunchAppPI(context, i, "today", 20);
-        PendingIntent pendingIntentBuildLaunchAppPI2 = buildLaunchAppPI(context, i, "tasks", 21);
-        remoteViews.setOnClickPendingIntent(R.id.widget_header_info, pendingIntentBuildLaunchAppPI);
-        remoteViews.setOnClickPendingIntent(R.id.widget_status_banner, pendingIntentBuildLaunchAppPI);
-        remoteViews.setOnClickPendingIntent(R.id.widget_empty_view, pendingIntentBuildLaunchAppPI);
-        remoteViews.setOnClickPendingIntent(R.id.widget_footer_tasks, pendingIntentBuildLaunchAppPI2);
+        PendingIntent launchToday = buildLaunchAppPI(context, i, "today", 20);
+        PendingIntent launchFooter = buildLaunchAppPI(context, i, footerTab, 21);
+        remoteViews.setOnClickPendingIntent(R.id.widget_header_info, launchToday);
+        remoteViews.setOnClickPendingIntent(R.id.widget_status_banner, launchToday);
+        remoteViews.setOnClickPendingIntent(R.id.widget_empty_view, launchToday);
+        remoteViews.setOnClickPendingIntent(R.id.widget_footer_tasks, launchFooter);
         Intent intent2 = new Intent(context, (Class<?>) MainActivity.class);
         intent2.setFlags(335544320);
         remoteViews.setPendingIntentTemplate(R.id.widget_class_list, PendingIntent.getActivity(context, (i * 100) + 30, intent2, (Build.VERSION.SDK_INT >= 31 ? 33554432 : 0) | 134217728));

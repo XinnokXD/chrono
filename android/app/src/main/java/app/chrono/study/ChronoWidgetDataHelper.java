@@ -2,7 +2,10 @@ package app.chrono.study;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.os.Build;
+import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -473,15 +476,209 @@ public final class ChronoWidgetDataHelper {
         return context.getSharedPreferences(PREFS_NAME, 0);
     }
 
+    public static class WidgetTheme {
+        public boolean dark = true;
+        public int bg = Color.parseColor("#071116");
+        public int paper = Color.parseColor("#0E202A");
+        public int ink = Color.parseColor("#EDFAFF");
+        public int muted = Color.parseColor("#AEC9D5");
+        public int accent = Color.parseColor("#4ADCF0");
+        public int button = Color.parseColor("#007487");
+        public String widgetStyle = "solid";
+        public int rootArgb = Color.parseColor("#F50E202A");
+
+        public int rowBgRes() {
+            return dark ? R.drawable.widget_row_bg : R.drawable.widget_row_bg_light;
+        }
+
+        public int rowLiveBgRes() {
+            return dark ? R.drawable.widget_row_live_bg : R.drawable.widget_row_live_bg_light;
+        }
+
+        public int headerBtnBgRes() {
+            return dark ? R.drawable.widget_header_btn_bg : R.drawable.widget_header_btn_bg_light;
+        }
+
+        public int footerBgRes() {
+            return dark ? R.drawable.widget_footer_bg : R.drawable.widget_footer_bg_light;
+        }
+
+        public int checkboxBgRes() {
+            return dark ? R.drawable.widget_checkbox_bg : R.drawable.widget_checkbox_bg_light;
+        }
+    }
+
+    public static class ExamCountdownInfo {
+        public boolean hasExam = false;
+        public int upcomingCount = 0;
+        public String title = "";
+        public String courseCode = "";
+        public String typeLabel = "วันสอบ";
+        public String dateShort = "";
+        public String room = "";
+        public String seat = "";
+        public String countNum = "—";
+        public String countUnit = "วัน";
+        public int urgency = 0; // 0 normal, 1 soon (<=7d), 2 urgent (<=3d)
+        public int daysRemaining = 999;
+        public long nextRefreshMillis = System.currentTimeMillis() + 3600000L;
+    }
+
+    public static WidgetTheme getWidgetTheme(Context context) {
+        WidgetTheme t = new WidgetTheme();
+        String json = loadStateJson(context);
+        if (json != null && !json.isEmpty()) {
+            try {
+                JSONObject root = new JSONObject(json);
+                JSONObject wt = root.optJSONObject("widgetTheme");
+                if (wt != null) {
+                    t.dark = wt.optBoolean("dark", true);
+                    t.bg = parseColorSafe(wt.optString("bg", ""), t.dark ? "#071116" : "#F5F8FD");
+                    t.paper = parseColorSafe(wt.optString("paper", ""), t.dark ? "#0E202A" : "#FFFFFF");
+                    t.ink = parseColorSafe(wt.optString("ink", ""), t.dark ? "#EDFAFF" : "#17274A");
+                    t.muted = parseColorSafe(wt.optString("muted", ""), t.dark ? "#AEC9D5" : "#526482");
+                    t.accent = parseColorSafe(wt.optString("accent", ""), t.dark ? "#4ADCF0" : "#006580");
+                    t.button = parseColorSafe(wt.optString("button", ""), "#007487");
+                    String st = wt.optString("widgetStyle", "solid");
+                    if ("frosted".equals(st) || "glass".equals(st)) {
+                        t.widgetStyle = st;
+                    } else {
+                        t.widgetStyle = "solid";
+                    }
+                } else {
+                    String legacy = root.optString("theme", "cyan");
+                    if ("emerald".equals(legacy)) {
+                        t.paper = Color.parseColor("#10271F");
+                        t.accent = Color.parseColor("#52E8AC");
+                    } else if ("violet".equals(legacy)) {
+                        t.paper = Color.parseColor("#20192F");
+                        t.accent = Color.parseColor("#D19AFF");
+                    } else if ("amoled".equals(legacy) || "black".equals(legacy)) {
+                        t.paper = Color.parseColor("#0B0C10");
+                        t.accent = Color.parseColor("#77DCF9");
+                    }
+                }
+            } catch (Exception unused) {
+            }
+        }
+        int alpha = "glass".equals(t.widgetStyle) ? 0xA3 : ("frosted".equals(t.widgetStyle) ? 0xCC : 0xF5);
+        t.rootArgb = Color.argb(alpha, Color.red(t.paper), Color.green(t.paper), Color.blue(t.paper));
+        return t;
+    }
+
+    public static void applyWidgetSurface(Context context, RemoteViews rv, int rootViewId, WidgetTheme theme) {
+        boolean isTranslucent = !"solid".equals(theme.widgetStyle);
+        if (Build.VERSION.SDK_INT >= 31) {
+            rv.setInt(rootViewId, "setBackgroundResource", isTranslucent ? R.drawable.widget_surface_glass : R.drawable.widget_surface_solid);
+            rv.setColorStateList(rootViewId, "setBackgroundTintList", ColorStateList.valueOf(theme.rootArgb));
+            return;
+        }
+        if (!theme.dark) {
+            rv.setInt(rootViewId, "setBackgroundResource", isTranslucent ? R.drawable.widget_bg_light_glass : R.drawable.widget_bg_light);
+        } else if (isTranslucent) {
+            rv.setInt(rootViewId, "setBackgroundResource", R.drawable.widget_bg_dark_glass);
+        } else {
+            rv.setInt(rootViewId, "setBackgroundResource", getWidgetBgResId(context));
+        }
+    }
+
+    public static ExamCountdownInfo computeNextExamInfo(Context context) {
+        ExamCountdownInfo info = new ExamCountdownInfo();
+        long now = System.currentTimeMillis();
+        info.nextRefreshMillis = now + 3600000L;
+        String json = loadStateJson(context);
+        if (json == null || json.isEmpty()) return info;
+        try {
+            JSONObject root = new JSONObject(json);
+            JSONArray exams = root.optJSONArray("exams");
+            if (exams == null || exams.length() == 0) return info;
+
+            SimpleDateFormat fmtLocal = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
+            SimpleDateFormat fmtIso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+
+            long bestDiff = Long.MAX_VALUE;
+            JSONObject bestExam = null;
+            Date bestDate = null;
+            int count = 0;
+
+            for (int i = 0; i < exams.length(); i++) {
+                JSONObject ex = exams.optJSONObject(i);
+                if (ex == null) continue;
+                String dtStr = ex.optString("dateTime", "").trim();
+                if (dtStr.isEmpty()) continue;
+                Date d = null;
+                try {
+                    String clean = dtStr.length() >= 16 ? dtStr.substring(0, 16) : dtStr;
+                    d = fmtLocal.parse(clean);
+                } catch (Exception e1) {
+                    try {
+                        d = fmtIso.parse(dtStr);
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (d == null) continue;
+                long diff = d.getTime() - now;
+                if (diff <= 0) continue;
+                count++;
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestExam = ex;
+                    bestDate = d;
+                }
+            }
+
+            if (bestExam != null && bestDate != null) {
+                info.hasExam = true;
+                info.upcomingCount = count;
+                info.title = bestExam.optString("title", "สอบวิชา").trim();
+                info.courseCode = bestExam.optString("courseCode", "").trim();
+                info.room = bestExam.optString("room", "").trim();
+                info.seat = bestExam.optString("seat", "").trim();
+                String et = bestExam.optString("examType", "final");
+                if ("midterm".equals(et)) info.typeLabel = "สอบกลางภาค";
+                else if ("quiz".equals(et)) info.typeLabel = "สอบย่อย/ควิซ";
+                else info.typeLabel = "สอบปลายภาค";
+
+                long days = bestDiff / 86400000L;
+                long hours = (bestDiff % 86400000L) / 3600000L;
+                long mins = Math.max(1L, (bestDiff % 3600000L) / 60000L);
+                info.daysRemaining = (int) Math.min(999L, days);
+
+                if (days >= 1) {
+                    info.countNum = String.valueOf(days);
+                    info.countUnit = hours > 0 ? ("วัน " + hours + " ชม.") : "วัน";
+                    info.urgency = days <= 3 ? 2 : (days <= 7 ? 1 : 0);
+                    info.nextRefreshMillis = now + 3600000L;
+                } else if (hours >= 1) {
+                    info.countNum = String.valueOf(hours);
+                    info.countUnit = "ชม. " + mins + " น.";
+                    info.urgency = 2;
+                    info.nextRefreshMillis = now + 900000L;
+                } else {
+                    info.countNum = String.valueOf(mins);
+                    info.countUnit = "นาที";
+                    info.urgency = 2;
+                    info.nextRefreshMillis = now + 300000L;
+                }
+
+                Calendar c = Calendar.getInstance();
+                c.setTime(bestDate);
+                info.dateShort = String.format(
+                    Locale.US,
+                    "%d %s • %02d:%02d",
+                    c.get(Calendar.DAY_OF_MONTH),
+                    THAI_MONTHS_SHORT[c.get(Calendar.MONTH)],
+                    c.get(Calendar.HOUR_OF_DAY),
+                    c.get(Calendar.MINUTE)
+                );
+            }
+        } catch (Exception unused) {
+        }
+        return info;
+    }
+
     public static int getThemeAccentColor(Context context) {
-        String themeKey = getThemeKey(context);
-        if ("emerald".equals(themeKey)) {
-            return Color.parseColor("#34D399");
-        }
-        if ("violet".equals(themeKey)) {
-            return Color.parseColor("#C084FC");
-        }
-        return "amoled".equals(themeKey) ? Color.parseColor("#7DD3FC") : Color.parseColor("#22D3EE");
+        return getWidgetTheme(context).accent;
     }
 
     public static String getThemeKey(Context context) {
@@ -489,8 +686,8 @@ public final class ChronoWidgetDataHelper {
         if (strLoadStateJson != null && !strLoadStateJson.isEmpty()) {
             try {
                 String strOptString = new JSONObject(strLoadStateJson).optString("theme", "cyan");
-                if ("emerald".equals(strOptString) || "violet".equals(strOptString) || "amoled".equals(strOptString)) {
-                    return strOptString;
+                if ("emerald".equals(strOptString) || "violet".equals(strOptString) || "amoled".equals(strOptString) || "black".equals(strOptString)) {
+                    return "black".equals(strOptString) ? "amoled" : strOptString;
                 }
             } catch (Exception unused) {
             }

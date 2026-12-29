@@ -42,37 +42,33 @@ public class ChronoWidgetPlugin extends Plugin {
 
     @PluginMethod
     public void getWidgetStatus(PluginCall pluginCall) {
-        int length;
-        boolean zIsRequestPinAppWidgetSupported;
-        int length2;
+        int scheduleCount = 0;
+        int miniCount = 0;
+        int tasksCount = 0;
+        int examCount = 0;
+        boolean pinSupported = false;
         Context context = getContext();
         AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
-        int i = 0;
         if (appWidgetManager != null) {
-            int[] appWidgetIds = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoScheduleWidgetProvider.class));
-            int[] appWidgetIds2 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoMiniWidgetProvider.class));
-            int[] appWidgetIds3 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoTasksWidgetProvider.class));
-            int length3 = appWidgetIds != null ? appWidgetIds.length : 0;
-            length2 = appWidgetIds2 != null ? appWidgetIds2.length : 0;
-            length = appWidgetIds3 != null ? appWidgetIds3.length : 0;
+            int[] ids1 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoScheduleWidgetProvider.class));
+            int[] ids2 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoMiniWidgetProvider.class));
+            int[] ids3 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoTasksWidgetProvider.class));
+            int[] ids4 = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) ChronoExamWidgetProvider.class));
+            scheduleCount = ids1 != null ? ids1.length : 0;
+            miniCount = ids2 != null ? ids2.length : 0;
+            tasksCount = ids3 != null ? ids3.length : 0;
+            examCount = ids4 != null ? ids4.length : 0;
             if (Build.VERSION.SDK_INT >= 26) {
-                zIsRequestPinAppWidgetSupported = appWidgetManager.isRequestPinAppWidgetSupported();
-                i = length3;
-            } else {
-                i = length3;
-                zIsRequestPinAppWidgetSupported = false;
+                pinSupported = appWidgetManager.isRequestPinAppWidgetSupported();
             }
-        } else {
-            length = 0;
-            zIsRequestPinAppWidgetSupported = false;
-            length2 = 0;
         }
         JSObject jSObject = new JSObject();
-        jSObject.put("scheduleCount", i);
-        jSObject.put("miniCount", length2);
-        jSObject.put("tasksCount", length);
-        jSObject.put("installedCount", i + length2 + length);
-        jSObject.put("pinSupported", zIsRequestPinAppWidgetSupported);
+        jSObject.put("scheduleCount", scheduleCount);
+        jSObject.put("miniCount", miniCount);
+        jSObject.put("tasksCount", tasksCount);
+        jSObject.put("examCount", examCount);
+        jSObject.put("installedCount", scheduleCount + miniCount + tasksCount + examCount);
+        jSObject.put("pinSupported", pinSupported);
         pluginCall.resolve(jSObject);
     }
 
@@ -104,6 +100,8 @@ public class ChronoWidgetPlugin extends Plugin {
             cls = ChronoMiniWidgetProvider.class;
         } else if ("tasks".equals(string)) {
             cls = ChronoTasksWidgetProvider.class;
+        } else if ("exam".equals(string)) {
+            cls = ChronoExamWidgetProvider.class;
         }
         if (Build.VERSION.SDK_INT >= 26) {
             AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
@@ -158,15 +156,17 @@ public class ChronoWidgetPlugin extends Plugin {
         String string = pluginCall.getString("payload", "");
         Context context = getContext();
         ChronoWidgetDataHelper.saveStateJson(context, string);
-        int iUpdateAllWidgets = ChronoScheduleWidgetProvider.updateAllWidgets(context);
-        int iUpdateAllWidgets2 = ChronoMiniWidgetProvider.updateAllWidgets(context);
-        int iUpdateAllWidgets3 = ChronoTasksWidgetProvider.updateAllWidgets(context);
+        int scheduleCount = ChronoScheduleWidgetProvider.updateAllWidgets(context);
+        int miniCount = ChronoMiniWidgetProvider.updateAllWidgets(context);
+        int tasksCount = ChronoTasksWidgetProvider.updateAllWidgets(context);
+        int examCount = ChronoExamWidgetProvider.updateAllWidgets(context);
         JSObject jSObject = new JSObject();
         jSObject.put("ok", true);
-        jSObject.put("scheduleCount", iUpdateAllWidgets);
-        jSObject.put("miniCount", iUpdateAllWidgets2);
-        jSObject.put("tasksCount", iUpdateAllWidgets3);
-        jSObject.put("installedCount", iUpdateAllWidgets + iUpdateAllWidgets2 + iUpdateAllWidgets3);
+        jSObject.put("scheduleCount", scheduleCount);
+        jSObject.put("miniCount", miniCount);
+        jSObject.put("tasksCount", tasksCount);
+        jSObject.put("examCount", examCount);
+        jSObject.put("installedCount", scheduleCount + miniCount + tasksCount + examCount);
         pluginCall.resolve(jSObject);
     }
 }

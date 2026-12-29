@@ -100,6 +100,7 @@
     <LinearLayout
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:id="@+id/mini_footer"
         android:background="@drawable/widget_footer_bg"
         android:paddingTop="5dp"
         android:paddingBottom="5dp"

@@ -65,43 +65,44 @@ public class ChronoWidgetService extends RemoteViewsService {
                 return null;
             }
             ChronoWidgetDataHelper.ClassItem classItem = this.items.get(i);
+            ChronoWidgetDataHelper.WidgetTheme theme = ChronoWidgetDataHelper.getWidgetTheme(this.context);
             RemoteViews remoteViews = new RemoteViews(this.context.getPackageName(), R.layout.widget_class_item);
             boolean z = this.isViewingToday && classItem.endMinutes > classItem.startMinutes && this.nowMinutes >= classItem.startMinutes && this.nowMinutes < classItem.endMinutes;
             boolean z2 = this.isViewingToday && this.nowMinutes >= classItem.endMinutes;
             boolean z3 = this.isViewingToday && !z && classItem.id.equals(this.nextClassId);
             int colorSafe = ChronoWidgetDataHelper.parseColorSafe(classItem.color, "#06b6d4");
-            remoteViews.setInt(R.id.widget_item_root, "setBackgroundResource", z ? R.drawable.widget_row_live_bg : R.drawable.widget_row_bg);
-            remoteViews.setInt(R.id.item_color_bar, "setBackgroundColor", z2 ? Color.parseColor("#52525B") : colorSafe);
+            int dimColor = theme.dark ? Color.parseColor("#71717A") : Color.parseColor("#94A3B8");
+            int warnColor = theme.dark ? Color.parseColor("#FBBF24") : Color.parseColor("#B45309");
+
+            remoteViews.setInt(R.id.widget_item_root, "setBackgroundResource", z ? theme.rowLiveBgRes() : theme.rowBgRes());
+            remoteViews.setInt(R.id.item_color_bar, "setBackgroundColor", z2 ? dimColor : colorSafe);
             remoteViews.setTextViewText(R.id.item_start_time, classItem.startTime);
             remoteViews.setTextViewText(R.id.item_end_time, classItem.endTime);
-            remoteViews.setTextColor(R.id.item_start_time, z2 ? Color.parseColor("#71717A") : Color.parseColor("#FAFAFA"));
+            remoteViews.setTextColor(R.id.item_start_time, z2 ? dimColor : theme.ink);
+            remoteViews.setTextColor(R.id.item_end_time, dimColor);
             remoteViews.setTextViewText(R.id.item_code, classItem.code);
-            int i2 = R.id.item_code;
-            if (z2) {
-                colorSafe = Color.parseColor("#71717A");
-            }
-            remoteViews.setTextColor(i2, colorSafe);
+            remoteViews.setTextColor(R.id.item_code, z2 ? dimColor : (theme.dark ? colorSafe : theme.accent));
             remoteViews.setTextViewText(R.id.item_name, classItem.name);
-            remoteViews.setTextColor(R.id.item_name, z2 ? Color.parseColor("#71717A") : Color.parseColor("#F4F4F5"));
+            remoteViews.setTextColor(R.id.item_name, z2 ? dimColor : theme.ink);
             if (classItem.room == null || classItem.room.isEmpty()) {
                 remoteViews.setViewVisibility(R.id.item_room, 8);
             } else {
                 remoteViews.setViewVisibility(R.id.item_room, 0);
                 remoteViews.setTextViewText(R.id.item_room, classItem.room);
-                remoteViews.setTextColor(R.id.item_room, z2 ? Color.parseColor("#52525B") : Color.parseColor("#A1A1AA"));
+                remoteViews.setTextColor(R.id.item_room, z2 ? dimColor : theme.muted);
             }
             if (z) {
                 remoteViews.setViewVisibility(R.id.item_status_tag, 0);
                 remoteViews.setTextViewText(R.id.item_status_tag, "● LIVE");
-                remoteViews.setTextColor(R.id.item_status_tag, Color.parseColor("#22D3EE"));
+                remoteViews.setTextColor(R.id.item_status_tag, theme.accent);
             } else if (z3) {
                 remoteViews.setViewVisibility(R.id.item_status_tag, 0);
                 remoteViews.setTextViewText(R.id.item_status_tag, "ถัดไป");
-                remoteViews.setTextColor(R.id.item_status_tag, Color.parseColor("#FBBF24"));
+                remoteViews.setTextColor(R.id.item_status_tag, warnColor);
             } else if (z2) {
                 remoteViews.setViewVisibility(R.id.item_status_tag, 0);
                 remoteViews.setTextViewText(R.id.item_status_tag, "เสร็จแล้ว");
-                remoteViews.setTextColor(R.id.item_status_tag, Color.parseColor("#52525B"));
+                remoteViews.setTextColor(R.id.item_status_tag, dimColor);
             } else {
                 remoteViews.setViewVisibility(R.id.item_status_tag, 8);
             }

@@ -766,8 +766,16 @@
     const tasks = sanitizeTasksArray(raw.tasks);
     const scoreLogs = sanitizeScoreLogsMap(raw.scoreLogs);
     const courseHubs = sanitizeCourseHubsMap(raw.courseHubs);
-    const validThemes = new Set(['cyan', 'emerald', 'violet', 'amoled']);
-    const theme = validThemes.has(raw.theme) ? raw.theme : 'cyan';
+    const legacyMap = { amoled: 'black', campus: 'light', midnight: 'dark' };
+    const validThemes = new Set([
+      'amber', 'matcha', 'arctic', 'lavender', 'light', 'dark',
+      'cyan', 'emerald', 'violet', 'black', 'sakura', 'sunset', 'ocean',
+    ]);
+    const mappedTheme = legacyMap[raw.theme] || raw.theme;
+    const theme = validThemes.has(mappedTheme) ? mappedTheme : 'cyan';
+    const appearance = raw.appearance && typeof raw.appearance === 'object' && !Array.isArray(raw.appearance)
+      ? { ...raw.appearance }
+      : null;
 
     const grades = raw.grades && typeof raw.grades === 'object' && !Array.isArray(raw.grades) ? raw.grades : {};
     const exams = Array.isArray(raw.exams)
@@ -808,6 +816,7 @@
       focusStats,
       semesters,
       theme,
+      appearance,
       notifications: sanitizeNotifications(raw.notifications),
       driveSync: sanitizeDriveSync(raw.driveSync),
     };
@@ -1242,7 +1251,7 @@
     $('#stat-pending-assignments').textContent = pendingAssignments.length;
     $('#stat-due-48h').textContent = upcoming48h.length;
 
-    // Render Upcoming 48h list
+    // Render Upcoming 48h list (keep Today scannable: top 1 priority task + compact 'view all' pill)
     const upcomingContainer = $('#today-upcoming-list');
     if (upcoming48h.length === 0) {
       upcomingContainer.innerHTML = `
@@ -1255,7 +1264,15 @@
         </div>
       `;
     } else {
-      upcomingContainer.innerHTML = upcoming48h.map((task) => renderTaskCardHTML(task, true)).join('');
+      const moreCount = upcoming48h.length - 1;
+      upcomingContainer.innerHTML =
+        renderTaskCardHTML(upcoming48h[0], true) +
+        (moreCount > 0
+          ? `<button type="button" data-jump-tab="tasks" class="w-full glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs font-semibold active:scale-[0.99] transition" style="color:var(--muted);">
+               <span>และอีก <strong style="color:var(--ink);">${moreCount}</strong> รายการใน 48 ชม.</span>
+               <span class="accent-text inline-flex items-center gap-0.5">ดูทั้งหมด <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+             </button>`
+          : '');
     }
 
     // Render Today's Mini Schedule Timeline
@@ -2594,7 +2611,8 @@
       exams: appState.data.exams || [],
       focusStats: appState.data.focusStats || { totalMinutes: 0, totalSessions: 0, byDate: {}, byCourse: {} },
       semesters: appState.data.semesters || null,
-      theme: appState.data.theme || 'cyan',
+      theme: window.ChronoV20?.getPrefs?.()?.palette || appState.data.theme || 'cyan',
+      appearance: window.ChronoV20?.getPrefs?.() || appState.data.appearance || null,
       notifications: sanitizeNotifications(appState.data.notifications),
     };
   }
@@ -2680,6 +2698,7 @@
           confirmTone: 'cyan',
           onConfirm: () => {
             appState.data = sanitized;
+            window.ChronoV20?.restorePrefs?.(sanitized.appearance, sanitized.theme);
             saveState();
             renderAll(true);
             showToast('กู้คืนข้อมูลจากไฟล์สำรองสำเร็จ!', 'emerald');
@@ -3549,23 +3568,27 @@
       return;
     }
     try {
+      const widgetTheme = window.ChronoV20?.getWidgetThemePayload?.() || null;
       const res = await plugin.syncWidgetData({
         payload: JSON.stringify({
           classes: appState.data.classes,
           tasks: appState.data.tasks,
+          exams: appState.data.exams || [],
           theme: appState.data.theme || 'cyan',
+          widgetTheme,
         }),
       });
       if (showFeedback) {
         const count = Number(res?.installedCount || 0);
         showToast(
           count > 0
-            ? `ซิงก์วิดเจ็ตหน้าจอหลักทั้งหมด ${count} จุดเรียบร้อยแล้ว`
-            : 'ซิงก์ข้อมูลเตรียมพร้อมสำหรับวิดเจ็ตทั้ง 3 แบบแล้ว',
+            ? `ซิงก์ธีมและข้อมูลวิดเจ็ตทั้ง ${count} จุดเรียบร้อยแล้ว`
+            : 'ซิงก์ข้อมูลเตรียมพร้อมสำหรับวิดเจ็ตทั้ง 4 แบบแล้ว',
           'emerald'
         );
       }
       renderWidgetSettingsUI();
+      window.ChronoV20?.renderWidgetPreview?.();
     } catch (err) {
       console.warn('[Chrono] syncWidgetData failed:', err);
       if (showFeedback) showToast('ไม่สามารถซิงก์วิดเจ็ตได้', 'rose');
@@ -3573,15 +3596,16 @@
   }
 
   async function pinAndroidWidget(widgetType = 'schedule') {
-    const type = ['schedule', 'mini', 'tasks'].includes(widgetType) ? widgetType : 'schedule';
+    const type = ['schedule', 'mini', 'tasks', 'exam'].includes(widgetType) ? widgetType : 'schedule';
     const labelMap = {
       schedule: 'ตารางเรียนวันนี้ (4×3)',
       mini: 'วิชาถัดไป Mini (2×2)',
       tasks: 'เช็กลิสต์งานด่วน (4×2)',
+      exam: 'นับถอยหลังวันสอบ (2×2)',
     };
     const plugin = getChronoWidgetPlugin();
     if (!isNativeAndroid() || !plugin || typeof plugin.pinWidget !== 'function') {
-      showToast(`ติดตั้ง Chrono-v1.8.apk บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
+      showToast(`ติดตั้ง Chrono APK บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
       return;
     }
     try {
@@ -3605,7 +3629,9 @@
     const descEl = $('#widget-status-desc');
     const miniBadgeEl = $('#widget-mini-badge');
 
-    if (previewEl) {
+    if (previewEl && typeof window.ChronoV20?.renderWidgetPreview === 'function') {
+      window.ChronoV20.renderWidgetPreview();
+    } else if (previewEl) {
       const now = new Date();
       const status = computeLiveClassStatus(now);
       const pendingTasks = appState.data.tasks.filter((t) => !t.completed).slice(0, 2);
@@ -3665,8 +3691,8 @@
             badgeEl.textContent = `ACTIVE ×${count}`;
             badgeEl.className = 'font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
           } else {
-            badgeEl.textContent = '3 WIDGETS';
-            badgeEl.className = 'font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30';
+            badgeEl.textContent = '4 WIDGETS';
+            badgeEl.className = 'font-mono-num text-[9px] px-1.5 py-0.5 rounded accent-pill border';
           }
         }
         if (miniBadgeEl) {
@@ -3675,14 +3701,14 @@
         if (descEl) {
           descEl.textContent =
             count > 0
-              ? `ติดตั้งบนหน้าโฮมแล้ว ${count} จุด • อัปเดตอัตโนมัติ`
-              : 'แตะเลือกวางวิดเจ็ตแบบที่ชอบลงหน้าโฮมได้ทันที';
+              ? `ติดตั้งบนหน้าโฮมแล้ว ${count} จุด • ซิงก์ธีมและอัปเดตอัตโนมัติ`
+              : 'ซิงก์ธีม สีเน้น โหมดสว่าง/มืด และความโปร่งใสอัตโนมัติ';
         }
       } catch (err) {
         console.warn('[Chrono] getWidgetStatus error:', err);
       }
     } else if (badgeEl) {
-      badgeEl.textContent = 'APK • 3 STYLES';
+      badgeEl.textContent = 'APK • 4 แบบ';
     }
   }
 

@@ -2192,6 +2192,43 @@
     onRenderAll();
   }
 
+  function startOrResumeFocusFromGap({ preset = '25/5', startNow = false } = {}) {
+    const core = C();
+    if (!core) return { status: 'error' };
+    const t = v17State.timer;
+    const totalMs = getModeDurationMs(t.mode);
+    const remMs = t.running && t.endAt ? Math.max(0, t.endAt - Date.now()) : t.remainingMs;
+    const hasActiveSession = t.running || (remMs > 0 && remMs < totalMs);
+
+    core.switchTab('focus');
+
+    if (hasActiveSession) {
+      renderFocusTimerUI();
+      core.showToast('กำลังมีรอบโฟกัสค้างอยู่ — แสดงรอบเดิมให้แล้ว', 'cyan');
+      return { status: 'resumed_existing', running: t.running };
+    }
+
+    const p = TIMER_PRESETS[preset] ? preset : '25/5';
+    t.mode = 'focus';
+    t.preset = p;
+    t.focusMin = TIMER_PRESETS[p].focus;
+    t.shortMin = TIMER_PRESETS[p].short;
+    t.longMin = TIMER_PRESETS[p].long;
+    t.remainingMs = getModeDurationMs('focus');
+    t.running = false;
+    t.endAt = null;
+
+    if (startNow) {
+      t.endAt = Date.now() + Math.max(1000, t.remainingMs);
+      t.running = true;
+      if (t.keepScreenOn) applyKeepScreenOn(true);
+    }
+
+    persistTimerState();
+    renderFocusTimerUI();
+    return { status: startNow ? 'started' : 'prepared', preset: p, running: t.running };
+  }
+
   window.ChronoV17 = {
     init,
     beforeSaveState: syncActiveSemesterSnapshot,
@@ -2202,6 +2239,7 @@
     openExamModal,
     openAiScheduleModal,
     openShareScheduleModal,
+    startOrResumeFocusFromGap,
     parseScheduleTextOffline,
     buildShareCode,
     parseShareCode,

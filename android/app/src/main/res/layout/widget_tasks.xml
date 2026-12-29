@@ -28,6 +28,7 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:textColor="#f4f4f5"
+                android:id="@+id/tasks_widget_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="งานที่ต้องทำ"

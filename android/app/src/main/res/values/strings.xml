@@ -11,4 +11,6 @@
     <string name="widget_mini_label">Chrono • วิชาถัดไป (Mini 2×2)</string>
     <string name="widget_tasks_description">ดูงานการบ้านและกิจกรรมที่ใกล้ถึงกำหนด พร้อมกดติ๊กทำเสร็จได้ทันทีจากหน้าจอหลัก</string>
     <string name="widget_tasks_label">Chrono • เช็กลิสต์งานด่วน</string>
+    <string name="widget_exam_description">นับถอยหลังวันสอบกลางภาค/ปลายภาค พร้อมห้องสอบและเลขที่นั่งบนหน้าจอหลัก</string>
+    <string name="widget_exam_label">Chrono • นับถอยหลังวันสอบ (2×2)</string>
 </resources>

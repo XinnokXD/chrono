@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Build;
 import android.widget.RemoteViews;
@@ -68,34 +69,57 @@ public class ChronoMiniWidgetProvider extends AppWidgetProvider {
 
     public static void updateSingleWidget(Context context, AppWidgetManager appWidgetManager, int i) {
         RemoteViews remoteViews = new RemoteViews(context.getPackageName(), R.layout.widget_mini_next);
-        remoteViews.setInt(R.id.mini_root, "setBackgroundResource", ChronoWidgetDataHelper.getWidgetBgResId(context));
-        ChronoWidgetDataHelper.NextClassInfo nextClassInfoComputeNextClassInfo = ChronoWidgetDataHelper.computeNextClassInfo(context);
-        int colorSafe = ChronoWidgetDataHelper.parseColorSafe(nextClassInfoComputeNextClassInfo.color, "#06B6D4");
-        int themeAccentColor = ChronoWidgetDataHelper.getThemeAccentColor(context);
-        remoteViews.setTextViewText(R.id.mini_status_pill, nextClassInfoComputeNextClassInfo.statusPill);
-        if (nextClassInfoComputeNextClassInfo.mode == 0) {
-            remoteViews.setTextColor(R.id.mini_status_pill, themeAccentColor);
-            remoteViews.setTextColor(R.id.mini_countdown, themeAccentColor);
-        } else if (nextClassInfoComputeNextClassInfo.mode == 1) {
-            remoteViews.setTextColor(R.id.mini_status_pill, Color.parseColor("#FBBF24"));
-            remoteViews.setTextColor(R.id.mini_countdown, Color.parseColor("#FBBF24"));
+        ChronoWidgetDataHelper.WidgetTheme theme = ChronoWidgetDataHelper.getWidgetTheme(context);
+        ChronoWidgetDataHelper.applyWidgetSurface(context, remoteViews, R.id.mini_root, theme);
+        remoteViews.setInt(R.id.mini_btn_refresh, "setBackgroundResource", theme.headerBtnBgRes());
+        remoteViews.setTextColor(R.id.mini_btn_refresh, theme.muted);
+        remoteViews.setInt(R.id.mini_footer, "setBackgroundResource", theme.footerBgRes());
+
+        ChronoWidgetDataHelper.NextClassInfo info = ChronoWidgetDataHelper.computeNextClassInfo(context);
+        int colorSafe = ChronoWidgetDataHelper.parseColorSafe(info.color, "#06B6D4");
+        int waitColor = theme.dark ? Color.parseColor("#FBBF24") : Color.parseColor("#B45309");
+        int okColor = theme.dark ? Color.parseColor("#34D399") : Color.parseColor("#047857");
+
+        remoteViews.setTextViewText(R.id.mini_status_pill, info.statusPill);
+        if (info.mode == 0) {
+            remoteViews.setTextColor(R.id.mini_status_pill, theme.accent);
+            remoteViews.setTextColor(R.id.mini_countdown, theme.accent);
+        } else if (info.mode == 1) {
+            remoteViews.setTextColor(R.id.mini_status_pill, waitColor);
+            remoteViews.setTextColor(R.id.mini_countdown, waitColor);
         } else {
-            remoteViews.setTextColor(R.id.mini_status_pill, Color.parseColor("#34D399"));
-            remoteViews.setTextColor(R.id.mini_countdown, Color.parseColor("#A1A1AA"));
+            remoteViews.setTextColor(R.id.mini_status_pill, okColor);
+            remoteViews.setTextColor(R.id.mini_countdown, theme.muted);
         }
         remoteViews.setInt(R.id.mini_accent_bar, "setBackgroundColor", colorSafe);
-        remoteViews.setTextViewText(R.id.mini_course_code, nextClassInfoComputeNextClassInfo.code);
-        remoteViews.setTextColor(R.id.mini_course_code, colorSafe);
-        remoteViews.setTextViewText(R.id.mini_course_name, nextClassInfoComputeNextClassInfo.name);
-        remoteViews.setTextViewText(R.id.mini_countdown, nextClassInfoComputeNextClassInfo.countdown);
-        remoteViews.setTextViewText(R.id.mini_time, nextClassInfoComputeNextClassInfo.timeRange);
-        remoteViews.setTextViewText(R.id.mini_room, nextClassInfoComputeNextClassInfo.room.isEmpty() ? "Chrono" : nextClassInfoComputeNextClassInfo.room);
-        if (nextClassInfoComputeNextClassInfo.mode == 0) {
+        remoteViews.setTextViewText(R.id.mini_course_code, info.code);
+        remoteViews.setTextColor(R.id.mini_course_code, theme.dark ? colorSafe : theme.accent);
+        remoteViews.setTextViewText(R.id.mini_course_name, info.name);
+        remoteViews.setTextColor(R.id.mini_course_name, theme.ink);
+        remoteViews.setTextViewText(R.id.mini_countdown, info.countdown);
+        remoteViews.setTextViewText(R.id.mini_time, info.timeRange);
+        remoteViews.setTextColor(R.id.mini_time, theme.ink);
+
+        String roomOrExam = info.room.isEmpty() ? "Chrono" : info.room;
+        if (info.mode >= 2) {
+            ChronoWidgetDataHelper.ExamCountdownInfo exam = ChronoWidgetDataHelper.computeNextExamInfo(context);
+            if (exam.hasExam && exam.daysRemaining <= 14) {
+                roomOrExam = "📝 สอบอีก " + exam.countNum + " " + (exam.daysRemaining >= 1 ? "วัน" : exam.countUnit);
+            }
+        }
+        remoteViews.setTextViewText(R.id.mini_room, roomOrExam);
+        remoteViews.setTextColor(R.id.mini_room, theme.muted);
+
+        if (info.mode == 0) {
             remoteViews.setViewVisibility(R.id.mini_progress, 0);
-            remoteViews.setProgressBar(R.id.mini_progress, 100, nextClassInfoComputeNextClassInfo.progressPercent, false);
+            remoteViews.setProgressBar(R.id.mini_progress, 100, info.progressPercent, false);
+            if (Build.VERSION.SDK_INT >= 31) {
+                remoteViews.setColorStateList(R.id.mini_progress, "setProgressTintList", ColorStateList.valueOf(theme.accent));
+            }
         } else {
             remoteViews.setViewVisibility(R.id.mini_progress, 8);
         }
+
         Intent intent = new Intent(context, (Class<?>) ChronoMiniWidgetProvider.class);
         intent.setAction(ACTION_MINI_REFRESH);
         int i2 = 134217728 | (Build.VERSION.SDK_INT >= 23 ? AccessibilityEventCompat.TYPE_VIEW_TARGETED_BY_SCROLL : 0);

@@ -194,7 +194,8 @@
               </div>
               <button
                 type="button"
-                data-jump-tab="schedule"
+                id="btn-today-full-schedule"
+                data-jump-schedule-weekly="1"
                 class="text-xs accent-text font-semibold inline-flex items-center gap-0.5 transition"
               >
                 <span>ตารางเต็ม</span>
@@ -571,7 +572,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.6</span>
+          <span class="v20-version">Chrono · v2.0 beta.7</span>
         </header>
 
         <div class="v20-preferences">
@@ -579,12 +580,12 @@
           <section class="v20-pref-sec">
             <h2>รูปลักษณ์</h2>
 
-            <!-- Skin Hero Preview Banner -> opens 13-Theme Studio -->
+            <!-- Skin Hero Preview Banner -> opens 13-Theme + 12-Color Studio -->
             <button type="button" id="v20-skin-banner" class="v20-hero v20-skin" data-v20-studio="theme">
               <span class="v20-skin-label">
-                <span><i data-lucide="palette" class="w-4 h-4"></i> ธีม</span>
+                <span><i data-lucide="palette" class="w-4 h-4"></i> ธีมและสี</span>
                 <b id="v20-skin-theme-name">Cyber Cyan</b>
-                <span class="v20-skin-cta">ปรับแต่งธีม (13 ธีม) <i data-lucide="chevron-right" class="w-4 h-4"></i></span>
+                <span class="v20-skin-cta"><span id="v20-skin-cta-label">ปรับแต่งธีม · 12 สี</span> <i data-lucide="chevron-right" class="w-4 h-4"></i></span>
               </span>
               <span id="v20-skin-art" class="v20-skin-art" aria-hidden="true"></span>
             </button>
@@ -603,23 +604,6 @@
                 <i data-lucide="laptop" class="w-4 h-4"></i>
                 <span>ตามระบบ</span>
               </button>
-            </div>
-
-            <!-- Independent Color Theme Swatch Picker (Separate from Wallpaper Scenes) -->
-            <div id="v20-accent-card" class="v20-accent-card" aria-label="สีธีม">
-              <div class="v20-accent-head">
-                <div class="v20-accent-title-wrap">
-                  <span class="v20-accent-title">สีธีม</span>
-                  <span id="v20-val-accent" class="v20-accent-current">ตามธีม</span>
-                </div>
-                <button type="button" id="v20-accent-auto" class="v20-accent-auto-btn" data-v20-accent="auto" aria-pressed="true">
-                  ตามธีม
-                </button>
-              </div>
-              <div id="v20-accent-grid" class="v20-accent-grid" role="radiogroup" aria-label="เลือกสีธีม">
-                <!-- Populated by features-v20.js with 12 curated color themes -->
-              </div>
-              <p class="v20-accent-hint">แยกจากฉากวอลเปเปอร์ · ปรับสีปุ่ม แถบเมนู และนาฬิกาโฟกัสได้อิสระ</p>
             </div>
 
             <!-- Appearance Studios List -->
@@ -664,7 +648,7 @@
               <button type="button" class="v20-preference" data-v20-studio="widgets">
                 <i data-lucide="layout-grid" class="w-5 h-5"></i>
                 <span>วิดเจ็ตหน้าโฮม</span>
-                <small>3 แบบ</small>
+                <small id="v20-val-widgets">4 แบบ</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
               <button type="button" class="v20-preference" data-v20-studio="notif">
@@ -701,7 +685,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.6</small>
+                <small id="v20-val-about">v2.0 beta.7</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -728,59 +712,82 @@
 
         <!-- Hidden Dock holding real v1.8 functional panels (mounted into #modal-v20-studio on demand) -->
         <div id="v20-settings-dock" class="hidden" aria-hidden="true">
-          <!-- Dock 1: Home Screen Widgets -->
+          <!-- Dock 1: Home Screen Widgets (v2.0 — 4 Theme-Synced & Glass-Ready Widgets) -->
           <div id="v20-dock-widgets" class="space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 shrink-0">
+                <div class="w-9 h-9 rounded-xl accent-pill border flex items-center justify-center shrink-0">
                   <i data-lucide="layout-grid" class="w-4 h-4"></i>
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-semibold text-zinc-100">วิดเจ็ตหน้าจอหลัก</h3>
-                    <span id="widget-status-badge" class="font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">WIDGET</span>
+                    <h3 class="text-sm font-semibold text-zinc-100">วิดเจ็ตหน้าจอหลัก (4 แบบ)</h3>
+                    <span id="widget-status-badge" class="font-mono-num text-[9px] px-1.5 py-0.5 rounded accent-pill border">WIDGET v2</span>
                   </div>
-                  <p id="widget-status-desc" class="text-xs text-zinc-400 truncate">ดูตารางเรียน วิชาถัดไป และติ๊กงานบนหน้าโฮมได้ทันที</p>
+                  <p id="widget-status-desc" class="text-xs text-zinc-400 truncate">ซิงก์ธีม สีเน้น โหมดสว่าง/มืด และความโปร่งใสอัตโนมัติ</p>
                 </div>
               </div>
             </div>
 
-            <!-- Compact Visual Preview of Home Screen Widget -->
-            <div id="widget-live-mini-preview" class="rounded-2xl bg-[#09090b]/90 border border-white/10 p-3 space-y-2">
-              <!-- Dynamically populated by app.js -->
+            <!-- Live Theme-Synced Multi-Widget Preview (renders Mini + Exam + Tasks over wallpaper) -->
+            <div id="widget-live-mini-preview" class="v20-widget-stage">
+              <!-- Dynamically populated by features-v20.js / app.js -->
             </div>
 
+            <!-- Widget Surface Transparency Style Picker -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-zinc-200">สไตล์พื้นหลังวิดเจ็ตบนหน้าโฮม</span>
+                <span id="v20-widget-style-val" class="text-[11px] font-semibold accent-text">ทึบ (Standard)</span>
+              </div>
+              <div id="v20-widget-style-picker" class="v20-material-picker" role="group" aria-label="สไตล์พื้นหลังวิดเจ็ต">
+                <button type="button" data-v20-wstyle="solid" aria-pressed="true">ทึบ</button>
+                <button type="button" data-v20-wstyle="frosted" aria-pressed="false">โปร่งแสง</button>
+                <button type="button" data-v20-wstyle="glass" aria-pressed="false">กระจกใส</button>
+              </div>
+            </div>
+
+            <!-- 4 Widget Pin Buttons -->
             <div class="space-y-2">
-              <button
-                id="btn-pin-widget-mini"
-                type="button"
-                data-pin-widget="mini"
-                class="w-full flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-zinc-950 font-semibold text-xs shadow-[0_8px_22px_-6px_rgba(6,182,212,0.5)] hover:brightness-110 active:scale-[0.98] transition"
-              >
-                <span class="inline-flex items-center gap-2">
-                  <i data-lucide="clock-4" class="w-4 h-4"></i>
-                  <span>เพิ่มวิดเจ็ตวิชาถัดไป (Mini 2×2)</span>
-                </span>
-                <span id="widget-mini-badge" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-black/20">NEW</span>
-              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  id="btn-pin-widget-mini"
+                  type="button"
+                  data-pin-widget="mini"
+                  class="v20-wpin-btn is-primary"
+                >
+                  <i data-lucide="clock-4" class="w-4 h-4 shrink-0"></i>
+                  <span class="truncate">วิชาถัดไป 2×2</span>
+                </button>
+                <button
+                  id="btn-pin-widget-exam"
+                  type="button"
+                  data-pin-widget="exam"
+                  class="v20-wpin-btn is-accent"
+                >
+                  <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i>
+                  <span class="truncate">วันสอบ 2×2</span>
+                  <span class="v20-wpin-new">NEW</span>
+                </button>
+              </div>
 
               <div class="grid grid-cols-2 gap-2">
                 <button
                   id="btn-pin-widget"
                   type="button"
                   data-pin-widget="schedule"
-                  class="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-100 font-semibold text-[11px] active:scale-[0.98] transition"
+                  class="v20-wpin-btn"
                 >
-                  <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+                  <i data-lucide="calendar-days" class="w-3.5 h-3.5 accent-text shrink-0"></i>
                   <span class="truncate">ตารางเรียน 4×3</span>
                 </button>
                 <button
                   id="btn-pin-widget-tasks"
                   type="button"
                   data-pin-widget="tasks"
-                  class="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-100 font-semibold text-[11px] active:scale-[0.98] transition"
+                  class="v20-wpin-btn"
                 >
-                  <i data-lucide="check-square" class="w-3.5 h-3.5 text-violet-400 shrink-0"></i>
+                  <i data-lucide="check-square" class="w-3.5 h-3.5 accent-text shrink-0"></i>
                   <span class="truncate">เช็กลิสต์งาน 4×2</span>
                 </button>
               </div>
@@ -788,10 +795,10 @@
               <button
                 id="btn-refresh-widget"
                 type="button"
-                class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-zinc-300 text-xs font-medium active:scale-[0.98] transition"
+                class="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-zinc-300 text-xs font-semibold active:scale-[0.98] transition"
               >
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 accent-text"></i>
-                <span>ซิงก์ข้อมูลวิดเจ็ตทันที</span>
+                <span>ซิงก์ธีมและข้อมูลวิดเจ็ตทันที</span>
               </button>
             </div>
           </div>
@@ -1032,10 +1039,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.6</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.7</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.6 (Lab Engine)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.7 (Lab Engine)</p>
                 </div>
               </div>
               <button
@@ -1659,7 +1666,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v1.8</span>
+          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.7</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ

@@ -85,6 +85,12 @@
     mono: { name: 'Monochrome', swatch: '#64748b', dark: ['#e4e4e7', '#3f3f46'], light: ['#27272a', '#18181b'] },
   };
 
+  const WIDGET_STYLES = {
+    solid: 'ทึบ (Standard)',
+    frosted: 'โปร่งแสง (Frosted)',
+    glass: 'กระจกใส (Glass)',
+  };
+
   const DEFAULT_PREFS = {
     palette: 'cyan',
     accentColor: 'auto', // 'auto' = follow base theme, or any key in ACCENTS (independent of wallpaper scenes!)
@@ -97,6 +103,7 @@
     transparency: 26,
     glow: 60,
     speed: 'normal',
+    widgetStyle: 'solid', // 'solid' | 'frosted' | 'glass'
     homeOrder: ['hero', 'classes', 'summary', 'exams', 'gap', 'tasks'],
     hidden: [],
     fold: true,
@@ -105,9 +112,12 @@
   };
 
   let prefs = { ...DEFAULT_PREFS };
+  let lastWidgetTheme = null;
   let isPatchingHero = false;
   let isPatchingMini = false;
   let activeTransition = null;
+  let transitionSeq = 0;
+  let finishedOpenKey = null;
   let mountedDock = null;
   let studioDraft = null;
   let activeStudio = null;
@@ -171,50 +181,70 @@
     return Object.prototype.hasOwnProperty.call(presets, mapped) ? mapped : 'cyan';
   }
 
-  function loadPrefs() {
-    try {
-      const raw = localStorage.getItem(PREFS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          prefs = { ...DEFAULT_PREFS, ...parsed };
-          // Migrate beta.2 numeric glassLevel -> Lab surface if surface wasn't saved yet
-          if (!parsed.surface && typeof parsed.glassLevel === 'number') {
-            prefs.surface = parsed.glassLevel === 0 ? 'standard' : parsed.glassLevel === 1 ? 'frosted' : 'liquid';
-          }
-        }
-      } else {
-        const savedTheme = C()?.appState?.data?.theme;
-        if (savedTheme) prefs.palette = normalizePalette(savedTheme);
-      }
-    } catch {}
-
-    prefs.palette = normalizePalette(prefs.palette);
-    prefs.accentColor = prefs.accentColor === 'auto' ? 'auto' : validKey(ACCENTS, prefs.accentColor, 'auto');
-    if (!['light', 'dark', 'system'].includes(prefs.mode)) prefs.mode = 'dark';
-    prefs.scene = validKey(SCENES, prefs.scene, 'rainroom');
-    prefs.rain = Boolean(prefs.rain);
-    prefs.font = validKey(FONTS, prefs.font, 'plex');
-    prefs.fontSize = String(validKey(FONT_SIZES, String(prefs.fontSize), '100'));
-    prefs.surface = validKey(SURFACES, prefs.surface, 'standard');
-    prefs.transparency = clamp(prefs.transparency, 10, 50, 26);
-    prefs.glow = clamp(prefs.glow, 0, 100, 60);
-    prefs.speed = validKey(SPEEDS, prefs.speed, 'normal');
-    prefs.fold = prefs.fold !== false;
-    prefs.bufferMin = clamp(prefs.bufferMin, 0, 30, 10);
-    prefs.weekZoom = [1, 1.25, 1.5].includes(Number(prefs.weekZoom)) ? Number(prefs.weekZoom) : 1;
+  function sanitizePrefs(rawObj, fallbackTheme = null) {
+    const src = rawObj && typeof rawObj === 'object' ? rawObj : {};
+    const out = { ...DEFAULT_PREFS, ...src };
+    if (!src.surface && typeof src.glassLevel === 'number') {
+      out.surface = src.glassLevel === 0 ? 'standard' : src.glassLevel === 1 ? 'frosted' : 'liquid';
+    }
+    out.palette = normalizePalette(src.palette || fallbackTheme || out.palette);
+    out.accentColor = out.accentColor === 'auto' ? 'auto' : validKey(ACCENTS, out.accentColor, 'auto');
+    if (!['light', 'dark', 'system'].includes(out.mode)) out.mode = 'dark';
+    out.scene = validKey(SCENES, out.scene, 'rainroom');
+    out.rain = Boolean(out.rain);
+    out.font = validKey(FONTS, out.font, 'plex');
+    out.fontSize = String(validKey(FONT_SIZES, String(out.fontSize), '100'));
+    out.surface = validKey(SURFACES, out.surface, 'standard');
+    out.transparency = clamp(out.transparency, 10, 50, 26);
+    out.glow = clamp(out.glow, 0, 100, 60);
+    out.speed = validKey(SPEEDS, out.speed, 'normal');
+    out.widgetStyle = validKey(WIDGET_STYLES, out.widgetStyle, 'solid');
+    out.fold = out.fold !== false;
+    out.bufferMin = clamp(out.bufferMin, 0, 30, 10);
+    out.weekZoom = [1, 1.25, 1.5].includes(Number(out.weekZoom)) ? Number(out.weekZoom) : 1;
 
     const partKeys = Object.keys(HOME_PARTS);
-    const savedOrder = Array.isArray(prefs.homeOrder) ? prefs.homeOrder : DEFAULT_PREFS.homeOrder;
-    prefs.homeOrder = [...new Set([...savedOrder, ...partKeys])].filter((k) => partKeys.includes(k));
-    prefs.hidden = Array.isArray(prefs.hidden) ? prefs.hidden.filter((k) => partKeys.includes(k)) : [];
-    if (partKeys.every((k) => prefs.hidden.includes(k))) prefs.hidden = [];
+    const savedOrder = Array.isArray(out.homeOrder) ? out.homeOrder : DEFAULT_PREFS.homeOrder;
+    out.homeOrder = [...new Set([...savedOrder, ...partKeys])].filter((k) => partKeys.includes(k));
+    out.hidden = Array.isArray(out.hidden) ? out.hidden.filter((k) => partKeys.includes(k)) : [];
+    if (partKeys.every((k) => out.hidden.includes(k))) out.hidden = [];
+    return out;
+  }
+
+  function loadPrefs() {
+    let parsed = null;
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (raw) parsed = JSON.parse(raw);
+    } catch {}
+    const coreData = C()?.appState?.data;
+    const source = parsed || coreData?.appearance || {};
+    prefs = sanitizePrefs(source, coreData?.theme || null);
   }
 
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {}
+    const core = C();
+    if (core?.appState?.data) {
+      core.appState.data.theme = prefs.palette;
+      core.appState.data.appearance = { ...prefs };
+    }
+  }
+
+  function restorePrefs(incomingAppearance, fallbackTheme = null) {
+    if (incomingAppearance && typeof incomingAppearance === 'object') {
+      prefs = sanitizePrefs(incomingAppearance, fallbackTheme);
+    } else if (fallbackTheme) {
+      prefs = sanitizePrefs({ ...DEFAULT_PREFS, palette: fallbackTheme }, fallbackTheme);
+    }
+    savePrefs();
+    applyDomTokens(false);
+    renderLabTodayMini();
+    renderGapStrip();
+    applyWeeklyZoomAndNowLine();
+    return { ...prefs };
   }
 
   function isSystemDark() {
@@ -395,6 +425,20 @@
     root.dataset.speed = prefs.speed;
     root.dataset.motion = prefs.speed === 'off' ? 'off' : 'on';
 
+    // Store resolved palette for native Android Home Screen Widgets (v2.0 Parity)
+    lastWidgetTheme = {
+      bg: v.bg,
+      paper: v.paper,
+      ink: v.ink,
+      muted: v.muted,
+      accent: v.accent,
+      button: v.button,
+      dark: Boolean(dark),
+      palette: prefs.palette,
+      accentColor: prefs.accentColor,
+      widgetStyle: prefs.widgetStyle || 'solid',
+    };
+
     // Meta theme color + Native Edge-to-Edge icons (0ms lag!)
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', v.bg);
@@ -407,24 +451,26 @@
         core.appState.data.theme = prefs.palette;
         core.saveState(false);
       }
+      core?.syncAndroidWidget?.(false);
     }
 
     applyHomeArrange();
     renderSettingsSummary(p?.name);
     renderLabHero(now);
+    renderWidgetPreview();
   }
 
   /**
    * Silky GPU Circular Pixel Reveal via View Transitions API
-   * Speed follows Motion Studio (`slow` 780ms, `normal` 560ms, `fast` 320ms, `off` instant)
+   * Speed follows Motion Studio (`slow` 1080ms, `normal` 820ms, `fast` 420ms, `off` instant)
    */
   function applyAppearance(opts = {}) {
     const { persist = false, event = null, origin = null, hapticFeedback = false } = opts;
     if (hapticFeedback) haptic();
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const durationMap = { slow: 780, normal: 560, fast: 320, off: 0 };
-    const dur = durationMap[prefs.speed] ?? 560;
+    const durationMap = { slow: 1080, normal: 820, fast: 420, off: 0 };
+    const dur = durationMap[prefs.speed] ?? 820;
     const canVT = typeof document.startViewTransition === 'function' && dur > 0 && !reduced && (event || origin);
 
     if (!canVT) {
@@ -434,8 +480,9 @@
 
     const x = origin?.x ?? (typeof event?.clientX === 'number' && event.clientX > 0 ? event.clientX : window.innerWidth / 2);
     const y = origin?.y ?? (typeof event?.clientY === 'number' && event.clientY > 0 ? event.clientY : window.innerHeight * 0.25);
-    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 10;
+    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 12;
 
+    const seq = ++transitionSeq;
     try {
       activeTransition?.skipTransition?.();
     } catch {}
@@ -449,13 +496,14 @@
 
     vt.ready
       .then(() => {
+        if (seq !== transitionSeq) return;
         document.documentElement.animate(
           {
             clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`],
           },
           {
             duration: dur,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            easing: 'cubic-bezier(0.42, 0, 0.2, 1)',
             pseudoElement: '::view-transition-new(root)',
           },
         );
@@ -463,8 +511,10 @@
       .catch(() => {});
 
     vt.finished.finally(() => {
-      root.classList.remove('v20-switching');
-      if (activeTransition === vt) activeTransition = null;
+      if (seq === transitionSeq) {
+        root.classList.remove('v20-switching');
+        if (activeTransition === vt) activeTransition = null;
+      }
     });
   }
 
@@ -490,6 +540,38 @@
       return `${days} วัน ${hrs} ชม. ${mins} น.`;
     }
     return formatHMS(rem);
+  }
+
+  const thSegmenter =
+    typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter('th', { granularity: 'word' })
+      : null;
+
+  function formatThaiWrap(text) {
+    const str = String(text ?? '');
+    if (!thSegmenter || !/[\u0E00-\u0E7F]/.test(str)) return str;
+    try {
+      const segs = Array.from(thSegmenter.segment(str), (s) => s.segment);
+      const out = [];
+      for (let i = 0; i < segs.length; i++) {
+        const cur = segs[i];
+        const prev = out.length ? out[out.length - 1] : '';
+        const prevIsThai = /[\u0E00-\u0E7F]/.test(prev);
+        const curIsThai = /[\u0E00-\u0E7F]/.test(cur);
+        const glueToPrev =
+          prevIsThai &&
+          curIsThai &&
+          (prev === 'การ' || prev === 'ความ' || prev.length <= 2);
+        if (glueToPrev) {
+          out[out.length - 1] = prev + cur;
+        } else {
+          out.push(cur);
+        }
+      }
+      return out.join('\u200B');
+    } catch {
+      return str;
+    }
   }
 
   function renderLabHero(now = new Date()) {
@@ -591,7 +673,7 @@
         <article class="v20-hero" data-situation="${situation}" ${actionAttr}>
           <div class="v20-hero-text">
             <span class="v20-hero-status"><span class="v20-dot"></span><span>${badgeText}</span></span>
-            <strong class="v20-hero-title">${esc(title)}</strong>
+            <strong class="v20-hero-title">${esc(formatThaiWrap(title))}</strong>
             ${detailsHtml}
             ${countdownHtml}
             ${meterHtml}
@@ -707,7 +789,7 @@
                 <b>${esc(cls.code)}</b>
                 ${statusBadge}
               </span>
-              <strong class="v20-class-name">${esc(cls.name)}</strong>
+              <strong class="v20-class-name">${esc(formatThaiWrap(cls.name))}</strong>
               ${cls.room ? `<span class="v20-class-room">${esc(cls.room)}</span>` : ''}
               ${extraHtml}
             </span>
@@ -715,29 +797,27 @@
           </button>
         `);
 
-        // Insert slim break chip between classes when gap >= 20 min
+        // Insert clean break divider between classes when gap >= 20 min (single focus CTA lives in Gap Strip to avoid conflicting suggestions)
         if (idx < todayClasses.length - 1) {
           const nextCls = todayClasses[idx + 1];
           const gap = core.timeToMinutes(nextCls.startTime) - endMin;
           if (gap >= 20) {
-            const usable = Math.max(0, gap - prefs.bufferMin);
-            const focusLink =
-              usable >= 15
-                ? `<button type="button" class="v20-break-focus-link" data-v20-focus-preset="${usable >= 50 ? '50/10' : usable >= 25 ? '25/5' : '15/3'}">โฟกัส ${usable >= 50 ? '50' : usable >= 25 ? '25' : '15'} น. →</button>`
-                : '';
             cardsHtml.push(`
               <div data-v20-mini="1" class="v20-break-chip-row">
-                <span class="v20-break-pill">☕ ว่าง ${formatGapDur(gap)} (${esc(cls.endTime)}–${esc(nextCls.startTime)})</span>
-                ${focusLink}
+                <span class="v20-break-pill">☕ พัก ${formatGapDur(gap)} (${esc(cls.endTime)}–${esc(nextCls.startTime)})</span>
               </div>
             `);
           }
         }
       });
 
+      const activeSemId = core.appState?.data?.semesters?.activeId || 'default';
+      const todaySemKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${activeSemId}`;
+
       if (allFinished && prefs.fold) {
+        const shouldBeOpen = finishedOpenKey === todaySemKey;
         mini.innerHTML = `
-          <details data-v20-mini="1" class="v20-day-finished">
+          <details data-v20-mini="1" class="v20-day-finished" ${shouldBeOpen ? 'open' : ''}>
             <summary>
               <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
               <strong>เรียนครบทุกคาบแล้ววันนี้</strong>
@@ -746,18 +826,13 @@
             <div class="v20-class-stack">${cardsHtml.join('')}</div>
           </details>
         `;
+        const det = mini.querySelector('.v20-day-finished');
+        det?.addEventListener('toggle', () => {
+          finishedOpenKey = det.open ? todaySemKey : null;
+        });
       } else {
         mini.innerHTML = cardsHtml.join('');
       }
-
-      mini.querySelectorAll('[data-v20-focus-preset]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const preset = btn.dataset.v20FocusPreset;
-          core.switchTab('focus');
-          setTimeout(() => document.querySelector(`[data-focus-preset="${preset}"]`)?.click(), 80);
-        });
-      });
 
       core.refreshIcons?.();
       miniObs?.takeRecords();
@@ -767,56 +842,82 @@
   }
 
   /* --------------------------------------------------------------------------
-   * GAP PLANNER SLIM STRIP
+   * SINGLE-SOURCE GAP PLANNER SLIM STRIP (Consistent across Today & Focus)
    * -------------------------------------------------------------------------- */
+  function findNextUsableGap(now = new Date()) {
+    const core = C();
+    if (!core) return null;
+    const todayClasses = core.getClassesForDay(now.getDay());
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    for (let i = 0; i < todayClasses.length - 1; i++) {
+      const endA = core.timeToMinutes(todayClasses[i].endTime);
+      const startB = core.timeToMinutes(todayClasses[i + 1].startTime);
+      if (startB > nowMin && startB - endA >= 20) {
+        const inProgress = nowMin >= endA && nowMin < startB;
+        const effStart = Math.max(nowMin, endA);
+        const usable = startB - effStart - prefs.bufferMin;
+        if (usable >= 15) {
+          const preset = usable >= 50 ? '50/10' : usable >= 25 ? '25/5' : '15/3';
+          const recMin = usable >= 50 ? 50 : usable >= 25 ? 25 : 15;
+          return {
+            startStr: todayClasses[i].endTime,
+            endStr: todayClasses[i + 1].startTime,
+            usable,
+            inProgress,
+            preset,
+            recMin,
+          };
+        }
+      }
+    }
+    return null;
+  }
+
   function renderGapStrip(now = new Date()) {
     const core = C();
     const strip = document.getElementById('today-gap-strip');
     if (!core || !strip) return;
 
-    const todayClasses = core.getClassesForDay(now.getDay());
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-
-    let nextGap = null;
-    for (let i = 0; i < todayClasses.length - 1; i++) {
-      const endA = core.timeToMinutes(todayClasses[i].endTime);
-      const startB = core.timeToMinutes(todayClasses[i + 1].startTime);
-      if (startB > nowMin && startB - endA >= 25) {
-        const effStart = Math.max(nowMin, endA);
-        const usable = startB - effStart - prefs.bufferMin;
-        if (usable >= 15) {
-          nextGap = {
-            startStr: todayClasses[i].endTime,
-            endStr: todayClasses[i + 1].startTime,
-            usable,
-            inProgress: nowMin >= endA,
-          };
-          break;
-        }
-      }
+    if (prefs.hidden.includes('gap')) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
     }
 
+    const nextGap = findNextUsableGap(now);
     if (!nextGap) {
       strip.classList.add('hidden');
       strip.innerHTML = '';
       return;
     }
 
-    const preset = nextGap.usable >= 50 ? '50/10' : nextGap.usable >= 25 ? '25/5' : '15/3';
-    const recMin = nextGap.usable >= 50 ? 50 : nextGap.usable >= 25 ? 25 : 15;
     strip.classList.remove('hidden');
+    const actionHtml = nextGap.inProgress
+      ? `<button type="button" class="v20-gap-btn" data-v20-gap-go="live">เริ่ม ${nextGap.recMin} น.</button>`
+      : `<button type="button" class="v20-gap-btn is-upcoming" data-v20-gap-go="upcoming">เริ่มได้ ${nextGap.startStr}</button>`;
+
     strip.innerHTML = `
       <div class="v20-gap-strip">
         <div class="v20-gap-strip-left">
           <span class="v20-gap-dot"></span>
           <span class="truncate">${nextGap.inProgress ? 'ว่างตอนนี้' : `ว่าง ${nextGap.startStr}–${nextGap.endStr}`} · <strong>โฟกัสได้ ${formatGapDur(nextGap.usable)}</strong></span>
         </div>
-        <button type="button" class="v20-gap-btn" data-v20-gap-go="${preset}">เริ่ม ${recMin} น.</button>
+        ${actionHtml}
       </div>
     `;
+
     strip.querySelector('[data-v20-gap-go]')?.addEventListener('click', () => {
-      core.switchTab('focus');
-      setTimeout(() => document.querySelector(`[data-focus-preset="${preset}"]`)?.click(), 80);
+      haptic();
+      // Always recompute live remaining gap at exact tap time!
+      const fresh = findNextUsableGap(new Date());
+      const preset = fresh ? fresh.preset : nextGap.preset;
+      const startNow = Boolean(fresh && fresh.inProgress);
+      if (window.ChronoV17?.startOrResumeFocusFromGap) {
+        window.ChronoV17.startOrResumeFocusFromGap({ preset, startNow });
+      } else {
+        core.switchTab('focus');
+      }
     });
   }
 
@@ -862,14 +963,14 @@
     const core = C();
     const container = document.getElementById('weekly-grid-container');
     if (!core || !container) return;
-    const inner = container.firstElementChild;
+    const inner = container.querySelector('.v20-week-inner') || container.firstElementChild;
     const lbl = document.getElementById('v20-zoom-lbl');
     if (lbl) lbl.textContent = `${Math.round(prefs.weekZoom * 100)}%`;
-    if (!inner || !inner.style?.minWidth) return;
+    if (!inner || !inner.style) return;
 
-    const baseMinW = inner.dataset.baseMinW ? Number(inner.dataset.baseMinW) : parseInt(inner.style.minWidth, 10) || 340;
-    inner.dataset.baseMinW = String(baseMinW);
-    inner.style.minWidth = `${Math.round(baseMinW * prefs.weekZoom)}px`;
+    const pct = `${Math.round(prefs.weekZoom * 100)}%`;
+    inner.style.width = pct;
+    inner.style.minWidth = pct;
 
     const rel = inner.children[1];
     if (!rel) return;
@@ -917,44 +1018,104 @@
   /* --------------------------------------------------------------------------
    * SETTINGS SCREEN SUMMARY & SKIN BANNER SYNC
    * -------------------------------------------------------------------------- */
-  function renderAccentSwatches() {
-    const grid = document.getElementById('v20-accent-grid');
-    if (grid && !grid.dataset.built) {
-      grid.dataset.built = '1';
-      grid.innerHTML = Object.entries(ACCENTS)
-        .map(
-          ([key, item]) => `
-          <button
-            type="button"
-            class="v20-accent-dot"
-            data-v20-accent="${key}"
-            aria-label="${item.name}"
-            title="${item.name}"
-            aria-pressed="false"
-            style="--dot:${item.swatch};"
-          >
-            <span class="v20-accent-orb">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-            </span>
-          </button>
-        `,
-        )
-        .join('');
-    }
-
-    const active = prefs.accentColor || 'auto';
-    document.querySelectorAll('[data-v20-accent]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.v20Accent === active));
+  function renderWidgetPreview() {
+    const el = document.getElementById('widget-live-mini-preview');
+    const styleVal = document.getElementById('v20-widget-style-val');
+    if (styleVal) styleVal.textContent = WIDGET_STYLES[prefs.widgetStyle] || WIDGET_STYLES.solid;
+    document.querySelectorAll('[data-v20-wstyle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.v20Wstyle === prefs.widgetStyle));
     });
+    if (!el) return;
 
-    const valEl = document.getElementById('v20-val-accent');
-    if (valEl) {
-      valEl.textContent = active === 'auto' ? 'ตามธีม' : ACCENTS[active]?.name || 'ตามธีม';
+    const core = C();
+    const esc = core?.escapeHtml || ((s) => String(s ?? ''));
+    const now = new Date();
+    const status = core?.computeLiveClassStatus ? core.computeLiveClassStatus(now) : { mode: 'empty' };
+    const tasks = (core?.appState?.data?.tasks || []).filter((t) => !t.completed);
+    const exams = (core?.appState?.data?.exams || [])
+      .map((ex) => {
+        const dt = new Date(ex.dateTime);
+        return { ex, diffMs: dt.getTime() - now.getTime() };
+      })
+      .filter((x) => Number.isFinite(x.diffMs) && x.diffMs > 0)
+      .sort((a, b) => a.diffMs - b.diffMs);
+
+    const miniCode = status.cls?.code || 'CHRONO';
+    const miniName = status.cls?.name || 'ไม่มีคาบเรียนวันนี้';
+    const miniPill =
+      status.mode === 'live'
+        ? '● กำลังเรียน'
+        : status.mode === 'next-today'
+        ? '◷ คาบถัดไป'
+        : status.mode === 'next-day'
+        ? '✓ คาบถัดไป'
+        : '✓ วันว่าง';
+    const miniColor = status.cls?.color || lastWidgetTheme?.accent || '#4adcf0';
+
+    let examBadge = 'วันสอบ';
+    let examNum = '—';
+    let examUnit = 'ยังไม่ระบุ';
+    let examTitle = 'เพิ่มวันสอบในแท็บโฟกัส';
+    if (exams.length > 0) {
+      const next = exams[0];
+      const days = Math.floor(next.diffMs / 86400000);
+      const hrs = Math.max(1, Math.floor((next.diffMs % 86400000) / 3600000));
+      examBadge = next.ex.examType === 'midterm' ? 'กลางภาค' : next.ex.examType === 'quiz' ? 'ควิซ' : 'ปลายภาค';
+      examNum = days >= 1 ? String(days) : String(hrs);
+      examUnit = days >= 1 ? 'วัน' : 'ชม.';
+      examTitle = next.ex.title || next.ex.courseCode || 'สอบวิชา';
     }
-    const autoBtn = document.getElementById('v20-accent-auto');
-    if (autoBtn) {
-      autoBtn.textContent = active === 'auto' ? 'ตามธีม ✓' : 'ใช้สีตามธีม';
-    }
+
+    el.dataset.wstyle = prefs.widgetStyle || 'solid';
+    el.innerHTML = `
+      <div class="v20-wstage-grid">
+        <div class="v20-wmock">
+          <div class="v20-wmock-top">
+            <span class="v20-wmock-pill">${miniPill}</span>
+            <span class="v20-wmock-tag">2×2</span>
+          </div>
+          <div class="v20-wmock-body">
+            <span class="v20-wmock-bar" style="background:${esc(miniColor)};"></span>
+            <div class="min-w-0 flex-1">
+              <div class="v20-wmock-code" style="color:${esc(miniColor)};">${esc(miniCode)}</div>
+              <div class="v20-wmock-title">${esc(miniName)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="v20-wmock">
+          <div class="v20-wmock-top">
+            <span class="v20-wmock-pill">📝 ${esc(examBadge)}</span>
+            <span class="v20-wmock-tag">2×2</span>
+          </div>
+          <div class="v20-wmock-exam-num">
+            <b>${esc(examNum)}</b>
+            <span>${esc(examUnit)}</span>
+          </div>
+          <div class="v20-wmock-sub">${esc(examTitle)}</div>
+        </div>
+      </div>
+
+      <div class="v20-wmock v20-wmock-wide">
+        <div class="v20-wmock-top">
+          <span class="v20-wmock-title" style="font-size:11px;">เช็กลิสต์งานด่วน</span>
+          <span class="v20-wmock-pill">${tasks.length} ค้าง · 4×2</span>
+        </div>
+        <div class="v20-wmock-tasks">
+          ${
+            tasks.length > 0
+              ? tasks
+                  .slice(0, 2)
+                  .map(
+                    (t) =>
+                      `<div class="v20-wmock-task-row"><span class="v20-wmock-chk"></span><span class="truncate">${esc(t.title)}</span></div>`,
+                  )
+                  .join('')
+              : `<div class="v20-wmock-sub" style="color:var(--ok);">✓ เคลียร์งานครบหมดแล้ว</div>`
+          }
+        </div>
+      </div>
+    `;
   }
 
   function renderSettingsSummary(themeDisplayName) {
@@ -962,6 +1123,14 @@
     const name = themeDisplayName || presets[prefs.palette]?.[0] || 'Cyber Cyan';
     const skinName = document.getElementById('v20-skin-theme-name');
     if (skinName) skinName.textContent = name;
+
+    const ctaLbl = document.getElementById('v20-skin-cta-label');
+    if (ctaLbl) {
+      ctaLbl.textContent =
+        prefs.accentColor && prefs.accentColor !== 'auto' && ACCENTS[prefs.accentColor]
+          ? `สี ${ACCENTS[prefs.accentColor].name} · ปรับแต่ง`
+          : 'ปรับแต่งธีม · 12 สี';
+    }
 
     const skinArt = document.getElementById('v20-skin-art');
     if (skinArt) {
@@ -973,13 +1142,13 @@
       btn.setAttribute('aria-pressed', String(btn.dataset.v20Mode === prefs.mode));
     });
 
-    renderAccentSwatches();
-
     const setTxt = (id, txt) => {
       const el = document.getElementById(id);
       if (el) el.textContent = txt;
     };
 
+    const shortWStyle = prefs.widgetStyle === 'glass' ? 'กระจกใส' : prefs.widgetStyle === 'frosted' ? 'โปร่งแสง' : 'ทึบ';
+    setTxt('v20-val-widgets', `4 แบบ · ${shortWStyle}`);
     setTxt('v20-val-scene', SCENES[prefs.scene] + (prefs.rain ? ' · ฝนตก' : ''));
     setTxt('v20-val-type', prefs.fontSize === 'system' ? 'ตามระบบ' : `${FONT_SIZES[prefs.fontSize]} · ${prefs.fontSize}%`);
     setTxt('v20-val-surface', SURFACES[prefs.surface]);
@@ -1054,13 +1223,33 @@
     setTimeout(unmountDockIfNeeded, 240);
   }
 
-  // 1. Theme Studio (All 13 Themes + Live Sticky Preview Card)
+  // 1. Theme & Color Studio (13 Base Themes + 12 Independent Accent Colors + Live Sticky Preview)
   function openThemeStudio() {
     activeStudio = 'theme';
-    studioDraft = { palette: prefs.palette };
+    studioDraft = { palette: prefs.palette, accentColor: prefs.accentColor || 'auto' };
     const presets = getPresets();
     const now = new Date();
     const sysDark = isSystemDark();
+
+    const accentDots = Object.entries(ACCENTS)
+      .map(
+        ([key, item]) => `
+        <button
+          type="button"
+          class="v20-accent-dot"
+          data-draft-accent="${key}"
+          aria-label="${item.name}"
+          title="${item.name}"
+          aria-pressed="${key === studioDraft.accentColor}"
+          style="--dot:${item.swatch};"
+        >
+          <span class="v20-accent-orb">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </button>
+      `,
+      )
+      .join('');
 
     const cards = Object.entries(presets)
       .map(([id, [label]]) => {
@@ -1075,18 +1264,35 @@
       .join('');
 
     openStudioModal(
-      'ปรับแต่งธีม (13 ธีม)',
+      'ปรับแต่งธีมและสี',
       `
         <div id="v20-theme-preview" class="v20-hero v20-theme-scene">
           <div class="v20-theme-scene-text">
-            <small>ตัวอย่างธีม</small>
+            <span class="v20-hero-status" style="margin-bottom:6px;padding:3px 9px;font-size:0.7rem;">
+              <span class="v20-dot"></span>
+              <span id="v20-theme-preview-accent">สีตามธีม</span>
+            </span>
             <b id="v20-theme-preview-name">${presets[studioDraft.palette]?.[0] || ''}</b>
           </div>
           ${buildSceneSvg(prefs.scene, prefs.rain, 'tprev')}
         </div>
+
+        <div class="v20-studio-accent-box">
+          <div class="v20-accent-head">
+            <div class="v20-accent-title-wrap">
+              <span class="v20-accent-title">สีธีม (แยกจากวอลเปเปอร์)</span>
+            </div>
+            <button type="button" id="v20-draft-accent-auto" class="v20-accent-auto-btn" data-draft-accent="auto" aria-pressed="${studioDraft.accentColor === 'auto'}">
+              ${studioDraft.accentColor === 'auto' ? 'ตามธีม ✓' : 'ใช้สีตามธีม'}
+            </button>
+          </div>
+          <div class="v20-accent-grid" role="radiogroup" aria-label="เลือกสีธีม">${accentDots}</div>
+        </div>
+
+        <div class="v20-studio-subhead">ธีมพื้นหลัง &amp; บรรยากาศ <span>13 ธีม</span></div>
         <div class="v20-palettes">${cards}</div>
         <div class="v20-apply-bar">
-          <button type="button" id="v20-apply-theme-btn" class="v20-primary-btn">ใช้ธีมนี้</button>
+          <button type="button" id="v20-apply-theme-btn" class="v20-primary-btn">ใช้ธีมและสีนี้</button>
         </div>
       `,
     );
@@ -1094,18 +1300,53 @@
     const paintPreview = () => {
       const box = document.getElementById('v20-theme-preview');
       const nm = document.getElementById('v20-theme-preview-name');
+      const accLbl = document.getElementById('v20-theme-preview-accent');
+      const autoBtn = document.getElementById('v20-draft-accent-auto');
+      const applyBtn = document.getElementById('v20-apply-theme-btn');
+
       if (box && window.Themes?.paint) {
         const p = window.Themes.paint(box, studioDraft.palette, new Date(), prefs.mode, isSystemDark(), prefs.rain);
+        const dark = p.dark;
+        let activeAcc = p.v.accent;
+        let activeBtn = p.v.button;
+        const custom = studioDraft.accentColor !== 'auto' ? ACCENTS[studioDraft.accentColor] : null;
+        if (custom) {
+          const [acc, btn] = dark ? custom.dark : custom.light;
+          activeAcc = acc;
+          activeBtn = btn;
+          box.style.setProperty('--accent', acc);
+          box.style.setProperty('--button', btn);
+          box.style.setProperty('--flag', dark ? acc : btn);
+          if (!dark && p.stage !== 'night') box.style.setProperty('--skyaccent', acc);
+        }
         if (nm) nm.textContent = p.name;
+        if (accLbl) accLbl.textContent = custom ? `สี ${custom.name}` : 'สีตามธีม';
+        if (applyBtn) applyBtn.style.background = activeBtn;
         window.Themes.hands(box, new Date());
+      }
+
+      document.querySelectorAll('[data-draft-accent]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.draftAccent === studioDraft.accentColor));
+      });
+      if (autoBtn) {
+        autoBtn.textContent = studioDraft.accentColor === 'auto' ? 'ตามธีม ✓' : 'ใช้สีตามธีม';
       }
     };
     paintPreview();
+
+    document.querySelectorAll('[data-draft-accent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.accentColor = btn.dataset.draftAccent;
+        paintPreview();
+      });
+    });
 
     document.querySelectorAll('[data-pick-palette]').forEach((btn) => {
       btn.addEventListener('click', () => {
         haptic();
         studioDraft.palette = btn.dataset.pickPalette;
+        studioDraft.accentColor = 'auto';
         document.querySelectorAll('[data-pick-palette]').forEach((b) =>
           b.setAttribute('aria-pressed', String(b.dataset.pickPalette === studioDraft.palette)),
         );
@@ -1117,7 +1358,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       prefs.palette = studioDraft.palette;
-      prefs.accentColor = 'auto';
+      prefs.accentColor = studioDraft.accentColor;
       closeStudioModal();
       setTimeout(() => applyAppearance({ persist: true, origin, hapticFeedback: true }), 40);
     });
@@ -1631,7 +1872,8 @@
         openBufferSheet();
         break;
       case 'widgets':
-        openStudioModal('วิดเจ็ตหน้าโฮม', '#v20-dock-widgets');
+        openStudioModal('วิดเจ็ตหน้าโฮม (4 แบบ)', '#v20-dock-widgets');
+        renderWidgetPreview();
         break;
       case 'notif':
         openStudioModal('การแจ้งเตือน', '#v20-dock-notif');
@@ -1664,17 +1906,19 @@
       });
     });
 
-    // Independent Color Theme Swatch Picker with Circular Pixel Reveal!
-    document.getElementById('v20-accent-card')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-v20-accent]');
+    // Widget Surface Transparency Style Picker (Solid / Frosted / Glass)
+    document.getElementById('v20-widget-style-picker')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-wstyle]');
       if (!btn) return;
-      const nextAccent = btn.dataset.v20Accent;
-      if (nextAccent !== 'auto' && !ACCENTS[nextAccent]) return;
-      if (nextAccent === prefs.accentColor) return;
-      prefs.accentColor = nextAccent;
-      const rect = btn.getBoundingClientRect();
-      const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      applyAppearance({ persist: true, origin, hapticFeedback: true });
+      const nextStyle = btn.dataset.v20Wstyle;
+      if (!WIDGET_STYLES[nextStyle] || nextStyle === prefs.widgetStyle) return;
+      haptic();
+      prefs.widgetStyle = nextStyle;
+      savePrefs();
+      if (lastWidgetTheme) lastWidgetTheme.widgetStyle = nextStyle;
+      renderWidgetPreview();
+      renderSettingsSummary();
+      C()?.syncAndroidWidget?.(false);
     });
 
     // All Studio & Feature Settings triggers
@@ -1688,6 +1932,15 @@
     });
     document.getElementById('btn-v20-top-ai')?.addEventListener('click', () => {
       document.getElementById('btn-ai-schedule')?.click();
+    });
+
+    // Today "ตารางเต็ม >" button always opens Weekly Grid view directly
+    document.querySelectorAll('[data-jump-schedule-weekly]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const core = C();
+        core?.switchTab?.('schedule');
+        window.ChronoV14?.setScheduleViewMode?.('weekly');
+      });
     });
 
     // Return docked v1.8 panel cleanly whenever #modal-v20-studio closes (via X, backdrop, swipe, or Back)
@@ -1785,6 +2038,7 @@
   function boot() {
     syncInitialNativeInsets();
     loadPrefs();
+    savePrefs();
     bindEvents();
     injectFocusDialTicks();
     applyDomTokens(false);
@@ -1795,6 +2049,9 @@
     renderGapStrip();
     enhanceWeeklyGrid();
     renderSettingsSummary();
+    renderWidgetPreview();
+    // Push initial v2.0 theme palette to Android widgets once app is ready
+    setTimeout(() => C()?.syncAndroidWidget?.(false), 600);
 
     // Refresh clock hands, live progress bars, gap strip & now-line every 30s
     setInterval(() => {
@@ -1818,6 +2075,9 @@
       applyDomTokens(persist);
       return true;
     },
+    restorePrefs,
+    getWidgetThemePayload: () => (lastWidgetTheme ? { ...lastWidgetTheme, widgetStyle: prefs.widgetStyle || 'solid' } : null),
+    renderWidgetPreview,
     getPrefs: () => ({ ...prefs }),
     openStudio: handleStudioOpen,
     refresh: () => {
@@ -1827,6 +2087,7 @@
       renderGapStrip(now);
       enhanceWeeklyGrid();
       renderSettingsSummary();
+      renderWidgetPreview();
     },
   };
 
