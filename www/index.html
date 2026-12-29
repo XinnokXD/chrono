@@ -81,54 +81,32 @@
            VIEW 1: TODAY / OVERVIEW DASHBOARD (Clean v1.3 Layout)
            ==================================================================== -->
       <section id="view-today" class="view-panel active space-y-5" aria-label="แดชบอร์ดวันนี้">
-        <!-- Top Greeting & Live Clock Header -->
-        <header class="flex items-start justify-between gap-3 pt-1">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center flex-wrap gap-1.5 mb-1">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase text-zinc-400 mr-0.5 whitespace-nowrap shrink-0">
-                <img src="./icon.svg" alt="" width="16" height="16" class="w-4 h-4 rounded-[4px]" />
-                <span>CHRONO</span>
-              </span>
-              <span id="network-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-num whitespace-nowrap shrink-0 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>ONLINE</span>
-              </span>
-              <button
-                id="header-notif-pill"
-                type="button"
-                data-jump-tab="settings"
-                aria-label="ตั้งค่าการแจ้งเตือน"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-num whitespace-nowrap shrink-0 bg-white/5 text-zinc-400 border border-white/10 hover:border-cyan-500/35 transition"
-              >
-                <i data-lucide="bell-off" class="w-2.5 h-2.5"></i>
-                <span>OFF</span>
-              </button>
-            </div>
-            <h1 id="today-greeting" class="text-xl font-semibold tracking-tight text-zinc-50 leading-snug">
-              สวัสดี
-            </h1>
-            <div class="flex items-center flex-wrap gap-2 mt-0.5">
-              <p id="today-date" class="text-xs text-zinc-400">
-                กำลังโหลดวันที่...
-              </p>
-              <button
-                id="btn-today-semester-pill"
-                type="button"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-num whitespace-nowrap shrink-0 accent-pill"
-              >
-                <span id="today-semester-pill-text">เทอม 2/2569</span>
-              </button>
+        <!-- v2.0 beta.2 Calm Chrono Lab Header -->
+        <header class="v20-lab-header">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="./icon.svg" alt="Chrono" width="36" height="36" class="w-9 h-9 rounded-xl shrink-0" />
+            <div class="min-w-0">
+              <h1 class="text-base font-bold tracking-tight text-zinc-50 leading-none">Chrono</h1>
+              <p id="today-date" class="text-xs text-zinc-400 truncate mt-1">กำลังโหลดวันที่...</p>
             </div>
           </div>
-
-          <!-- Real-Time Digital Clock -->
-          <div class="glass-card rounded-2xl px-3.5 py-2 text-right shrink-0">
-            <div id="live-clock" class="font-mono-num text-xl font-semibold tracking-tight text-zinc-50 leading-none">
-              00:00:00
-            </div>
-            <div id="live-day-short" class="font-mono-num text-[10px] uppercase tracking-wider accent-text mt-1">
-              LIVE SYNC
-            </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="btn-today-semester-pill"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 accent-pill"
+            >
+              <span id="today-semester-pill-text">เทอม 2/2569</span>
+            </button>
+            <button id="btn-v20-top-add" type="button" aria-label="เพิ่มรายการ" class="v20-top-add">+</button>
+          </div>
+          <!-- Hidden legacy hooks so app.js ticker/status handlers never hit null -->
+          <div class="hidden" aria-hidden="true">
+            <span id="network-pill"><span>ONLINE</span></span>
+            <button id="header-notif-pill" type="button"><span>OFF</span></button>
+            <span id="today-greeting">สวัสดี</span>
+            <span id="live-clock">00:00:00</span>
+            <span id="live-day-short">LIVE</span>
           </div>
         </header>
 
@@ -586,121 +564,101 @@
           <h2 class="text-xl font-semibold tracking-tight text-zinc-50">ตั้งค่าและข้อมูล</h2>
         </header>
 
-        <!-- Storage & PWA Status Card -->
-        <div class="glass-card rounded-2xl p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img src="./icon.svg" alt="Chrono Icon" width="44" height="44" class="w-11 h-11 rounded-2xl border border-white/10" />
-              <div>
-                <div class="flex items-center gap-2">
-                  <h3 class="text-sm font-semibold text-zinc-100">Chrono</h3>
-                  <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded accent-pill">v2.0 beta</span>
-                  <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
-                </div>
-                <p id="sw-status-text" class="text-xs text-zinc-400 mt-0.5">บันทึกอัตโนมัติในเครื่อง (Local Storage)</p>
+        <!-- Compact Header -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="./icon.svg" alt="Chrono Icon" width="38" height="38" class="w-9 h-9 rounded-xl border border-white/10 shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-base font-bold text-zinc-50 leading-none">Chrono</h2>
+                <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.2</span>
+                <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
               </div>
-            </div>
-            <button
-              id="btn-check-update"
-              type="button"
-              class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-zinc-200 text-[11px] font-medium active:scale-95 transition"
-            >
-              <i data-lucide="refresh-cw" class="w-3 h-3 text-cyan-400"></i>
-              <span id="btn-check-update-label">ตรวจสอบอัปเดต</span>
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1 border-t border-white/5">
-            <span id="update-check-status" class="truncate font-mono-num">เวอร์ชันทดสอบ v2.0.0-beta.1</span>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <a href="https://xinnokxd.github.io/chrono/privacy.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Privacy</a>
-              <a href="https://xinnokxd.github.io/chrono/terms.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Terms</a>
-              <a href="https://github.com/XinnokXD/chrono/issues" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300">แจ้งบั๊ก</a>
+              <p id="update-check-status" class="text-[11px] text-zinc-400 truncate mt-0.5">เวอร์ชันทดสอบ v2.0.0-beta.2</p>
             </div>
           </div>
-
-          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 text-center">
-            <div class="rounded-xl bg-black/30 py-2 px-1.5">
-              <div id="settings-class-count" class="font-mono-num text-base font-semibold accent-text">0</div>
-              <div class="text-[11px] text-zinc-400">คาบเรียน</div>
-            </div>
-            <div class="rounded-xl bg-black/30 py-2 px-1.5">
-              <div id="settings-task-count" class="font-mono-num text-base font-semibold text-violet-400">0</div>
-              <div class="text-[11px] text-zinc-400">งาน/กิจกรรม</div>
-            </div>
-            <div class="rounded-xl bg-black/30 py-2 px-1.5">
-              <div id="settings-storage-size" class="font-mono-num text-base font-semibold text-emerald-400">0 KB</div>
-              <div class="text-[11px] text-zinc-400">ขนาดข้อมูล</div>
-            </div>
-          </div>
+          <button
+            id="btn-check-update"
+            type="button"
+            class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-zinc-200 text-[11px] font-semibold active:scale-95 transition"
+          >
+            <span id="btn-check-update-label">เช็กอัปเดต</span>
+          </button>
         </div>
 
-        <!-- v2.0 Ultra-Clean Appearance Card -->
-        <div class="glass-card v20-appearance-card space-y-3.5">
-          <div class="v20-app-row">
-            <div>
-              <h3 class="text-sm font-semibold text-zinc-100">ธีมและรูปลักษณ์</h3>
-              <p class="text-[11px] text-zinc-400 mt-0.5">ปรับโทนสีและหน้าตาแอปได้ทันที</p>
+        <!-- Hidden legacy stats nodes kept synced by app.js -->
+        <div class="hidden" aria-hidden="true">
+          <span id="sw-status-text"></span>
+          <span id="settings-class-count">0</span>
+          <span id="settings-task-count">0</span>
+          <span id="settings-storage-size">0 KB</span>
+        </div>
+
+        <!-- Group 1: รูปลักษณ์ -->
+        <div>
+          <div class="v20-set-label">รูปลักษณ์</div>
+          <div class="v20-set-group v20-appearance-card space-y-3">
+            <div class="v20-app-row">
+              <span class="text-xs font-semibold text-zinc-200">โหมดสี</span>
+              <div class="v20-mode-seg" role="group" aria-label="โหมดสี" style="min-width:190px;">
+                <button type="button" data-v20-mode="system" class="v20-mode-btn">ตามระบบ</button>
+                <button type="button" data-v20-mode="light" class="v20-mode-btn">สว่าง</button>
+                <button type="button" data-v20-mode="dark" class="v20-mode-btn active">มืด</button>
+              </div>
             </div>
-            <span id="v20-theme-name" class="text-[11px] font-semibold px-2.5 py-1 rounded-full accent-pill">Cyber Cyan</span>
-          </div>
 
-          <div class="v20-mode-seg" role="group" aria-label="โหมดสี">
-            <button type="button" data-v20-mode="system" class="v20-mode-btn">ตามระบบ</button>
-            <button type="button" data-v20-mode="light" class="v20-mode-btn">สว่าง</button>
-            <button type="button" data-v20-mode="dark" class="v20-mode-btn active">มืด</button>
-          </div>
+            <div class="space-y-1.5">
+              <div class="v20-app-row">
+                <span class="text-xs font-semibold text-zinc-200">สีธีม</span>
+                <span id="v20-theme-name" class="text-[11px] font-semibold accent-text">Cyber Cyan</span>
+              </div>
+              <div id="v20-swatch-row" class="v20-swatch-row" aria-label="สีธีม"></div>
+            </div>
 
-          <div id="v20-swatch-row" class="v20-swatch-row" aria-label="สีธีม"></div>
+            <div class="space-y-1.5 pt-2 border-t border-white/[0.06]">
+              <div class="v20-app-row">
+                <span class="text-xs font-semibold text-zinc-200">Liquid Glass</span>
+                <span id="v20-glass-lbl" class="text-[11px] text-zinc-400">ปิด (ทึบคม)</span>
+              </div>
+              <div class="v20-glass-seg" role="group" aria-label="ระดับ Liquid Glass">
+                <button type="button" data-v20-glass="0" class="v20-glass-btn active">ปิด</button>
+                <button type="button" data-v20-glass="1" class="v20-glass-btn">เบา</button>
+                <button type="button" data-v20-glass="2" class="v20-glass-btn">กลาง</button>
+                <button type="button" data-v20-glass="3" class="v20-glass-btn">จัดเต็ม</button>
+              </div>
+            </div>
 
-          <button type="button" id="v20-more-toggle" class="v20-more-toggle" aria-expanded="false">
-            <span>ปรับแต่งฉากและกระจก</span>
-            <svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
+            <button type="button" id="v20-more-toggle" class="v20-more-toggle" aria-expanded="false">
+              <span>ฉากหลังและฝนโปรย</span>
+              <svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
 
-          <div id="v20-more-body" class="v20-more-body space-y-3.5">
-            <div class="space-y-2">
-              <div class="text-xs font-medium text-zinc-300">ฉากหลังการ์ดหน้าแรก</div>
+            <div id="v20-more-body" class="v20-more-body space-y-3">
               <div class="v20-scene-strip">
                 <button type="button" data-v20-scene="classic" class="v20-scene-pill">คลาสสิก</button>
-                <button type="button" data-v20-scene="campus" class="v20-scene-pill active">มหาลัย</button>
+                <button type="button" data-v20-scene="campus" class="v20-scene-pill">มหาลัย</button>
                 <button type="button" data-v20-scene="library" class="v20-scene-pill">ห้องสมุด</button>
-                <button type="button" data-v20-scene="desk" class="v20-scene-pill">โต๊ะอ่าน</button>
+                <button type="button" data-v20-scene="desk" class="v20-scene-pill active">โต๊ะอ่าน</button>
                 <button type="button" data-v20-scene="city" class="v20-scene-pill">เมือง</button>
               </div>
-            </div>
-
-            <div class="v20-app-row">
-              <div>
-                <div class="text-xs font-medium text-zinc-200">Liquid Glass</div>
-                <div class="text-[11px] text-zinc-400">แถบเมนูล่างลอยแบบกระจกโปร่งแสง</div>
-              </div>
-              <button type="button" id="v20-switch-glass" class="v20-switch" role="switch" aria-checked="false" aria-label="เปิด Liquid Glass"></button>
-            </div>
-
-            <div id="v20-rain-row" class="v20-app-row">
-              <div>
-                <div class="text-xs font-medium text-zinc-200">ฝนโปรยบนฉาก</div>
-                <div class="text-[11px] text-zinc-400">เพิ่มละอองฝนเบา ๆ บนฉากหลังหน้าแรก</div>
-              </div>
-              <button type="button" id="v20-switch-rain" class="v20-switch" role="switch" aria-checked="false" aria-label="เปิดฝนโปรย"></button>
-            </div>
-
-            <div class="v20-app-row">
-              <div>
-                <div class="text-xs font-medium text-zinc-200">เผื่อเวลาเดินก่อนเข้าเรียน</div>
-                <div class="text-[11px] text-zinc-400">หักออกจากช่วงว่างก่อนแนะนำเวลาโฟกัส</div>
-              </div>
-              <div class="v20-stepper">
-                <button type="button" id="v20-buffer-minus" class="v20-step-btn" aria-label="ลดเวลาเดิน">−</button>
-                <span id="v20-buffer-val" class="font-mono-num text-xs font-semibold text-center text-zinc-200" style="min-width:38px;">10 น.</span>
-                <button type="button" id="v20-buffer-plus" class="v20-step-btn" aria-label="เพิ่มเวลาเดิน">+</button>
+              <div id="v20-rain-row" class="v20-app-row">
+                <span class="text-xs font-medium text-zinc-200">ฝนโปรยบนฉากหน้าแรก</span>
+                <button type="button" id="v20-switch-rain" class="v20-switch" role="switch" aria-checked="false" aria-label="เปิดฝนโปรย"></button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Home Screen Widget Card (Clean v1.3 Card + 3 Widget Pin Actions) -->
+        <!-- Group 2: การใช้งาน -->
+        <div>
+          <div class="v20-set-label">การใช้งาน</div>
+          <div class="v20-set-group">
+            <div class="v20-acc-item">
+              <button type="button" class="v20-acc-head" data-v20-acc="v20-acc-widget" aria-expanded="false">
+                <span>วิดเจ็ตหน้าโฮม</span>
+                <span class="v20-acc-meta"><span>3 แบบ</span><svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+              </button>
+              <div id="v20-acc-widget" class="v20-acc-body"><!-- Home Screen Widget Card (Clean v1.3 Card + 3 Widget Pin Actions) -->
         <div class="glass-card rounded-2xl p-4 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -766,9 +724,15 @@
               <span>ซิงก์ข้อมูลวิดเจ็ตทันที</span>
             </button>
           </div>
-        </div>
+        </div></div>
+            </div>
 
-        <!-- Smart Notifications Card (v1.3 Clean + Actionable Buttons) -->
+            <div class="v20-acc-item">
+              <button type="button" class="v20-acc-head" data-v20-acc="v20-acc-notif" aria-expanded="false">
+                <span>การแจ้งเตือน</span>
+                <span class="v20-acc-meta"><span id="v20-acc-notif-val">ปิดอยู่</span><svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+              </button>
+              <div id="v20-acc-notif" class="v20-acc-body"><!-- Smart Notifications Card (v1.3 Clean + Actionable Buttons) -->
         <div class="glass-card rounded-2xl p-4 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -833,38 +797,38 @@
               <span>ทดสอบส่งการแจ้งเตือน (อีก 3 วินาที)</span>
             </button>
           </div>
-        </div>
+        </div></div>
+            </div>
 
-        <!-- PWA Install Guide / Native Install Action -->
-        <div id="pwa-install-card" class="glass-card rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
-                <i data-lucide="smartphone" class="w-4 h-4"></i>
-              </div>
-              <div>
-                <h3 class="text-sm font-semibold text-zinc-100">ติดตั้งลงหน้าจอหลัก (PWA)</h3>
-                <p class="text-xs text-zinc-400">เปิดเต็มจอแบบแอป Native และใช้แบบ Offline ได้</p>
+            <div class="v20-acc-item">
+              <button type="button" class="v20-acc-head" data-v20-acc="v20-acc-buffer" aria-expanded="false">
+                <span>เผื่อเวลาเดินก่อนเข้าเรียน</span>
+                <span class="v20-acc-meta"><span id="v20-acc-buffer-val" class="font-mono-num">10 น.</span><svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+              </button>
+              <div id="v20-acc-buffer" class="v20-acc-body">
+                <div class="v20-app-row pt-1">
+                  <span class="text-xs text-zinc-400">หักออกจากช่วงว่างก่อนแนะนำรอบโฟกัส</span>
+                  <div class="v20-stepper">
+                    <button type="button" id="v20-buffer-minus" class="v20-step-btn" aria-label="ลดเวลาเดิน">−</button>
+                    <span id="v20-buffer-val" class="font-mono-num text-xs font-semibold text-center text-zinc-200" style="min-width:38px;">10 น.</span>
+                    <button type="button" id="v20-buffer-plus" class="v20-step-btn" aria-label="เพิ่มเวลาเดิน">+</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-
-          <button
-            id="btn-install-pwa"
-            type="button"
-            class="hidden w-full py-2.5 px-4 rounded-xl bg-cyan-500 text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-cyan-400 active:scale-[0.98] transition"
-          >
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span>ติดตั้ง Chrono ลงมือถือทันที</span>
-          </button>
-
-          <div id="pwa-install-hint" class="rounded-xl bg-black/35 border border-white/5 p-3 text-xs text-zinc-400 space-y-1.5 leading-relaxed">
-            <p><span class="text-zinc-200 font-medium">Android (Chrome):</span> กดเมนู <span class="font-mono-num text-zinc-300">⋮</span> มุมขวาบน → เลือก <span class="text-cyan-300">"เพิ่มลงหน้าจอหลัก"</span> หรือ <span class="text-cyan-300">"ติดตั้งแอป"</span></p>
-            <p><span class="text-zinc-200 font-medium">iPhone (Safari):</span> กดปุ่ม <span class="text-zinc-200">แชร์ (Share)</span> → เลือก <span class="text-cyan-300">"เพิ่มไปยังหน้าจอโฮม"</span></p>
-          </div>
         </div>
 
-        <!-- Backup & Restore (Native Google Sign-In + Drive AppData + JSON) -->
+        <!-- Group 3: บัญชีและข้อมูล -->
+        <div>
+          <div class="v20-set-label">บัญชีและข้อมูล</div>
+          <div class="v20-set-group">
+            <div class="v20-acc-item">
+              <button type="button" class="v20-acc-head" data-v20-acc="v20-acc-drive" aria-expanded="false">
+                <span>Google Drive Sync &amp; สำรองข้อมูล</span>
+                <span class="v20-acc-meta"><span id="v20-acc-drive-val">ในเครื่อง</span><svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+              </button>
+              <div id="v20-acc-drive" class="v20-acc-body"><!-- Backup & Restore (Native Google Sign-In + Drive AppData + JSON) -->
         <div class="glass-card rounded-2xl p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -978,9 +942,15 @@
             <span id="last-updated-label" class="truncate">อัปเดตล่าสุด: —</span>
             <span id="last-backup-label" class="shrink-0 text-zinc-400">สำรอง: ยังไม่เคย</span>
           </div>
-        </div>
+        </div></div>
+            </div>
 
-        <!-- Sample Data & Reset Controls (v1.3 Clean) -->
+            <div class="v20-acc-item">
+              <button type="button" class="v20-acc-head" data-v20-acc="v20-acc-data" aria-expanded="false">
+                <span>จัดการข้อมูลตัวอย่าง &amp; รีเซ็ต</span>
+                <span class="v20-acc-meta"><span id="v20-acc-data-val" class="font-mono-num">0 KB</span><svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+              </button>
+              <div id="v20-acc-data" class="v20-acc-body"><!-- Sample Data & Reset Controls (v1.3 Clean) -->
         <div class="glass-card rounded-2xl p-4 space-y-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
@@ -1029,6 +999,48 @@
               <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400"></i>
             </button>
           </div>
+        </div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PWA Install Guide / Native Install Action -->
+        <div id="pwa-install-card" class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-100">ติดตั้งลงหน้าจอหลัก (PWA)</h3>
+                <p class="text-xs text-zinc-400">เปิดเต็มจอแบบแอป Native และใช้แบบ Offline ได้</p>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="btn-install-pwa"
+            type="button"
+            class="hidden w-full py-2.5 px-4 rounded-xl bg-cyan-500 text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-cyan-400 active:scale-[0.98] transition"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ติดตั้ง Chrono ลงมือถือทันที</span>
+          </button>
+
+          <div id="pwa-install-hint" class="rounded-xl bg-black/35 border border-white/5 p-3 text-xs text-zinc-400 space-y-1.5 leading-relaxed">
+            <p><span class="text-zinc-200 font-medium">Android (Chrome):</span> กดเมนู <span class="font-mono-num text-zinc-300">⋮</span> มุมขวาบน → เลือก <span class="text-cyan-300">"เพิ่มลงหน้าจอหลัก"</span> หรือ <span class="text-cyan-300">"ติดตั้งแอป"</span></p>
+            <p><span class="text-zinc-200 font-medium">iPhone (Safari):</span> กดปุ่ม <span class="text-zinc-200">แชร์ (Share)</span> → เลือก <span class="text-cyan-300">"เพิ่มไปยังหน้าจอโฮม"</span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 text-[11px] text-zinc-400 pt-1 pb-2">
+          <span id="v20-settings-mini-stats" class="font-mono-num">—</span>
+          <span>·</span>
+          <a href="https://xinnokxd.github.io/chrono/privacy.html" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-200">Privacy</a>
+          <span>·</span>
+          <a href="https://xinnokxd.github.io/chrono/terms.html" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-200">Terms</a>
+          <span>·</span>
+          <a href="https://github.com/XinnokXD/chrono/issues" target="_blank" rel="noopener noreferrer" class="accent-text">แจ้งบั๊ก</a>
         </div>
       </section>
     </main>

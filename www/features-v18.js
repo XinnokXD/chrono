@@ -118,48 +118,88 @@
       if (sheet.dataset.v18SwipeBound === '1') return;
       sheet.dataset.v18SwipeBound = '1';
 
+      // Reuse any existing handle bar so we NEVER render double stacked bars
       let handle = sheet.querySelector('.v18-sheet-handle');
       if (!handle) {
-        handle = document.createElement('div');
-        handle.className = 'v18-sheet-handle';
-        handle.setAttribute('aria-hidden', 'true');
-        sheet.insertBefore(handle, sheet.firstChild);
+        const legacyHandle = sheet.querySelector(':scope > div.w-10.h-1.rounded-full');
+        if (legacyHandle) {
+          legacyHandle.className = 'v18-sheet-handle';
+          legacyHandle.setAttribute('aria-hidden', 'true');
+          handle = legacyHandle;
+        } else {
+          handle = document.createElement('div');
+          handle.className = 'v18-sheet-handle';
+          handle.setAttribute('aria-hidden', 'true');
+          sheet.insertBefore(handle, sheet.firstChild);
+        }
       }
 
       let startY = null;
+      let startX = null;
       let deltaY = 0;
       let startTime = 0;
+      let dragging = false;
+      let activePointerId = null;
 
-      handle.addEventListener('pointerdown', (e) => {
+      sheet.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        const onHandle = Boolean(e.target.closest('.v18-sheet-handle'));
+        if (!onHandle) {
+          if (e.target.closest('input, textarea, select, [contenteditable], [data-no-sheet-drag]')) return;
+          if (sheet.scrollTop > 2) return;
+        }
         startY = e.clientY;
+        startX = e.clientX;
         deltaY = 0;
         startTime = Date.now();
-        sheet.classList.add('is-dragging');
-        handle.setPointerCapture?.(e.pointerId);
-      });
+        dragging = onHandle;
+        activePointerId = e.pointerId;
+        if (onHandle) {
+          sheet.classList.add('is-dragging');
+          try { sheet.setPointerCapture?.(e.pointerId); } catch {}
+        }
+      }, { passive: true });
 
-      handle.addEventListener('pointermove', (e) => {
-        if (startY === null) return;
-        deltaY = Math.max(0, e.clientY - startY);
+      sheet.addEventListener('pointermove', (e) => {
+        if (startY === null || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        const dy = e.clientY - startY;
+        const dx = Math.abs(e.clientX - startX);
+        if (!dragging) {
+          if (dy > 8 && dy > dx * 1.15 && sheet.scrollTop <= 2) {
+            dragging = true;
+            sheet.classList.add('is-dragging');
+          } else if (dy < -6 || dx > 12) {
+            startY = null;
+            return;
+          } else {
+            return;
+          }
+        }
+        deltaY = Math.max(0, dy);
         sheet.style.transform = `translateY(${deltaY}px)`;
-      });
+      }, { passive: true });
 
       const endDrag = () => {
         if (startY === null) return;
+        const wasDragging = dragging;
+        const d = deltaY;
+        const velocity = d / Math.max(1, Date.now() - startTime);
         sheet.classList.remove('is-dragging');
-        const velocity = deltaY / Math.max(1, Date.now() - startTime);
         sheet.style.transform = '';
-        if (deltaY > 90 || velocity > 0.55) {
+        if (wasDragging && (d > 92 || velocity > 0.52)) {
           const overlay = sheet.closest('.modal-overlay');
           if (overlay?.id && C()?.closeModal) C().closeModal(overlay.id);
           else overlay?.classList.remove('open');
         }
         startY = null;
+        startX = null;
         deltaY = 0;
+        dragging = false;
+        activePointerId = null;
       };
 
-      handle.addEventListener('pointerup', endDrag);
-      handle.addEventListener('pointercancel', endDrag);
+      sheet.addEventListener('pointerup', endDrag);
+      sheet.addEventListener('pointercancel', endDrag);
     });
   }
 

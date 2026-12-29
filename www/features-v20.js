@@ -1,12 +1,12 @@
 /* ============================================================================
- * Chrono v2.0 Test Edition — Features Module
- * - Ultra-clean Appearance engine (9 themes × Light/Dark/System + Ripple + Haptic)
- * - Optional Living Hero SVG backdrop (campus / library / desk / city / classic)
- * - Preserves Chrono v1.8 exact "ลำดับคาบเรียนวันนี้" cards + optional slim gap chips
- * - Gap Planner slim card on Today linking straight into Focus Pomodoro
- * - Weekly Grid v2 zoom (100/125/150%) + live current-time rule
- * - Focus dial subtle tick marks
- * - Native Android StatusBar LIGHT/DARK sync
+ * Chrono v2.0 beta.2 — Features Module
+ * - Silky-smooth GPU View Transitions Circular Pixel Reveal (620ms exp ease-out)
+ * - Synchronous native Android StatusBar + NavigationBar sync (zero edge lag!)
+ * - 4-level Liquid Glass (0: Off [default], 1: Soft, 2: Balanced, 3: Crystal)
+ * - Vibrant Chrono Lab Hero scene backdrop (keeps v1.8 class cards untouched!)
+ * - Grouped List Settings accordion + live status badges
+ * - Gap Planner slim strip & break chips + Weekly Grid v2 zoom/now-line
+ * - 60-tick Focus dial
  * ============================================================================ */
 
 (() => {
@@ -14,7 +14,7 @@
 
   const PREFS_KEY = 'chrono_v20_prefs';
 
-  // Keys: [label, nativeDark, bg, paper, ink, muted, accent, button, sky1, sky2, veil]
+  // [label, nativeDark, bg, paper, ink, muted, accent, button, sky1, sky2, veil]
   const PRESETS = {
     cyan: ['Cyber Cyan', true, '#071116', '#0e202a', '#edfaff', '#aec9d5', '#22d3ee', '#06b6d4', '#155a82', '#4ee7f1', '#0d222e'],
     emerald: ['Emerald', true, '#071611', '#10271f', '#edfff5', '#afd1c3', '#34d399', '#10b981', '#177675', '#73edba', '#0e2920'],
@@ -27,7 +27,6 @@
     ocean: ['Ocean', false, '#edf9fb', '#ffffff', '#0b384d', '#456776', '#0369a1', '#0284c7', '#5ac6db', '#bff8ed', '#d8f6f5'],
   };
 
-  // Complementary polarity so every single theme works cleanly in BOTH Light & Dark modes
   const COMPLEMENTS = {
     cyan: ['#edfbff', '#ffffff', '#062f43', '#456577', '#0e7490', '#0891b2', '#58daf5', '#b7ffff', '#d3f7ff'],
     emerald: ['#ecfaf2', '#fcfffd', '#12382d', '#426658', '#047857', '#059669', '#61d9ac', '#ceffe7', '#d7f9e5'],
@@ -40,35 +39,28 @@
     ocean: ['#041b29', '#0a2a3b', '#eaffff', '#aeced9', '#67e8f9', '#0284c7', '#065586', '#49c2cc', '#103954'],
   };
 
-  const SCENES = [
-    { id: 'classic', label: 'คลาสสิก' },
-    { id: 'campus', label: 'มหาลัย' },
-    { id: 'library', label: 'ห้องสมุด' },
-    { id: 'desk', label: 'โต๊ะอ่าน' },
-    { id: 'city', label: 'เมือง' },
-  ];
-
+  const GLASS_LABELS = ['ปิด (ทึบคม)', 'เบา (Soft)', 'กลาง (Balanced)', 'จัดเต็ม (Crystal)'];
+  const SCENES = ['classic', 'campus', 'library', 'desk', 'city'];
   const SWATCH_ORDER = ['cyan', 'emerald', 'violet', 'amoled', 'campus', 'midnight', 'sakura', 'sunset', 'ocean'];
 
   const DEFAULT_PREFS = {
     palette: 'cyan',
-    mode: 'dark', // 'system' | 'light' | 'dark'
-    scene: 'campus', // 'classic' | 'campus' | 'library' | 'desk' | 'city'
-    glass: false,
+    mode: 'dark',
+    scene: 'desk',
+    glassLevel: 0, // Default OFF as requested!
     rain: false,
     bufferMin: 10,
     moreOpen: false,
-    weekZoom: 1, // 1 | 1.25 | 1.5
+    weekZoom: 1,
   };
 
   let prefs = { ...DEFAULT_PREFS };
   let isPatchingMini = false;
   let isPatchingHero = false;
   let lastHeroSceneKey = '';
+  let activeTransition = null;
 
-  function C() {
-    return window.__ChronoCore;
-  }
+  function C() { return window.__ChronoCore; }
 
   function hexToRgba(hex, alpha) {
     const h = String(hex || '#22d3ee').replace('#', '');
@@ -81,16 +73,10 @@
   function mix(a, b, p) {
     const pa = a.replace('#', '');
     const pb = b.replace('#', '');
-    return (
-      '#' +
-      [0, 2, 4]
-        .map((i) =>
-          Math.round(parseInt(pa.slice(i, i + 2), 16) * (1 - p) + parseInt(pb.slice(i, i + 2), 16) * p)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')
-    );
+    return '#' + [0, 2, 4].map((i) =>
+      Math.round(parseInt(pa.slice(i, i + 2), 16) * (1 - p) + parseInt(pb.slice(i, i + 2), 16) * p)
+        .toString(16).padStart(2, '0')
+    ).join('');
   }
 
   function loadPrefs() {
@@ -100,6 +86,10 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           prefs = { ...DEFAULT_PREFS, ...parsed };
+          // Migrate legacy boolean glass -> numeric glassLevel
+          if (typeof parsed.glassLevel !== 'number' && typeof parsed.glass === 'boolean') {
+            prefs.glassLevel = parsed.glass ? 2 : 0;
+          }
         }
       } else {
         const savedTheme = C()?.appState?.data?.theme;
@@ -108,21 +98,18 @@
     } catch {}
     if (!PRESETS[prefs.palette]) prefs.palette = 'cyan';
     if (!['system', 'light', 'dark'].includes(prefs.mode)) prefs.mode = 'dark';
-    if (!SCENES.some((s) => s.id === prefs.scene)) prefs.scene = 'campus';
+    if (!SCENES.includes(prefs.scene)) prefs.scene = 'desk';
+    prefs.glassLevel = Math.min(3, Math.max(0, Math.round(Number(prefs.glassLevel) || 0)));
     prefs.bufferMin = Math.min(30, Math.max(0, Number(prefs.bufferMin) || 0));
     prefs.weekZoom = [1, 1.25, 1.5].includes(Number(prefs.weekZoom)) ? Number(prefs.weekZoom) : 1;
   }
 
   function savePrefs() {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch {}
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
   }
 
   function isEffectiveDark() {
-    if (prefs.mode === 'system') {
-      return window.matchMedia?.('(prefers-color-scheme: dark)').matches !== false;
-    }
+    if (prefs.mode === 'system') return window.matchMedia?.('(prefers-color-scheme: dark)').matches !== false;
     return prefs.mode === 'dark';
   }
 
@@ -134,20 +121,25 @@
     return 'dusk';
   }
 
-  function spawnRipple(event, color) {
-    if (!event || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const x = typeof event.clientX === 'number' ? event.clientX : window.innerWidth / 2;
-    const y = typeof event.clientY === 'number' ? event.clientY : window.innerHeight / 2;
-    const size = Math.max(window.innerWidth, window.innerHeight) * 2.4;
-    const el = document.createElement('div');
-    el.className = 'v20-ripple';
-    el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;background:${color};`;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 540);
+  function syncSystemBars(bg, dark) {
+    // 1. Instant synchronous Android UI thread sync (0ms lag on top status bar + bottom nav bar!)
+    try {
+      if (window.ChronoNative && typeof window.ChronoNative.setSystemBars === 'function') {
+        window.ChronoNative.setSystemBars(bg, Boolean(dark));
+        return;
+      }
+    } catch {}
+    // 2. Fallback to Capacitor StatusBar plugin if bridge unavailable
+    const statusBar = window.Capacitor?.Plugins?.StatusBar;
+    if (statusBar && typeof statusBar.setBackgroundColor === 'function') {
+      try {
+        statusBar.setBackgroundColor({ color: bg });
+        statusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' });
+      } catch {}
+    }
   }
 
-  async function applyAppearance(opts = {}) {
-    const { persist = false, event = null, haptic = false } = opts;
+  function applyDomTokens(persist = false) {
     if (!PRESETS[prefs.palette]) prefs.palette = 'cyan';
     const [label, nativeDark, ...base] = PRESETS[prefs.palette];
     const dark = isEffectiveDark();
@@ -177,18 +169,13 @@
     }
     const sky3 = mix(sky1, sky2, 0.65);
 
-    if (event) spawnRipple(event, bg);
-    if (haptic) {
-      try { navigator.vibrate?.(10); } catch {}
-    }
-
     const root = document.documentElement;
     root.dataset.v20 = '1';
     root.dataset.theme = prefs.palette;
     root.dataset.palette = prefs.palette;
     root.dataset.mode = dark ? 'dark' : 'light';
     root.dataset.sky = stage;
-    root.dataset.glass = prefs.glass ? 'on' : 'off';
+    root.dataset.glass = String(prefs.glassLevel);
     root.classList.toggle('dark', dark);
 
     const soft = dark ? 'rgba(255, 255, 255, 0.055)' : mix(paper, accent, 0.075);
@@ -202,8 +189,8 @@
       '--accent-soft': hexToRgba(accent, dark ? 0.15 : 0.11),
       '--accent-border': hexToRgba(accent, dark ? 0.34 : 0.28),
       '--accent-glow': hexToRgba(accent, 0.52),
-      '--ambient-1': hexToRgba(accent, prefs.palette === 'amoled' ? 0.04 : dark ? 0.12 : 0.14),
-      '--ambient-2': hexToRgba(button, prefs.palette === 'amoled' ? 0.03 : dark ? 0.08 : 0.09),
+      '--ambient-1': hexToRgba(accent, prefs.palette === 'amoled' ? 0.04 : dark ? 0.14 : 0.15),
+      '--ambient-2': hexToRgba(button, prefs.palette === 'amoled' ? 0.03 : dark ? 0.1 : 0.1),
       '--v20-bg': bg,
       '--v20-paper': paper,
       '--v20-ink': ink,
@@ -225,6 +212,9 @@
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', bg);
 
+    // Sync top & bottom Android system bars in the exact same frame!
+    syncSystemBars(bg, dark);
+
     if (persist) {
       savePrefs();
       const core = C();
@@ -236,22 +226,64 @@
 
     renderAppearanceControls(label);
     injectHeroScene(true);
+  }
 
-    // Native Android StatusBar sync (light vs dark icons!)
-    const core = C();
-    if (core?.isNativeAndroid?.()) {
-      const statusBar = window.Capacitor?.Plugins?.StatusBar;
-      if (statusBar && typeof statusBar.setBackgroundColor === 'function') {
-        try {
-          await statusBar.setBackgroundColor({ color: bg });
-          await statusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' });
-        } catch {}
-      }
+  /**
+   * Silky-smooth GPU Circular Pixel Reveal via View Transitions API
+   * - 620ms cubic-bezier(0.16, 1, 0.3, 1) (ultra-fluid expo ease-out)
+   * - Zero transition lag: html.v20-switching freezes CSS transitions so the new GPU texture is 100% crisp
+   */
+  function applyAppearance(opts = {}) {
+    const { persist = false, event = null, haptic = false } = opts;
+    if (haptic) { try { navigator.vibrate?.(10); } catch {} }
+
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const canVT = typeof document.startViewTransition === 'function' && Boolean(event) && !reduced;
+
+    if (!canVT) {
+      applyDomTokens(persist);
+      return;
     }
+
+    const x = typeof event.clientX === 'number' ? event.clientX : window.innerWidth / 2;
+    const y = typeof event.clientY === 'number' ? event.clientY : window.innerHeight * 0.25;
+    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 8;
+
+    try { activeTransition?.skipTransition?.(); } catch {}
+    const root = document.documentElement;
+    root.classList.add('v20-switching');
+
+    const vt = document.startViewTransition(() => {
+      applyDomTokens(persist);
+    });
+    activeTransition = vt;
+
+    vt.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 620,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {});
+
+    vt.finished.finally(() => {
+      root.classList.remove('v20-switching');
+      if (activeTransition === vt) activeTransition = null;
+    });
   }
 
   /* --------------------------------------------------------------------------
-   * SVG LIVING SCENE BACKDROP (Chrono Lab v0.4 — fixed desk overlap)
+   * LIVING HERO SCENE BACKDROP (Vibrant right half — Chrono Lab style!)
    * -------------------------------------------------------------------------- */
   const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 
@@ -264,15 +296,10 @@
     const rainSvg = prefs.rain
       ? `<g class="showers" stroke-linecap="round" stroke="#f0ffff" stroke-width="1.3">${seq(
           2,
-          (j) =>
-            `<g style="animation-delay:-${j * 0.45}s">${seq(
-              22,
-              (i) =>
-                `<path d="M${180 + ((i * 149 + j * 53) % 260)} ${-60 + ((i * 37 + j * 89) % 260)}l-3 10" opacity="${(
-                  0.25 +
-                  (i % 3) * 0.16
-                ).toFixed(2)}"/>`,
-            )}</g>`,
+          (j) => `<g style="animation-delay:-${j * 0.45}s">${seq(
+            22,
+            (i) => `<path d="M${180 + ((i * 149 + j * 53) % 260)} ${-60 + ((i * 37 + j * 89) % 260)}l-3 10" opacity="${(0.25 + (i % 3) * 0.16).toFixed(2)}"/>`,
+          )}</g>`,
         )}</g>`
       : '';
 
@@ -281,22 +308,13 @@
       ${seq(14, (i) => {
         const x = 158 + i * 19;
         const h = 26 + ((i * 53) % 72);
-        return `<g transform="translate(${x} ${148 - h})"><rect width="17" height="${h}" fill="${
-          ['#334f8c', '#284771', '#533e78', '#182e61'][i % 4]
-        }"/>${seq(
+        return `<g transform="translate(${x} ${148 - h})"><rect width="17" height="${h}" fill="${['#334f8c', '#284771', '#533e78', '#182e61'][i % 4]}"/>${seq(
           Math.floor(h / 10),
-          (k) =>
-            `<path d="M3 ${5 + k * 10}h3m3 0h3" stroke="${(k + i) % 3 ? '#ffcd8c' : '#899ffd'}" stroke-width="2.5" opacity="${
-              (i + k * 5) % 4 ? 0.9 : 0.25
-            }"/>`,
+          (k) => `<path d="M3 ${5 + k * 10}h3m3 0h3" stroke="${(k + i) % 3 ? '#ffcd8c' : '#899ffd'}" stroke-width="2.5" opacity="${(i + k * 5) % 4 ? 0.9 : 0.25}"/>`,
         )}</g>`;
       })}
       <path d="M145 148h280v64H145" fill="#0d214d"/>
-      ${seq(
-        32,
-        (i) =>
-          `<path d="M${215 + ((i * 67) % 200)} ${154 + ((i * 17) % 52)}h${4 + ((i * 7) % 18)}" stroke="#5f96e8" stroke-width="1.2" opacity="0.4"/>`,
-      )}
+      ${seq(32, (i) => `<path d="M${215 + ((i * 67) % 200)} ${154 + ((i * 17) % 52)}h${4 + ((i * 7) % 18)}" stroke="#5f96e8" stroke-width="1.2" opacity="0.4"/>`)}
     </g>`;
 
     const tower = `<g>
@@ -325,8 +343,8 @@
     </g>`;
 
     const softHills = `<g>
-      <path fill="#659dd5" opacity="0.55" d="M0 190Q120 116 218 156Q310 120 425 148v66H0"/>
-      <path fill="#2e649e" opacity="0.65" d="M120 210Q240 164 420 185v28H120"/>
+      <path fill="#659dd5" opacity="0.52" d="M0 190Q120 116 218 156Q310 120 425 148v66H0"/>
+      <path fill="#2e649e" opacity="0.62" d="M120 210Q240 164 420 185v28H120"/>
     </g>`;
 
     const study = (sub) => `<g>
@@ -337,7 +355,7 @@
              <path stroke="#703e4c" stroke-width="3" d="M326 24v131M280 74h92m-92 38h92"/>
              ${seq(4, (i) => `<rect x="200" y="${26 + i * 30}" width="66" height="5" fill="#ad6851"/><rect x="382" y="${26 + i * 30}" width="36" height="5" fill="#ad6851"/>`)}
              <circle cx="326" cy="46" r="28" fill="#ffd976" opacity=".2"/><circle cx="326" cy="48" r="8" fill="#fff0ab"/>`
-          : `<path fill="#ffd68b" opacity=".2" d="M304 88l-52 106h151L337 82"/>
+          : `<path fill="#ffd68b" opacity=".22" d="M304 88l-52 106h151L337 82"/>
              <path d="M391 158l12-57-51-52-28 17" stroke="#34405b" stroke-width="6" stroke-linejoin="round" fill="none"/>
              <g transform="translate(322 68) rotate(-23)"><circle cy="18" r="12" fill="#ffefa6"/><path d="M-25 18Q-17-6-8-5h16Q17-6 25 18" fill="#f38452"/></g>`
       }
@@ -395,13 +413,25 @@
       wrap.className = 'v20-hero-scene';
       wrap.innerHTML = `${buildSceneSvg(now)}<div class="v20-scene-veil"></div>`;
       if (!existing) hero.prepend(wrap);
+
+      // Float top-right course code pill cleanly over the vibrant scene
+      const topBar = hero.querySelector('.relative.z-10 > div:first-child');
+      if (topBar && topBar.children.length === 2) {
+        const codeBadge = topBar.children[1];
+        if (!hero.querySelector('.v20-hero-top-code')) {
+          codeBadge.classList.add('v20-hero-top-code');
+          hero.appendChild(codeBadge);
+        }
+      }
+      // Subtle legibility shadow on metadata line
+      hero.querySelectorAll('.relative.z-10 .text-xs').forEach((el) => el.classList.add('v20-hero-meta-line'));
     } finally {
       isPatchingHero = false;
     }
   }
 
   /* --------------------------------------------------------------------------
-   * GAP PLANNER (Today Slim Strip + Non-intrusive Break Chips between v1.8 cards)
+   * GAP PLANNER & BREAK CHIPS (Preserves v1.8 "ลำดับคาบเรียนวันนี้" cards!)
    * -------------------------------------------------------------------------- */
   function formatGapDuration(mins) {
     const m = Math.max(0, Math.round(mins));
@@ -424,8 +454,7 @@
       sel.value = courseCode;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    const label = title ? `พร้อมโฟกัส "${title}" (${targetPreset.split('/')[0]} น.)` : `ตั้งรอบโฟกัส ${targetPreset.split('/')[0]} นาทีแล้ว`;
-    core.showToast(label, 'cyan');
+    core.showToast(title ? `พร้อมโฟกัส "${title}" (${targetPreset.split('/')[0]} น.)` : `ตั้งรอบโฟกัส ${targetPreset.split('/')[0]} นาทีแล้ว`, 'cyan');
   }
 
   function computeTodayGap(now = new Date()) {
@@ -434,23 +463,18 @@
     const classes = core.getClassesForDay(now.getDay()) || [];
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const buf = prefs.bufferMin;
-
-    // Next class starting later today
     const nextCls = classes
       .map((c) => ({ cls: c, s: core.timeToMinutes(c.startTime), e: core.timeToMinutes(c.endTime) }))
       .filter((x) => x.e > nowMin)
       .sort((a, b) => a.s - b.s)[0];
-
-    if (!nextCls || nextCls.s <= nowMin) return null; // Currently in class or done for today
+    if (!nextCls || nextCls.s <= nowMin) return null;
     const rawGap = nextCls.s - nowMin;
     const usable = rawGap - buf;
     if (usable < 15) return null;
-
     const pending = (core.appState?.data?.tasks || [])
       .filter((t) => !t.completed && t.category !== 'exam')
       .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
-    const task = pending[0] || null;
-    return { rawGap, usable, buf, nextCls: nextCls.cls, task };
+    return { rawGap, usable, buf, nextCls: nextCls.cls, task: pending[0] || null };
   }
 
   function renderGapStrip() {
@@ -489,18 +513,14 @@
     const mini = document.getElementById('today-schedule-mini');
     if (!core || !mini) return;
     const cards = Array.from(mini.querySelectorAll('[data-open-course-hub]'));
-    if (cards.length < 2) return;
-    if (mini.querySelector('.v20-break-chip-row')) return; // Already enhanced for this render
-
+    if (cards.length < 2 || mini.querySelector('.v20-break-chip-row')) return;
     const todayClasses = core.getClassesForDay(new Date().getDay()) || [];
     if (todayClasses.length !== cards.length) return;
 
     isPatchingMini = true;
     try {
       for (let i = 0; i < todayClasses.length - 1; i++) {
-        const endA = core.timeToMinutes(todayClasses[i].endTime);
-        const startB = core.timeToMinutes(todayClasses[i + 1].startTime);
-        const diff = startB - endA;
+        const diff = core.timeToMinutes(todayClasses[i + 1].startTime) - core.timeToMinutes(todayClasses[i].endTime);
         if (diff >= 20) {
           const usable = Math.max(5, diff - prefs.bufferMin);
           const row = document.createElement('div');
@@ -514,9 +534,7 @@
           `;
           row.querySelector('.v20-break-chip')?.addEventListener('click', (e) => {
             e.stopPropagation();
-            const mins = Number(e.currentTarget.dataset.gapMin) || 25;
-            const code = e.currentTarget.dataset.gapCode || '';
-            jumpToFocusWith(mins, code, '');
+            jumpToFocusWith(Number(e.currentTarget.dataset.gapMin) || 25, e.currentTarget.dataset.gapCode || '');
           });
           cards[i].after(row);
         }
@@ -527,17 +545,11 @@
   }
 
   /* --------------------------------------------------------------------------
-   * WEEKLY GRID v2 (Zoom Controls + Live Current-Time Line)
+   * WEEKLY GRID v2 (Zoom Controls + Live Current-Time Line without label overlap)
    * -------------------------------------------------------------------------- */
   function enhanceWeeklyGrid() {
-    const panel = document.getElementById('schedule-weekly-panel');
-    const container = document.getElementById('weekly-grid-container');
-    if (!panel || !container) return;
-
-    // 1. Add zoom bar beside existing จ–ศ / จ–อา toggle once
     const weekendBtn = document.getElementById('btn-weekly-toggle-weekend');
     if (weekendBtn && !document.getElementById('v20-zoom-bar')) {
-      const wrap = weekendBtn.parentElement;
       const bar = document.createElement('div');
       bar.id = 'v20-zoom-bar';
       bar.className = 'v20-zoom-bar';
@@ -551,7 +563,6 @@
       weekendBtn.before(rightGroup);
       rightGroup.appendChild(bar);
       rightGroup.appendChild(weekendBtn);
-
       bar.querySelector('#v20-zoom-out')?.addEventListener('click', () => {
         prefs.weekZoom = Math.max(1, +(prefs.weekZoom - 0.25).toFixed(2));
         savePrefs();
@@ -579,7 +590,6 @@
     inner.dataset.baseMinW = String(baseMinW);
     inner.style.minWidth = `${Math.round(baseMinW * prefs.weekZoom)}px`;
 
-    // Inject live current-time horizontal rule inside the relative hour grid
     const rel = inner.children[1];
     if (!rel) return;
     rel.querySelector('.v20-now-line')?.remove();
@@ -600,7 +610,6 @@
     const nowMin = now.getHours() * 60 + now.getMinutes();
     if (nowMin >= minHour * 60 && nowMin <= maxHour * 60) {
       const topPx = ((nowMin - minHour * 60) / 60) * 48;
-      // Hide any hour label within 16px of the live time badge so text never overlaps
       rel.querySelectorAll(':scope > div.pointer-events-none > span').forEach((sp) => {
         const rowTop = parseFloat(sp.parentElement?.style?.top) || 0;
         sp.style.opacity = Math.abs(rowTop - topPx) < 16 ? '0' : '1';
@@ -613,9 +622,6 @@
     }
   }
 
-  /* --------------------------------------------------------------------------
-   * FOCUS DIAL TICK MARKS
-   * -------------------------------------------------------------------------- */
   function injectFocusDialTicks() {
     const svg = document.querySelector('#view-focus .v17-timer-svg');
     if (!svg || svg.querySelector('.v20-dial-ticks')) return;
@@ -628,7 +634,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * ULTRA-CLEAN SETTINGS > APPEARANCE CONTROLS
+   * SETTINGS > APPEARANCE & GROUPED LIST ACCORDION
    * -------------------------------------------------------------------------- */
   function renderAppearanceControls(activeLabel) {
     const labelEl = document.getElementById('v20-theme-name');
@@ -637,6 +643,12 @@
     document.querySelectorAll('[data-v20-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.v20Mode === prefs.mode);
     });
+
+    document.querySelectorAll('[data-v20-glass]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.v20Glass) === prefs.glassLevel);
+    });
+    const glassLbl = document.getElementById('v20-glass-lbl');
+    if (glassLbl) glassLbl.textContent = GLASS_LABELS[prefs.glassLevel];
 
     const swatchRow = document.getElementById('v20-swatch-row');
     if (swatchRow) {
@@ -651,7 +663,6 @@
           btn.addEventListener('click', (e) => {
             prefs.palette = btn.dataset.v20Swatch;
             applyAppearance({ persist: true, event: e, haptic: true });
-            C()?.showToast?.(`เปลี่ยนสีธีมเป็น ${PRESETS[prefs.palette]?.[0]}`, 'cyan');
           });
         });
       }
@@ -671,9 +682,6 @@
       btn.classList.toggle('active', btn.dataset.v20Scene === prefs.scene);
     });
 
-    const glassBtn = document.getElementById('v20-switch-glass');
-    if (glassBtn) glassBtn.setAttribute('aria-checked', String(Boolean(prefs.glass)));
-
     const rainBtn = document.getElementById('v20-switch-rain');
     const rainRow = document.getElementById('v20-rain-row');
     if (rainBtn) rainBtn.setAttribute('aria-checked', String(Boolean(prefs.rain)));
@@ -681,13 +689,43 @@
 
     const bufVal = document.getElementById('v20-buffer-val');
     if (bufVal) bufVal.textContent = `${prefs.bufferMin} น.`;
+    const bufSummary = document.getElementById('v20-acc-buffer-val');
+    if (bufSummary) bufSummary.textContent = `${prefs.bufferMin} น.`;
   }
 
-  function bindAppearanceEvents() {
+  function updateSettingsSummaries() {
+    const core = C();
+    const notifChk = document.getElementById('notif-enabled');
+    const notifSum = document.getElementById('v20-acc-notif-val');
+    if (notifSum) notifSum.textContent = notifChk?.checked ? 'เปิดอยู่' : 'ปิดอยู่';
+
+    const driveBadge = document.getElementById('drive-sync-badge');
+    const driveSum = document.getElementById('v20-acc-drive-val');
+    if (driveSum && driveBadge) driveSum.textContent = driveBadge.textContent.trim();
+
+    const sizeEl = document.getElementById('settings-storage-size');
+    const dataSum = document.getElementById('v20-acc-data-val');
+    if (dataSum && sizeEl) dataSum.textContent = sizeEl.textContent.trim();
+
+    const mockCount = core?.appState?.data ? (core.appState.data.classes || []).length : 0;
+    const statsInline = document.getElementById('v20-settings-mini-stats');
+    if (statsInline) statsInline.textContent = `${mockCount} คาบ · ${(core?.appState?.data?.tasks || []).length} งาน`;
+  }
+
+  function bindEvents() {
     document.querySelectorAll('[data-v20-mode]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         prefs.mode = btn.dataset.v20Mode;
         applyAppearance({ persist: true, event: e, haptic: true });
+      });
+    });
+
+    document.querySelectorAll('[data-v20-glass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        prefs.glassLevel = Number(btn.dataset.v20Glass);
+        savePrefs();
+        try { navigator.vibrate?.(8); } catch {}
+        applyDomTokens(false);
       });
     });
 
@@ -704,78 +742,84 @@
       });
     });
 
-    document.getElementById('v20-switch-glass')?.addEventListener('click', () => {
-      prefs.glass = !prefs.glass;
-      applyAppearance({ persist: true, haptic: true });
-    });
-
     document.getElementById('v20-switch-rain')?.addEventListener('click', () => {
       if (prefs.scene === 'classic') {
-        C()?.showToast?.('เลือกฉากหลังมหาลัย/ห้องสมุดก่อนเปิดฝนโปรยครับ', 'cyan');
+        C()?.showToast?.('เลือกฉากหลังมหาลัย/ห้องสมุด/โต๊ะอ่านก่อนเปิดฝนโปรยครับ', 'cyan');
         return;
       }
       prefs.rain = !prefs.rain;
       applyAppearance({ persist: true, haptic: true });
     });
 
-    document.getElementById('v20-buffer-minus')?.addEventListener('click', () => {
-      prefs.bufferMin = Math.max(0, prefs.bufferMin - 5);
+    const changeBuf = (delta) => {
+      prefs.bufferMin = Math.min(30, Math.max(0, prefs.bufferMin + delta));
       savePrefs();
       renderAppearanceControls();
       renderGapStrip();
       const mini = document.getElementById('today-schedule-mini');
       mini?.querySelectorAll('.v20-break-chip-row').forEach((n) => n.remove());
       enhanceTodayMini();
-    });
-    document.getElementById('v20-buffer-plus')?.addEventListener('click', () => {
-      prefs.bufferMin = Math.min(30, prefs.bufferMin + 5);
-      savePrefs();
-      renderAppearanceControls();
-      renderGapStrip();
-      const mini = document.getElementById('today-schedule-mini');
-      mini?.querySelectorAll('.v20-break-chip-row').forEach((n) => n.remove());
-      enhanceTodayMini();
+    };
+    document.getElementById('v20-buffer-minus')?.addEventListener('click', () => changeBuf(-5));
+    document.getElementById('v20-buffer-plus')?.addEventListener('click', () => changeBuf(5));
+
+    // Grouped Settings Accordion toggles
+    document.querySelectorAll('[data-v20-acc]').forEach((head) => {
+      head.addEventListener('click', () => {
+        const body = document.getElementById(head.dataset.v20Acc);
+        if (!body) return;
+        const willOpen = !body.classList.contains('open');
+        body.classList.toggle('open', willOpen);
+        head.setAttribute('aria-expanded', String(willOpen));
+        updateSettingsSummaries();
+      });
     });
 
-    // Follow OS theme changes when mode === 'system'
-    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
-      if (prefs.mode === 'system') applyAppearance({ persist: false });
+    // Top-right calm header '+' triggers existing Add FAB logic
+    document.getElementById('btn-v20-top-add')?.addEventListener('click', () => {
+      document.getElementById('fab-add')?.click();
     });
+
+    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+      if (prefs.mode === 'system') applyDomTokens(false);
+    });
+  }
+
+  function syncActiveTabAttr() {
+    const active = document.querySelector('.view-panel.active');
+    if (active?.id) document.documentElement.dataset.tab = active.id.replace('view-', '');
   }
 
   function initObservers() {
     const heroContainer = document.getElementById('hero-card-container');
-    if (heroContainer) {
-      new MutationObserver(() => injectHeroScene(false)).observe(heroContainer, { childList: true });
-    }
+    if (heroContainer) new MutationObserver(() => injectHeroScene(false)).observe(heroContainer, { childList: true });
     const miniContainer = document.getElementById('today-schedule-mini');
-    if (miniContainer) {
-      new MutationObserver(() => {
-        enhanceTodayMini();
-        renderGapStrip();
-      }).observe(miniContainer, { childList: true });
-    }
+    if (miniContainer) new MutationObserver(() => { enhanceTodayMini(); renderGapStrip(); }).observe(miniContainer, { childList: true });
     const gridContainer = document.getElementById('weekly-grid-container');
-    if (gridContainer) {
-      new MutationObserver(() => enhanceWeeklyGrid()).observe(gridContainer, { childList: true });
-    }
+    if (gridContainer) new MutationObserver(() => enhanceWeeklyGrid()).observe(gridContainer, { childList: true });
+    const settingsView = document.getElementById('view-settings');
+    if (settingsView) new MutationObserver(() => updateSettingsSummaries()).observe(settingsView, { attributes: true, attributeFilter: ['class'] });
+    document.querySelectorAll('.view-panel').forEach((panel) => {
+      new MutationObserver(syncActiveTabAttr).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    });
+    syncActiveTabAttr();
   }
 
   function boot() {
     loadPrefs();
-    bindAppearanceEvents();
+    bindEvents();
     injectFocusDialTicks();
-    applyAppearance({ persist: false });
+    applyDomTokens(false);
     initObservers();
     enhanceTodayMini();
     renderGapStrip();
     enhanceWeeklyGrid();
-
-    // Gentle minute tick to keep clock tower hands, gap strip, and weekly now-line fresh
+    updateSettingsSummaries();
     setInterval(() => {
       injectHeroScene(false);
       renderGapStrip();
       applyWeeklyZoomAndNowLine();
+      updateSettingsSummaries();
     }, 30000);
   }
 
@@ -783,7 +827,7 @@
     applyTheme(key, persist = false) {
       if (PRESETS[key]) {
         prefs.palette = key;
-        applyAppearance({ persist });
+        applyDomTokens(persist);
         return true;
       }
       return false;
@@ -794,6 +838,7 @@
       enhanceTodayMini();
       renderGapStrip();
       enhanceWeeklyGrid();
+      updateSettingsSummaries();
     },
   };
 

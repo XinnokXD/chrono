@@ -1,19 +1,49 @@
 package app.chrono.study;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Window;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private String pendingTab = null;
     private ChronoGoogleDrivePlugin authPlugin = null;
     private ActivityResultLauncher<IntentSenderRequest> googleAuthLauncher;
+    private boolean bridgeBound = false;
+
+    public class ChronoNativeBridge {
+        @JavascriptInterface
+        public void setSystemBars(final String bgHex, final boolean isDark) {
+            runOnUiThread(() -> {
+                try {
+                    Window window = getWindow();
+                    if (window == null) return;
+                    int color = Color.parseColor(bgHex);
+                    window.setStatusBarColor(color);
+                    window.setNavigationBarColor(color);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        window.setNavigationBarContrastEnforced(false);
+                        window.setStatusBarContrastEnforced(false);
+                    }
+                    View decor = window.getDecorView();
+                    WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, decor);
+                    controller.setAppearanceLightStatusBars(!isDark);
+                    controller.setAppearanceLightNavigationBars(!isDark);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+    }
 
     public void setAuthPlugin(ChronoGoogleDrivePlugin plugin) {
         this.authPlugin = plugin;
@@ -73,6 +103,10 @@ public class MainActivity extends BridgeActivity {
             webView.setHorizontalScrollBarEnabled(false);
             webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            if (!bridgeBound) {
+                webView.addJavascriptInterface(new ChronoNativeBridge(), "ChronoNative");
+                bridgeBound = true;
+            }
         }
     }
 

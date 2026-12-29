@@ -834,7 +834,7 @@
             return `
               <div class="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
                 <a href="${core.escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 min-w-0 flex-1 text-xs font-medium text-zinc-100 hover:underline">
-                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:${core.hexToRgba(meta.color, 0.16)}; color:${meta.color}">
+                  <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${core.hexToRgba(meta.color, 0.16)}; color:${meta.color}">
                     <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
                   </span>
                   <span class="truncate">${core.escapeHtml(lnk.label)}</span>
@@ -847,40 +847,43 @@
             `;
           })
           .join('')
-      : '<p class="text-[11px] text-zinc-500">ยังไม่มีลิงก์ประจำวิชา — แปะลิงก์ Google Drive หรือ Classroom ด้านล่างเพื่อให้ปุ่มลัดขึ้นบนการ์ดวิชาได้เลย</p>';
+      : '<p class="text-[11px] text-zinc-500">ยังไม่มีลิงก์ประจำวิชา แตะ “+ เพิ่มลิงก์” เพื่อแปะ Google Drive หรือ Classroom</p>';
 
     container.innerHTML = `
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-2 mb-1">
-            <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-lg border" style="background:${core.hexToRgba(accent, 0.16)}; color:${accent}; border-color:${core.hexToRgba(accent, 0.35)}">${core.escapeHtml(code)}</span>
-            <span class="text-[10px] font-mono-num uppercase text-zinc-500">รายละเอียดวิชา</span>
+            <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-full accent-pill">${core.escapeHtml(code)}</span>
+            <span class="text-[11px] text-zinc-400">ปัดลงตรงไหนก็ได้เพื่อปิด</span>
           </div>
           <h3 id="hub-course-name" class="text-lg font-bold text-zinc-50 leading-snug">${core.escapeHtml(primary.name)}</h3>
           ${primary.instructor ? `<p class="text-xs text-zinc-400 mt-0.5">${core.escapeHtml(primary.instructor)}</p>` : ''}
         </div>
-        <button type="button" data-close-modal="modal-course-hub" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 shrink-0">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" data-close-modal="modal-course-hub" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <!-- Quick Actions -->
+      <!-- Unified Theme-Matched Quick Actions -->
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" data-hub-add-score="${core.escapeHtml(code)}" class="py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <button type="button" data-hub-add-score="${core.escapeHtml(code)}" class="py-2.5 px-3 rounded-xl accent-pill text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
           <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
           <span>จดคะแนนเก็บ ${scores.length ? `(${formatNum(totalEarned)}${totalMax ? '/' + formatNum(totalMax) : ''})` : ''}</span>
         </button>
-        <button type="button" data-hub-add-task="${core.escapeHtml(code)}" class="py-2 px-3 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <button type="button" data-hub-add-task="${core.escapeHtml(code)}" class="py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-zinc-100 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span>เพิ่มงานวิชานี้</span>
         </button>
       </div>
 
-      <!-- Quick Links (Google Drive First!) -->
+      <!-- Links Section (Add Form Collapsed by Default!) -->
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-zinc-300">ปุ่มลัด Google Drive &amp; ลิงก์ประจำวิชา</div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-300">ลิงก์ประจำวิชา</span>
+          <button type="button" id="btn-hub-toggle-link-form" class="text-xs font-semibold accent-text">+ เพิ่มลิงก์</button>
+        </div>
         <div class="space-y-1.5">${linksHtml}</div>
-        <form id="form-hub-add-link" class="grid grid-cols-12 gap-1.5 pt-1">
+        <form id="form-hub-add-link" class="hidden rounded-xl bg-white/[0.03] border border-white/10 p-2.5 grid grid-cols-12 gap-1.5">
           <select id="hub-link-type" class="cyber-input !py-2 !px-2 !text-xs col-span-5">
             <option value="drive">Google Drive</option>
             <option value="classroom">Classroom</option>
@@ -894,38 +897,53 @@
         </form>
       </div>
 
-      <!-- Schedule Slots -->
+      <!-- Compact Schedule Slots -->
       <div class="space-y-1.5">
         <div class="text-xs font-semibold text-zinc-300">เวลาและห้องเรียน (${slots.length} คาบ/สัปดาห์)</div>
-        <div class="space-y-1.5">${slotsHtml}</div>
+        <div class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
+          ${slots
+            .map(
+              (s, idx) => `
+                <div class="flex items-center justify-between gap-2 text-xs px-3 py-2.5 ${idx > 0 ? 'border-t border-white/[0.06]' : ''}">
+                  <div class="min-w-0 truncate">
+                    <span class="font-semibold text-zinc-200">${core.getDayInfo(s.day).full}</span>
+                    <span class="font-mono-num text-zinc-400 ml-1.5">${s.startTime}–${s.endTime}</span>
+                    ${s.room ? `<span class="text-zinc-400 ml-1.5">• ${core.escapeHtml(s.room)}</span>` : ''}
+                  </div>
+                  <button type="button" data-hub-edit-slot="${core.escapeHtml(s.id)}" class="text-[11px] accent-text font-semibold shrink-0">แก้</button>
+                </div>
+              `,
+            )
+            .join('')}
+        </div>
       </div>
 
       <!-- Quick Notes -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
-          <label for="hub-notes-input" class="text-xs font-semibold text-zinc-300">โน้ตกันลืมประจำวิชา</label>
+          <label for="hub-notes-input" class="text-xs font-semibold text-zinc-300">โน้ตประจำวิชา</label>
           <span class="text-[10px] text-zinc-500">บันทึกอัตโนมัติ</span>
         </div>
-        <textarea id="hub-notes-input" rows="2" maxlength="1200" placeholder="จดรหัสเข้าห้องเรียน หรือบันทึกสั้นๆ ของวิชานี้..." class="cyber-input !text-sm">${core.escapeHtml(hub.notes || '')}</textarea>
+        <textarea id="hub-notes-input" rows="2" maxlength="1200" placeholder="จดรหัสเข้าห้องเรียน หรือบันทึกสั้น ๆ ของวิชานี้..." class="cyber-input !text-xs">${core.escapeHtml(hub.notes || '')}</textarea>
       </div>
 
       ${
         pendingTasks.length
           ? `
             <div class="space-y-1.5">
-              <div class="text-xs font-semibold text-zinc-300">งานค้างของวิชานี้ (${pendingTasks.length})</div>
+              <div class="text-xs font-semibold text-zinc-300">งานค้างวิชานี้ (${pendingTasks.length})</div>
               <div class="space-y-1.5">
                 ${pendingTasks
                   .map(
                     (t) => `
                       <div class="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
                         <button type="button" data-hub-toggle-task="${core.escapeHtml(t.id)}" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                          <span class="w-4 h-4 rounded border border-violet-400/70 shrink-0"></span>
+                          <span class="w-4 h-4 rounded border border-zinc-400/70 shrink-0"></span>
                           <span class="text-xs text-zinc-100 truncate">${core.escapeHtml(t.title)}</span>
                         </button>
                         <span class="font-mono-num text-[10px] text-zinc-400 shrink-0">${core.formatTaskDueShort(t.dueDate)}</span>
                       </div>
-                    `
+                    `,
                   )
                   .join('')}
               </div>
@@ -934,6 +952,18 @@
           : ''
       }
     `;
+
+    core.$('#course-hub-body [data-close-modal="modal-course-hub"]')?.addEventListener('click', () => {
+      core.closeModal('modal-course-hub');
+    });
+
+    core.$('#btn-hub-toggle-link-form')?.addEventListener('click', (e) => {
+      const form = core.$('#form-hub-add-link');
+      if (!form) return;
+      const hidden = form.classList.toggle('hidden');
+      e.currentTarget.textContent = hidden ? '+ เพิ่มลิงก์' : 'ซ่อน';
+      if (!hidden) core.$('#hub-link-label')?.focus();
+    });
 
     core.$('#form-hub-add-link')?.addEventListener('submit', (e) => {
       e.preventDefault();
