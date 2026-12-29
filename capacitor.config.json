@@ -12,9 +12,8 @@
 			"iconColor": "#06b6d4"
 		},
 		"StatusBar": {
-			"backgroundColor": "#09090b",
 			"style": "DARK",
-			"overlaysWebView": false
+			"overlaysWebView": true
 		}
 	}
 }

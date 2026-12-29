@@ -1,11 +1,16 @@
 package app.chrono.study;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
@@ -20,28 +25,45 @@ public class MainActivity extends BridgeActivity {
     private ChronoGoogleDrivePlugin authPlugin = null;
     private ActivityResultLauncher<IntentSenderRequest> googleAuthLauncher;
     private boolean bridgeBound = false;
+    private volatile String safeInsets = "[0,0,0,0]";
 
     public class ChronoNativeBridge {
         @JavascriptInterface
         public void setSystemBars(final String bgHex, final boolean isDark) {
+            // In true edge-to-edge mode bars stay transparent; only update icon luminance cleanly!
+            runOnUiThread(() -> applySystemIcons(isDark));
+        }
+    }
+
+    public class ChronoDeviceBridge {
+        @JavascriptInterface
+        public float fontScale() {
+            return getResources().getConfiguration().fontScale;
+        }
+
+        @JavascriptInterface
+        public boolean nightMode() {
+            return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        }
+
+        @JavascriptInterface
+        public void feedback() {
             runOnUiThread(() -> {
-                try {
-                    Window window = getWindow();
-                    if (window == null) return;
-                    int color = Color.parseColor(bgHex);
-                    window.setStatusBarColor(color);
-                    window.setNavigationBarColor(color);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        window.setNavigationBarContrastEnforced(false);
-                        window.setStatusBarContrastEnforced(false);
-                    }
-                    View decor = window.getDecorView();
-                    WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, decor);
-                    controller.setAppearanceLightStatusBars(!isDark);
-                    controller.setAppearanceLightNavigationBars(!isDark);
-                } catch (Exception ignored) {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String insets() {
+            return safeInsets;
+        }
+
+        @JavascriptInterface
+        public void icons(final boolean dark) {
+            runOnUiThread(() -> applySystemIcons(dark));
         }
     }
 
@@ -55,10 +77,112 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void captureTabExtra(Intent intent) {
-        if (intent == null) {
-            return;
+    private void applySystemIcons(boolean dark) {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            View decor = window.getDecorView();
+            WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, decor);
+            controller.setAppearanceLightStatusBars(!dark);
+            controller.setAppearanceLightNavigationBars(!dark);
+        } catch (Exception ignored) {
         }
+    }
+
+    // True Edge-to-Edge (ported from Chrono Lab v0.5.1):
+    // Both status and navigation bars stay transparent so WebView renders full-bleed
+    // and theme Circular Reveal sweeps seamlessly from top edge to bottom edge with 0ms lag.
+    private void setupEdgeToEdge() {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+            } else {
+                window.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                );
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams params = window.getAttributes();
+                params.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                window.setAttributes(params);
+                window.setNavigationBarDividerColor(Color.TRANSPARENT);
+            }
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                window.setStatusBarContrastEnforced(false);
+                window.setNavigationBarContrastEnforced(false);
+            }
+            applySystemIcons(true);
+
+            final View contentRoot = findViewById(android.R.id.content);
+            if (contentRoot != null) {
+                contentRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+                    int left, top, right, bottom, keyboard = 0;
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets bars = insets.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        );
+                        left = bars.left;
+                        top = bars.top;
+                        right = bars.right;
+                        bottom = bars.bottom;
+                        int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                        if (ime > bottom) {
+                            keyboard = ime;
+                            bottom = 0;
+                        }
+                    } else {
+                        left = insets.getSystemWindowInsetLeft();
+                        top = insets.getSystemWindowInsetTop();
+                        right = insets.getSystemWindowInsetRight();
+                        bottom = insets.getSystemWindowInsetBottom();
+                        if (bottom > insets.getStableInsetBottom()) {
+                            keyboard = bottom;
+                            bottom = 0;
+                        }
+                        if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                            DisplayCutout cutout = insets.getDisplayCutout();
+                            left = Math.max(left, cutout.getSafeInsetLeft());
+                            right = Math.max(right, cutout.getSafeInsetRight());
+                            top = Math.max(top, cutout.getSafeInsetTop());
+                            bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                        }
+                    }
+                    if (view.getPaddingBottom() != keyboard) {
+                        view.setPadding(0, 0, 0, keyboard);
+                    }
+                    String next = "[" + left + "," + top + "," + right + "," + bottom + "]";
+                    if (!next.equals(safeInsets)) {
+                        safeInsets = next;
+                        sendInsetsToWeb();
+                    }
+                    return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
+                });
+                contentRoot.requestApplyInsets();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void sendInsetsToWeb() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        final WebView webView = getBridge().getWebView();
+        final String payload = safeInsets;
+        webView.post(() -> webView.evaluateJavascript(
+            "window.labInsets && window.labInsets(" + payload + ");", null
+        ));
+    }
+
+    private void captureTabExtra(Intent intent) {
+        if (intent == null) return;
         String tab = intent.getStringExtra("open_tab");
         if ("today".equals(tab) || "schedule".equals(tab) || "tasks".equals(tab)
             || "tasks_add".equals(tab) || "focus".equals(tab) || "settings".equals(tab)) {
@@ -68,9 +192,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void dispatchPendingTab() {
-        if (this.pendingTab == null || getBridge() == null) {
-            return;
-        }
+        if (this.pendingTab == null || getBridge() == null) return;
         final String tab = this.pendingTab;
         this.pendingTab = null;
         final WebView webView = getBridge().getWebView();
@@ -82,9 +204,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void notifyWebViewResumed() {
-        if (getBridge() == null) {
-            return;
-        }
+        if (getBridge() == null) return;
         final WebView webView = getBridge().getWebView();
         if (webView != null) {
             webView.post(() -> webView.evaluateJavascript(
@@ -94,19 +214,31 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void configureWebViewChrome() {
-        if (getBridge() == null) {
-            return;
-        }
+        if (getBridge() == null) return;
         final WebView webView = getBridge().getWebView();
         if (webView != null) {
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
             webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setBackgroundColor(Color.TRANSPARENT);
             if (!bridgeBound) {
                 webView.addJavascriptInterface(new ChronoNativeBridge(), "ChronoNative");
+                webView.addJavascriptInterface(new ChronoDeviceBridge(), "ChronoDevice");
                 bridgeBound = true;
             }
+            sendInsetsToWeb();
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            final WebView webView = getBridge().getWebView();
+            webView.post(() -> webView.evaluateJavascript(
+                "window.labSchemeChanged && window.labSchemeChanged();", null
+            ));
         }
     }
 
@@ -123,6 +255,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChronoWidgetPlugin.class);
         registerPlugin(ChronoGoogleDrivePlugin.class);
         super.onCreate(bundle);
+        setupEdgeToEdge();
         configureWebViewChrome();
         captureTabExtra(getIntent());
 

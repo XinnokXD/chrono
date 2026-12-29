@@ -1,12 +1,13 @@
 /* ============================================================================
- * Chrono v2.0 beta.2 — Features Module
- * - Silky-smooth GPU View Transitions Circular Pixel Reveal (620ms exp ease-out)
- * - Synchronous native Android StatusBar + NavigationBar sync (zero edge lag!)
- * - 4-level Liquid Glass (0: Off [default], 1: Soft, 2: Balanced, 3: Crystal)
- * - Vibrant Chrono Lab Hero scene backdrop (keeps v1.8 class cards untouched!)
- * - Grouped List Settings accordion + live status badges
- * - Gap Planner slim strip & break chips + Weekly Grid v2 zoom/now-line
- * - 60-tick Focus dial
+ * Chrono v2.0 beta.3 — Authentic Chrono Lab v0.5.1 Engine + Chrono v1.8 Core
+ * - True Edge-to-Edge insets (window.labInsets) + native icons/haptics
+ * - 13 Lab Palettes x Light/Dark/System via window.Themes
+ * - 9 Illustrated SVG Scenes + Rain + Live Clock Hands via window.campus
+ * - 6 Lab Studios (Theme, Scene, Type, Surface, Motion, Home Arrange)
+ * - 6 Settings Sub-Sheets mounting intact v1.8 engines (Widgets, Notif, Buffer,
+ *   Google Drive Sync & JSON, Data/Reset, About/Update/PWA)
+ * - Silky GPU View Transitions Circular Pixel Reveal (Option A)
+ * - Lab Hero Card + Lab Today Class Cards + Gap Planner + Weekly Grid v2 + Focus 60 ticks
  * ============================================================================ */
 
 (() => {
@@ -14,69 +15,126 @@
 
   const PREFS_KEY = 'chrono_v20_prefs';
 
-  // [label, nativeDark, bg, paper, ink, muted, accent, button, sky1, sky2, veil]
-  const PRESETS = {
-    cyan: ['Cyber Cyan', true, '#071116', '#0e202a', '#edfaff', '#aec9d5', '#22d3ee', '#06b6d4', '#155a82', '#4ee7f1', '#0d222e'],
-    emerald: ['Emerald', true, '#071611', '#10271f', '#edfff5', '#afd1c3', '#34d399', '#10b981', '#177675', '#73edba', '#0e2920'],
-    violet: ['Violet', true, '#0c0914', '#181228', '#fcf5ff', '#c7b9d8', '#c084fc', '#9333ea', '#6a3cb0', '#ef9ad2', '#201438'],
-    amoled: ['AMOLED', true, '#000000', '#0a0b0e', '#ffffff', '#b7bdcb', '#7dd3fc', '#0ea5e9', '#163041', '#49788f', '#05080c'],
-    campus: ['Campus', false, '#f5f8fd', '#ffffff', '#17274a', '#526482', '#2c57c5', '#335be3', '#86caff', '#dcf5ff', '#e0f1ff'],
-    midnight: ['Midnight', true, '#101726', '#1c263b', '#f3f6ff', '#b5c2d9', '#93c5fd', '#3b82f6', '#334d88', '#869fea', '#18243e'],
-    sakura: ['Sakura', false, '#fff6f9', '#ffffff', '#491d36', '#815970', '#be185d', '#db2777', '#f9b0c9', '#ffe6dd', '#ffecf2'],
-    sunset: ['Sunset', false, '#fff7ef', '#fffcfa', '#492139', '#7f534d', '#c2410c', '#ea580c', '#ff9569', '#ffdf97', '#ffe9cd'],
-    ocean: ['Ocean', false, '#edf9fb', '#ffffff', '#0b384d', '#456776', '#0369a1', '#0284c7', '#5ac6db', '#bff8ed', '#d8f6f5'],
+  const FONTS = {
+    plex: 'IBM Plex Sans Thai',
+    noto: 'Noto Sans Thai',
+    prompt: 'Prompt',
   };
 
-  const COMPLEMENTS = {
-    cyan: ['#edfbff', '#ffffff', '#062f43', '#456577', '#0e7490', '#0891b2', '#58daf5', '#b7ffff', '#d3f7ff'],
-    emerald: ['#ecfaf2', '#fcfffd', '#12382d', '#426658', '#047857', '#059669', '#61d9ac', '#ceffe7', '#d7f9e5'],
-    violet: ['#f6f2ff', '#fffaff', '#322050', '#66567f', '#7e22ce', '#9333ea', '#b78af5', '#ffd4f4', '#f0e3ff'],
-    amoled: ['#f4f4f5', '#ffffff', '#121212', '#52525b', '#0369a1', '#0284c7', '#acb5bc', '#fafafa', '#ebedef'],
-    campus: ['#0c1c2f', '#142b45', '#f4faff', '#b0c8e1', '#7cc4ff', '#2563eb', '#18477d', '#56a2ed', '#163968'],
-    midnight: ['#eef1f9', '#fafaff', '#1d294b', '#536181', '#2563eb', '#3b82f6', '#9bace6', '#e2eaff', '#e1e6fa'],
-    sakura: ['#1e101d', '#321c2b', '#fff2f8', '#e0bacd', '#f9a8d4', '#be185d', '#813661', '#fe93aa', '#4c1c3a'],
-    sunset: ['#21120e', '#342019', '#fff6ee', '#e5bdab', '#fdba74', '#c2410c', '#93412f', '#f5a34a', '#512635'],
-    ocean: ['#041b29', '#0a2a3b', '#eaffff', '#aeced9', '#67e8f9', '#0284c7', '#065586', '#49c2cc', '#103954'],
+  const FONT_SIZES = {
+    85: 'เล็ก',
+    95: 'กะทัดรัด',
+    100: 'ปกติ',
+    115: 'ใหญ่',
+    130: 'ใหญ่มาก',
+    system: 'ตามระบบ',
   };
 
-  const GLASS_LABELS = ['ปิด (ทึบคม)', 'เบา (Soft)', 'กลาง (Balanced)', 'จัดเต็ม (Crystal)'];
-  const SCENES = ['classic', 'campus', 'library', 'desk', 'city'];
-  const SWATCH_ORDER = ['cyan', 'emerald', 'violet', 'amoled', 'campus', 'midnight', 'sakura', 'sunset', 'ocean'];
+  const SURFACES = {
+    standard: 'Standard',
+    frosted: 'Frosted Glass',
+    liquid: 'Liquid Glass',
+  };
+
+  const SPEEDS = {
+    slow: 'ช้า',
+    normal: 'ปกติ',
+    fast: 'เร็ว',
+    off: 'ปิด',
+  };
+
+  const SCENES = {
+    rainroom: 'ห้องอ่านหนังสือวันฝนตก',
+    campus: 'มหาวิทยาลัย',
+    library: 'ห้องสมุด',
+    desk: 'โต๊ะอ่านหนังสือ',
+    city: 'เมืองยามค่ำคืน',
+    blossom: 'มหาวิทยาลัยฤดูซากุระ',
+    observatory: 'หอดูดาว',
+    cafe: 'คาเฟ่อ่านหนังสือ',
+    coast: 'มหาวิทยาลัยริมทะเล',
+  };
+
+  const HOME_PARTS = {
+    hero: 'การ์ดคาบปัจจุบัน',
+    summary: 'สรุปสถิติวันนี้',
+    exams: 'นับถอยหลังวันสอบ',
+    gap: 'ช่วงว่างและรอบโฟกัส',
+    classes: 'คาบเรียนวันนี้',
+    tasks: 'งานใกล้ส่งและกิจกรรม',
+  };
+
+  const LEGACY_PALETTE_MAP = {
+    amoled: 'black',
+    campus: 'light',
+    midnight: 'dark',
+  };
 
   const DEFAULT_PREFS = {
     palette: 'cyan',
     mode: 'dark',
-    scene: 'desk',
-    glassLevel: 0, // Default OFF as requested!
+    scene: 'rainroom',
     rain: false,
+    font: 'plex',
+    fontSize: '100',
+    surface: 'standard', // Default OFF (Standard solid) as requested
+    transparency: 26,
+    glow: 60,
+    speed: 'normal',
+    homeOrder: ['hero', 'classes', 'summary', 'exams', 'gap', 'tasks'],
+    hidden: [],
+    fold: true,
     bufferMin: 10,
-    moreOpen: false,
     weekZoom: 1,
   };
 
   let prefs = { ...DEFAULT_PREFS };
-  let isPatchingMini = false;
   let isPatchingHero = false;
-  let lastHeroSceneKey = '';
+  let isPatchingMini = false;
   let activeTransition = null;
+  let mountedDock = null;
+  let studioDraft = null;
+  let activeStudio = null;
 
-  function C() { return window.__ChronoCore; }
+  function C() {
+    return window.__ChronoCore;
+  }
 
   function hexToRgba(hex, alpha) {
-    const h = String(hex || '#22d3ee').replace('#', '');
+    const h = String(hex || '#4adcf0').replace('#', '');
     const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
     const n = parseInt(full, 16);
-    if (Number.isNaN(n)) return `rgba(34,211,238,${alpha})`;
+    if (Number.isNaN(n)) return `rgba(74,220,240,${alpha})`;
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
   }
 
-  function mix(a, b, p) {
-    const pa = a.replace('#', '');
-    const pb = b.replace('#', '');
-    return '#' + [0, 2, 4].map((i) =>
-      Math.round(parseInt(pa.slice(i, i + 2), 16) * (1 - p) + parseInt(pb.slice(i, i + 2), 16) * p)
-        .toString(16).padStart(2, '0')
-    ).join('');
+  function haptic() {
+    try {
+      if (window.ChronoDevice?.feedback) {
+        window.ChronoDevice.feedback();
+        return;
+      }
+      navigator.vibrate?.(10);
+    } catch {}
+  }
+
+  function validKey(obj, val, fallback) {
+    return Object.prototype.hasOwnProperty.call(obj, val) ? val : fallback;
+  }
+
+  function clamp(val, lo, hi, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+  }
+
+  function getPresets() {
+    return window.Themes?.presets || {};
+  }
+
+  function normalizePalette(id) {
+    const presets = getPresets();
+    const mapped = LEGACY_PALETTE_MAP[id] || id;
+    return Object.prototype.hasOwnProperty.call(presets, mapped) ? mapped : 'cyan';
   }
 
   function loadPrefs() {
@@ -86,134 +144,193 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           prefs = { ...DEFAULT_PREFS, ...parsed };
-          // Migrate legacy boolean glass -> numeric glassLevel
-          if (typeof parsed.glassLevel !== 'number' && typeof parsed.glass === 'boolean') {
-            prefs.glassLevel = parsed.glass ? 2 : 0;
+          // Migrate beta.2 numeric glassLevel -> Lab surface if surface wasn't saved yet
+          if (!parsed.surface && typeof parsed.glassLevel === 'number') {
+            prefs.surface = parsed.glassLevel === 0 ? 'standard' : parsed.glassLevel === 1 ? 'frosted' : 'liquid';
           }
         }
       } else {
         const savedTheme = C()?.appState?.data?.theme;
-        if (savedTheme && PRESETS[savedTheme]) prefs.palette = savedTheme;
+        if (savedTheme) prefs.palette = normalizePalette(savedTheme);
       }
     } catch {}
-    if (!PRESETS[prefs.palette]) prefs.palette = 'cyan';
-    if (!['system', 'light', 'dark'].includes(prefs.mode)) prefs.mode = 'dark';
-    if (!SCENES.includes(prefs.scene)) prefs.scene = 'desk';
-    prefs.glassLevel = Math.min(3, Math.max(0, Math.round(Number(prefs.glassLevel) || 0)));
-    prefs.bufferMin = Math.min(30, Math.max(0, Number(prefs.bufferMin) || 0));
+
+    prefs.palette = normalizePalette(prefs.palette);
+    if (!['light', 'dark', 'system'].includes(prefs.mode)) prefs.mode = 'dark';
+    prefs.scene = validKey(SCENES, prefs.scene, 'rainroom');
+    prefs.rain = Boolean(prefs.rain);
+    prefs.font = validKey(FONTS, prefs.font, 'plex');
+    prefs.fontSize = String(validKey(FONT_SIZES, String(prefs.fontSize), '100'));
+    prefs.surface = validKey(SURFACES, prefs.surface, 'standard');
+    prefs.transparency = clamp(prefs.transparency, 10, 50, 26);
+    prefs.glow = clamp(prefs.glow, 0, 100, 60);
+    prefs.speed = validKey(SPEEDS, prefs.speed, 'normal');
+    prefs.fold = prefs.fold !== false;
+    prefs.bufferMin = clamp(prefs.bufferMin, 0, 30, 10);
     prefs.weekZoom = [1, 1.25, 1.5].includes(Number(prefs.weekZoom)) ? Number(prefs.weekZoom) : 1;
+
+    const partKeys = Object.keys(HOME_PARTS);
+    const savedOrder = Array.isArray(prefs.homeOrder) ? prefs.homeOrder : DEFAULT_PREFS.homeOrder;
+    prefs.homeOrder = [...new Set([...savedOrder, ...partKeys])].filter((k) => partKeys.includes(k));
+    prefs.hidden = Array.isArray(prefs.hidden) ? prefs.hidden.filter((k) => partKeys.includes(k)) : [];
+    if (partKeys.every((k) => prefs.hidden.includes(k))) prefs.hidden = [];
   }
 
   function savePrefs() {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
-  }
-
-  function isEffectiveDark() {
-    if (prefs.mode === 'system') return window.matchMedia?.('(prefers-color-scheme: dark)').matches !== false;
-    return prefs.mode === 'dark';
-  }
-
-  function getSkyStage(date = new Date()) {
-    const h = date.getHours() + date.getMinutes() / 60;
-    if (h < 6 || h >= 19) return 'night';
-    if (h < 10) return 'dawn';
-    if (h < 16) return 'day';
-    return 'dusk';
-  }
-
-  function syncSystemBars(bg, dark) {
-    // 1. Instant synchronous Android UI thread sync (0ms lag on top status bar + bottom nav bar!)
     try {
-      if (window.ChronoNative && typeof window.ChronoNative.setSystemBars === 'function') {
-        window.ChronoNative.setSystemBars(bg, Boolean(dark));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch {}
+  }
+
+  function isSystemDark() {
+    try {
+      if (typeof window.ChronoDevice?.nightMode === 'function') {
+        return Boolean(window.ChronoDevice.nightMode());
+      }
+    } catch {}
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches !== false;
+  }
+
+  function fontScaleFor(sizeKey) {
+    if (sizeKey === 'system') {
+      try {
+        const s = window.ChronoDevice?.fontScale?.();
+        if (Number.isFinite(s) && s > 0.5) return s;
+      } catch {}
+      return 1;
+    }
+    return Number(sizeKey) / 100 || 1;
+  }
+
+  /* --------------------------------------------------------------------------
+   * TRUE EDGE-TO-EDGE WINDOW INSETS BRIDGE (MainActivity.java -> window.labInsets)
+   * -------------------------------------------------------------------------- */
+  window.labInsets = function (left, top, right, bottom) {
+    const root = document.documentElement;
+    root.style.setProperty('--safe-left', `${Math.max(0, Number(left) || 0)}px`);
+    root.style.setProperty('--safe-top', `${Math.max(0, Number(top) || 0)}px`);
+    root.style.setProperty('--safe-right', `${Math.max(0, Number(right) || 0)}px`);
+    root.style.setProperty('--safe-bottom', `${Math.max(0, Number(bottom) || 0)}px`);
+  };
+
+  window.labSchemeChanged = function () {
+    if (prefs.mode === 'system') applyDomTokens(false);
+  };
+
+  function syncInitialNativeInsets() {
+    try {
+      const raw = window.ChronoDevice?.insets?.();
+      if (raw && typeof raw === 'string') {
+        const parts = raw.split(',').map((n) => Number(n));
+        if (parts.length === 4) window.labInsets(parts[0], parts[1], parts[2], parts[3]);
+      }
+    } catch {}
+  }
+
+  /* --------------------------------------------------------------------------
+   * SVG SCENE RENDERER (Uses Lab v0.5.1 window.campus with ID namespacing)
+   * -------------------------------------------------------------------------- */
+  function buildSceneSvg(sceneId, rain, prefix = '') {
+    if (typeof window.campus !== 'function') return '';
+    let svg = window.campus(sceneId || 'rainroom', Boolean(rain));
+    if (prefix) {
+      svg = svg
+        .replace(/\bid="([^"]+)"/g, `id="${prefix}-$1"`)
+        .replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`)
+        .replace(/href="#([^"]+)"/g, `href="#${prefix}-$1"`);
+    }
+    return svg;
+  }
+
+  /* --------------------------------------------------------------------------
+   * APPEARANCE ENGINE (13 Themes x Light/Dark/System + Surface + Typography + Motion)
+   * -------------------------------------------------------------------------- */
+  function syncSystemIcons(dark) {
+    try {
+      if (window.ChronoDevice?.icons) {
+        window.ChronoDevice.icons(Boolean(dark));
         return;
       }
     } catch {}
-    // 2. Fallback to Capacitor StatusBar plugin if bridge unavailable
     const statusBar = window.Capacitor?.Plugins?.StatusBar;
-    if (statusBar && typeof statusBar.setBackgroundColor === 'function') {
+    if (statusBar && typeof statusBar.setStyle === 'function') {
       try {
-        statusBar.setBackgroundColor({ color: bg });
         statusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' });
       } catch {}
     }
   }
 
+  function applyHomeArrange() {
+    const feed = document.getElementById('v20-home-feed');
+    if (!feed) return;
+    prefs.homeOrder.forEach((key, idx) => {
+      const el = feed.querySelector(`[data-home-part="${key}"]`);
+      if (!el) return;
+      el.style.order = String(idx + 1);
+      el.classList.toggle('v20-part-hidden', prefs.hidden.includes(key));
+    });
+  }
+
   function applyDomTokens(persist = false) {
-    if (!PRESETS[prefs.palette]) prefs.palette = 'cyan';
-    const [label, nativeDark, ...base] = PRESETS[prefs.palette];
-    const dark = isEffectiveDark();
-    const cols = dark === nativeDark ? base : COMPLEMENTS[prefs.palette];
-    const [bg, paper, ink, muted, accent, button, rawSky1, rawSky2, rawVeil] = cols;
-
-    const stage = getSkyStage();
-    const night = stage === 'night';
-    let sky1 = rawSky1;
-    let sky2 = rawSky2;
-    let veil = rawVeil;
-    if (stage === 'dawn') {
-      sky2 = mix(sky2, '#ffdfad', 0.28);
-      sky1 = mix(sky1, '#a6dafa', 0.14);
-    } else if (stage === 'dusk') {
-      sky1 = mix(sky1, '#fa795d', 0.44);
-      sky2 = mix(sky2, '#ffe194', 0.56);
-      veil = mix(veil, dark ? '#532844' : '#ffdfcc', 0.42);
-    } else if (night) {
-      sky1 = mix(sky1, '#090d2a', 0.8);
-      sky2 = mix(sky2, '#283267', 0.65);
-      veil = mix(veil, '#101b40', dark ? 0.45 : 0.8);
-    }
-    if (prefs.rain) {
-      sky1 = mix(sky1, night ? '#122038' : '#566d8d', 0.65);
-      sky2 = mix(sky2, night ? '#475d80' : '#bed0da', 0.65);
-    }
-    const sky3 = mix(sky1, sky2, 0.65);
-
     const root = document.documentElement;
+    const now = new Date();
+    const sysDark = isSystemDark();
+
     root.dataset.v20 = '1';
-    root.dataset.theme = prefs.palette;
-    root.dataset.palette = prefs.palette;
+
+    let p = null;
+    if (window.Themes?.paint) {
+      p = window.Themes.paint(root, prefs.palette, now, prefs.mode, sysDark, prefs.rain);
+    }
+
+    const dark = p ? p.dark : prefs.mode !== 'light';
+    const v = p ? p.v : {
+      bg: '#071116',
+      paper: '#0e202a',
+      ink: '#edfaff',
+      muted: '#aec9d5',
+      accent: '#4adcf0',
+      button: '#007487',
+    };
+
     root.dataset.mode = dark ? 'dark' : 'light';
-    root.dataset.sky = stage;
-    root.dataset.glass = String(prefs.glassLevel);
     root.classList.toggle('dark', dark);
 
-    const soft = dark ? 'rgba(255, 255, 255, 0.055)' : mix(paper, accent, 0.075);
-    const border = dark ? 'rgba(255, 255, 255, 0.09)' : mix(paper, muted, 0.22);
+    // Sync legacy Chrono v1.8 variables so all v1.8 views & modals harmonize automatically
+    root.style.setProperty('--bg-obsidian', v.bg);
+    root.style.setProperty('--bg-surface', v.paper);
+    root.style.setProperty('--accent-main', v.button);
+    root.style.setProperty('--accent-bright', v.accent);
+    root.style.setProperty('--accent-soft', hexToRgba(v.accent, dark ? 0.16 : 0.12));
+    root.style.setProperty('--accent-border', hexToRgba(v.accent, dark ? 0.34 : 0.28));
+    root.style.setProperty('--accent-glow', hexToRgba(v.accent, 0.5));
+    root.style.setProperty('--shade', dark ? '0 4px 16px rgba(0,0,0,0.22)' : '0 3px 12px rgba(24,48,90,0.08)');
 
-    const vars = {
-      '--bg-obsidian': bg,
-      '--bg-surface': paper,
-      '--accent-main': button,
-      '--accent-bright': accent,
-      '--accent-soft': hexToRgba(accent, dark ? 0.15 : 0.11),
-      '--accent-border': hexToRgba(accent, dark ? 0.34 : 0.28),
-      '--accent-glow': hexToRgba(accent, 0.52),
-      '--ambient-1': hexToRgba(accent, prefs.palette === 'amoled' ? 0.04 : dark ? 0.14 : 0.15),
-      '--ambient-2': hexToRgba(button, prefs.palette === 'amoled' ? 0.03 : dark ? 0.1 : 0.1),
-      '--v20-bg': bg,
-      '--v20-paper': paper,
-      '--v20-ink': ink,
-      '--v20-muted': muted,
-      '--v20-soft': soft,
-      '--v20-border': border,
-      '--v20-sky1': sky1,
-      '--v20-sky2': sky2,
-      '--v20-sky3': sky3,
-      '--v20-veil': veil,
-      '--v20-window': night || stage === 'dusk' ? '#ffe59c' : '#386598',
-      '--v20-birds': dark || night ? '#b6caf4' : '#47608c',
-      '--v20-cloud': dark || night ? 'rgba(255,255,255,0.28)' : '#fffdf1',
-      '--v20-city-glow': accent,
-      '--v20-exam': dark ? '#fbbf24' : '#b45309',
-    };
-    Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    // Typography
+    const sc = fontScaleFor(prefs.fontSize);
+    root.style.setProperty('--typeface', `"${FONTS[prefs.font]}"`);
+    root.style.setProperty('--font-size', `${Math.round(sc * 100)}%`);
+    root.dataset.large = sc >= 1.15 ? 'yes' : 'no';
 
+    // Surface Material (Standard / Frosted Glass / Liquid Glass + 2 Sliders)
+    const isGlass = prefs.surface !== 'standard';
+    root.dataset.surface = prefs.surface;
+    root.dataset.glass = isGlass ? 'on' : 'off';
+    root.style.setProperty('--surface-alpha', `${100 - prefs.transparency}%`);
+    root.style.setProperty('--glow-level', String(prefs.glow / 100));
+
+    // Ambient Luminous Backdrop
+    const ambientLayers = document.querySelectorAll('#ambient i');
+    ambientLayers.forEach((layer) => layer.classList.toggle('luminous', isGlass));
+
+    // Motion Speed
+    root.dataset.speed = prefs.speed;
+    root.dataset.motion = prefs.speed === 'off' ? 'off' : 'on';
+
+    // Meta theme color + Native Edge-to-Edge icons (0ms lag!)
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', bg);
-
-    // Sync top & bottom Android system bars in the exact same frame!
-    syncSystemBars(bg, dark);
+    if (metaTheme) metaTheme.setAttribute('content', v.bg);
+    syncSystemIcons(dark);
 
     if (persist) {
       savePrefs();
@@ -224,32 +341,36 @@
       }
     }
 
-    renderAppearanceControls(label);
-    injectHeroScene(true);
+    applyHomeArrange();
+    renderSettingsSummary(p?.name);
+    renderLabHero(now);
   }
 
   /**
-   * Silky-smooth GPU Circular Pixel Reveal via View Transitions API
-   * - 620ms cubic-bezier(0.16, 1, 0.3, 1) (ultra-fluid expo ease-out)
-   * - Zero transition lag: html.v20-switching freezes CSS transitions so the new GPU texture is 100% crisp
+   * Silky GPU Circular Pixel Reveal via View Transitions API
+   * Speed follows Motion Studio (`slow` 780ms, `normal` 560ms, `fast` 320ms, `off` instant)
    */
   function applyAppearance(opts = {}) {
-    const { persist = false, event = null, haptic = false } = opts;
-    if (haptic) { try { navigator.vibrate?.(10); } catch {} }
+    const { persist = false, event = null, origin = null, hapticFeedback = false } = opts;
+    if (hapticFeedback) haptic();
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const canVT = typeof document.startViewTransition === 'function' && Boolean(event) && !reduced;
+    const durationMap = { slow: 780, normal: 560, fast: 320, off: 0 };
+    const dur = durationMap[prefs.speed] ?? 560;
+    const canVT = typeof document.startViewTransition === 'function' && dur > 0 && !reduced && (event || origin);
 
     if (!canVT) {
       applyDomTokens(persist);
       return;
     }
 
-    const x = typeof event.clientX === 'number' ? event.clientX : window.innerWidth / 2;
-    const y = typeof event.clientY === 'number' ? event.clientY : window.innerHeight * 0.25;
-    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 8;
+    const x = origin?.x ?? (typeof event?.clientX === 'number' && event.clientX > 0 ? event.clientX : window.innerWidth / 2);
+    const y = origin?.y ?? (typeof event?.clientY === 'number' && event.clientY > 0 ? event.clientY : window.innerHeight * 0.25);
+    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 10;
 
-    try { activeTransition?.skipTransition?.(); } catch {}
+    try {
+      activeTransition?.skipTransition?.();
+    } catch {}
     const root = document.documentElement;
     root.classList.add('v20-switching');
 
@@ -262,13 +383,10 @@
       .then(() => {
         document.documentElement.animate(
           {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`,
-            ],
+            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`],
           },
           {
-            duration: 620,
+            duration: dur,
             easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             pseudoElement: '::view-transition-new(root)',
           },
@@ -283,293 +401,388 @@
   }
 
   /* --------------------------------------------------------------------------
-   * LIVING HERO SCENE BACKDROP (Vibrant right half — Chrono Lab style!)
+   * CHRONO LAB v0.5.1 HERO CARD (All States — Zero Squished Text!)
    * -------------------------------------------------------------------------- */
-  const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
-
-  function buildSceneSvg(now = new Date()) {
-    const kind = prefs.scene;
-    if (kind === 'classic') return '';
-    const hr = now.getHours();
-    const min = now.getMinutes();
-
-    const rainSvg = prefs.rain
-      ? `<g class="showers" stroke-linecap="round" stroke="#f0ffff" stroke-width="1.3">${seq(
-          2,
-          (j) => `<g style="animation-delay:-${j * 0.45}s">${seq(
-            22,
-            (i) => `<path d="M${180 + ((i * 149 + j * 53) % 260)} ${-60 + ((i * 37 + j * 89) % 260)}l-3 10" opacity="${(0.25 + (i % 3) * 0.16).toFixed(2)}"/>`,
-          )}</g>`,
-        )}</g>`
-      : '';
-
-    const city = `<g>
-      <path d="M120 132h300v80H120" fill="#183460"/>
-      ${seq(14, (i) => {
-        const x = 158 + i * 19;
-        const h = 26 + ((i * 53) % 72);
-        return `<g transform="translate(${x} ${148 - h})"><rect width="17" height="${h}" fill="${['#334f8c', '#284771', '#533e78', '#182e61'][i % 4]}"/>${seq(
-          Math.floor(h / 10),
-          (k) => `<path d="M3 ${5 + k * 10}h3m3 0h3" stroke="${(k + i) % 3 ? '#ffcd8c' : '#899ffd'}" stroke-width="2.5" opacity="${(i + k * 5) % 4 ? 0.9 : 0.25}"/>`,
-        )}</g>`;
-      })}
-      <path d="M145 148h280v64H145" fill="#0d214d"/>
-      ${seq(32, (i) => `<path d="M${215 + ((i * 67) % 200)} ${154 + ((i * 17) % 52)}h${4 + ((i * 7) % 18)}" stroke="#5f96e8" stroke-width="1.2" opacity="0.4"/>`)}
-    </g>`;
-
-    const tower = `<g>
-      <path fill="#659dd5" d="M0 190Q120 96 218 148Q270 120 315 135Q390 92 425 124v90H0"/>
-      <path fill="#2e649e" d="M120 210Q240 155 420 185v28H120"/>
-      <g transform="translate(324 0)">
-        <path d="M0 14v31" stroke="#294079" stroke-width="2"/>
-        <path d="M1 15c10-6 16 5 25 0l-4 6 4 5c-10 5-16-5-25 0" fill="#ff7956"/>
-        <path d="M-20 65 0 30 20 65" fill="#324f91"/>
-        <path fill="#f6d7aa" d="M-17 62h34v33h-34z"/>
-        <path fill="#395884" d="M-11 84V73a3 3 0 0 1 6 0v11zm9 0V73a3 3 0 0 1 6 0v11zm9 0V73a3 3 0 0 1 6 0v11z"/>
-        <path d="M-24 96l6-8h36l6 8" fill="#263f80"/>
-        <path fill="#f6d7aa" d="M-21 95h42v102h-42z"/>
-        <g transform="translate(-4 114)">
-          <circle r="14.2" fill="#264073"/><circle r="12.4" fill="#fff8d4"/>
-          ${seq(12, (i) => `<path transform="rotate(${i * 30})" stroke="#815337" stroke-width="1" d="M0-11v2"/>`)}
-          <g fill="none" stroke="#1b3466" stroke-linecap="round">
-            <path transform="rotate(${(hr % 12) * 30 + min / 2})" d="M0 1v-7" stroke-width="2"/>
-            <path transform="rotate(${min * 6})" d="M0 1v-10" stroke-width="1.3"/>
-          </g>
-          <circle r="1.3" fill="#e15f46"/>
-        </g>
-        ${seq(3, (i) => `<path d="M${-15 + i * 9} 175V148a2.8 3 0 0 1 5.6 0v27z" fill="var(--v20-window)"/>`)}
-      </g>
-      <path d="M180 212Q354 185 420 194v20H180" fill="#276987"/>
-    </g>`;
-
-    const softHills = `<g>
-      <path fill="#659dd5" opacity="0.52" d="M0 190Q120 116 218 156Q310 120 425 148v66H0"/>
-      <path fill="#2e649e" opacity="0.62" d="M120 210Q240 164 420 185v28H120"/>
-    </g>`;
-
-    const study = (sub) => `<g>
-      ${
-        sub === 'library'
-          ? `<path fill="#483149" fill-rule="evenodd" d="M125 -10H424V210H125z M280 155V72a46 46 0 0 1 92 0v83z"/>
-             <path fill="none" stroke="#ce8765" stroke-width="5" d="M278 155V72a48 48 0 0 1 96 0v83"/>
-             <path stroke="#703e4c" stroke-width="3" d="M326 24v131M280 74h92m-92 38h92"/>
-             ${seq(4, (i) => `<rect x="200" y="${26 + i * 30}" width="66" height="5" fill="#ad6851"/><rect x="382" y="${26 + i * 30}" width="36" height="5" fill="#ad6851"/>`)}
-             <circle cx="326" cy="46" r="28" fill="#ffd976" opacity=".2"/><circle cx="326" cy="48" r="8" fill="#fff0ab"/>`
-          : `<path fill="#ffd68b" opacity=".22" d="M304 88l-52 106h151L337 82"/>
-             <path d="M391 158l12-57-51-52-28 17" stroke="#34405b" stroke-width="6" stroke-linejoin="round" fill="none"/>
-             <g transform="translate(322 68) rotate(-23)"><circle cy="18" r="12" fill="#ffefa6"/><path d="M-25 18Q-17-6-8-5h16Q17-6 25 18" fill="#f38452"/></g>`
-      }
-      <path d="M120 148h300v62H120" fill="#b87658"/>
-      <path d="M262 188l14-34q28-4 46 6v30q-18-8-60-2" fill="#fff4d6"/>
-      <path d="M322 160q20-11 42-6l15 34q-32-5-57 2Z" fill="#ffdfa7"/>
-      <path d="M379 130h26l-4 28h-18Z" fill="#477ca0"/>
-      <path class="steam" d="M391 122q6-5 0-11t1-11" fill="none" stroke="#fff6df" stroke-width="2" stroke-linecap="round"/>
-    </g>`;
-
-    const blossoms = `<g class="blossoms">
-      <path d="M412 210Q403 163 380 147M244 211Q253 186 247 158" stroke="#733452" stroke-width="4.5" fill="none"/>
-      ${seq(30, (i) => `<circle cx="${(i < 16 ? 402 : 246) + Math.cos(i * 7) * ((i % 4) * 6 + 8)}" cy="${(i < 16 ? 138 : 170) + Math.sin(i * 5) * ((i % 3) * 6 + 8)}" r="${6 + (i % 7)}" fill="${['#de7094', '#fa91b5', '#ffb6cb', '#ffd3df'][i % 4]}"/>`)}
-    </g>
-    <g class="petals">${seq(10, (i) => `<ellipse cx="${260 + ((i * 47) % 170)}" cy="0" rx="3" ry="1.8" fill="${i % 2 ? '#fa9cb4' : '#fff0fa'}" style="animation-delay:-${i * 1.2}s"/>`)}</g>`;
-
-    return `<svg viewBox="0 0 420 210" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="v20sky" x2="0" y2="1">
-          <stop stop-color="var(--v20-sky1)"/>
-          <stop offset=".68" stop-color="var(--v20-sky2)"/>
-          <stop offset="1" stop-color="var(--v20-sky3)"/>
-        </linearGradient>
-      </defs>
-      <rect width="420" height="210" fill="url(#v20sky)"/>
-      <g class="sun"><circle cx="372" cy="54" r="34" fill="#fff4aa" opacity=".2"/><circle cx="372" cy="54" r="24" fill="#fff4b3"/></g>
-      <g class="moon" fill="#fff4c2"><path d="M382 32a20 20 0 1 0 20 26 22 22 0 0 1-20-26"/>${seq(18, (i) => `<circle cx="${175 + ((i * 67) % 230)}" cy="${10 + ((i * 23) % 82)}" r="${i % 4 === 0 ? 1.3 : 0.8}"/>`)}</g>
-      <g class="birds" fill="none" stroke="var(--v20-birds)" stroke-width="1.4" stroke-linecap="round"><path d="M266 56q5-1 8 3 1-5 8-6m-42 15q3-2 5 1 1-3 5-4"/></g>
-      ${kind === 'city' ? city : kind === 'desk' ? softHills : tower}
-      ${blossoms}
-      ${rainSvg}
-      ${kind === 'library' || kind === 'desk' ? study(kind) : ''}
-    </svg>`;
+  function formatHMS(totalSec) {
+    const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    const p2 = (n) => String(n).padStart(2, '0');
+    return `${p2(hrs)}:${p2(mins)}:${p2(secs)}`;
   }
 
-  function injectHeroScene(force = false) {
-    if (isPatchingHero) return;
-    const hero = document.querySelector('#hero-card-container .glass-hero');
-    if (!hero) return;
-    const now = new Date();
-    const key = `${prefs.scene}|${prefs.palette}|${prefs.mode}|${prefs.rain}|${now.getHours()}:${now.getMinutes()}`;
-    const existing = hero.querySelector('.v20-hero-scene');
-    if (!force && existing && lastHeroSceneKey === key) return;
+  function formatWithDays(totalSec) {
+    const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const days = Math.floor(s / 86400);
+    const rem = s % 86400;
+    if (days >= 1) {
+      const hrs = Math.floor(rem / 3600);
+      const mins = Math.floor((rem % 3600) / 60);
+      return `${days} วัน ${hrs} ชม. ${mins} น.`;
+    }
+    return formatHMS(rem);
+  }
+
+  function renderLabHero(now = new Date()) {
+    const core = C();
+    const container = document.getElementById('hero-card-container');
+    if (!core || !container || isPatchingHero) return;
+
+    const status = core.computeLiveClassStatus(now);
+    const esc = core.escapeHtml;
+    const svg = buildSceneSvg(prefs.scene, prefs.rain, '');
+
+    let situation = 'free';
+    let badgeText = 'ไม่มีคาบเรียนวันนี้';
+    let title = 'พักผ่อนได้เต็มที่';
+    let detailsHtml = '';
+    let countdownHtml = '';
+    let meterHtml = '';
+    let actionAttr = 'data-v20-hero-action="schedule"';
+
+    if (status.mode === 'live') {
+      const { cls, percent, remainingSec } = status;
+      situation = 'live';
+      badgeText = 'กำลังเรียนอยู่ตอนนี้';
+      title = cls.name || cls.code;
+      detailsHtml = `
+        <span class="v20-hero-detail font-mono-num">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>${esc(cls.startTime)} – ${esc(cls.endTime)} · ${esc(cls.code)}</span>
+        </span>
+        ${cls.room ? `<span class="v20-hero-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span class="truncate">${esc(cls.room)}</span></span>` : ''}
+      `;
+      countdownHtml = `
+        <div class="v20-hero-countdown">
+          <span>เหลือ</span>
+          <span id="hero-countdown">${formatHMS(remainingSec)}</span>
+          <span id="hero-progress-pct" style="opacity:0.8;">· ${Math.round(percent)}%</span>
+        </div>
+      `;
+      meterHtml = `
+        <div class="v20-hero-meter-wrap">
+          <div class="v20-hero-meter"><span id="hero-progress-bar" style="width:${percent.toFixed(1)}%"></span></div>
+        </div>
+      `;
+      actionAttr = `data-open-course-hub="${esc(cls.code)}"`;
+    } else if (status.mode === 'next-today') {
+      const { cls, remainingSec } = status;
+      situation = 'next';
+      badgeText = 'คาบถัดไปวันนี้';
+      title = cls.name || cls.code;
+      detailsHtml = `
+        <span class="v20-hero-detail font-mono-num">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>${esc(cls.startTime)} – ${esc(cls.endTime)} · ${esc(cls.code)}</span>
+        </span>
+        ${cls.room ? `<span class="v20-hero-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span class="truncate">${esc(cls.room)}</span></span>` : ''}
+      `;
+      countdownHtml = `
+        <div class="v20-hero-countdown">
+          <span>เริ่มใน</span>
+          <span id="hero-countdown">${formatHMS(remainingSec)}</span>
+        </div>
+      `;
+      actionAttr = `data-open-course-hub="${esc(cls.code)}"`;
+    } else if (status.mode === 'next-day') {
+      const { cls, offsetDays, remainingSec } = status;
+      const todayClasses = core.getClassesForDay(now.getDay());
+      const dayInfo = status.dayInfo || core.getDayInfo(cls.day);
+      const rawDay = dayInfo?.full || '';
+      const dayLabel = offsetDays === 1 ? 'พรุ่งนี้' : rawDay.startsWith('วัน') ? rawDay : `วัน${rawDay}`;
+      situation = todayClasses.length > 0 ? 'done' : 'free';
+      badgeText = todayClasses.length > 0 ? 'จบทุกคาบวันนี้แล้ว' : 'ไม่มีคาบเรียนวันนี้';
+      title = cls.name || cls.code;
+      detailsHtml = `
+        <span class="v20-hero-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>${esc(dayLabel)} ${esc(cls.startTime)} – ${esc(cls.endTime)}</span>
+        </span>
+        ${cls.room ? `<span class="v20-hero-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span class="truncate">${esc(cls.room)}</span></span>` : ''}
+      `;
+      countdownHtml = `
+        <div class="v20-hero-countdown">
+          <span>คาบถัดไปใน</span>
+          <span id="hero-countdown">${formatWithDays(remainingSec)}</span>
+        </div>
+      `;
+      actionAttr = `data-open-course-hub="${esc(cls.code)}"`;
+    } else {
+      situation = 'empty';
+      badgeText = 'ยังไม่มีรายวิชา';
+      title = 'จัดตารางเรียนของคุณ';
+      detailsHtml = `<span class="v20-hero-detail"><span>แตะเพื่อเพิ่มวิชาแรก หรือใช้ผู้ช่วย AI ช่วยจัด</span></span>`;
+      countdownHtml = `<div class="v20-hero-countdown"><span>+ เพิ่มรายวิชา →</span></div>`;
+      actionAttr = 'data-v20-hero-action="add-class"';
+    }
 
     isPatchingHero = true;
     try {
-      lastHeroSceneKey = key;
-      if (prefs.scene === 'classic') {
-        existing?.remove();
-        hero.classList.remove('has-v20-scene');
-        return;
+      container.innerHTML = `
+        <article class="v20-hero" data-situation="${situation}" ${actionAttr}>
+          <div class="v20-hero-text">
+            <span class="v20-hero-status"><span class="v20-dot"></span><span>${badgeText}</span></span>
+            <strong class="v20-hero-title">${esc(title)}</strong>
+            ${detailsHtml}
+            ${countdownHtml}
+            ${meterHtml}
+          </div>
+          ${svg}
+        </article>
+      `;
+      const heroEl = container.querySelector('.v20-hero');
+      if (heroEl && window.Themes?.hands) {
+        window.Themes.hands(heroEl, now);
       }
-      hero.classList.add('has-v20-scene');
-      const wrap = existing || document.createElement('div');
-      wrap.className = 'v20-hero-scene';
-      wrap.innerHTML = `${buildSceneSvg(now)}<div class="v20-scene-veil"></div>`;
-      if (!existing) hero.prepend(wrap);
-
-      // Float top-right course code pill cleanly over the vibrant scene
-      const topBar = hero.querySelector('.relative.z-10 > div:first-child');
-      if (topBar && topBar.children.length === 2) {
-        const codeBadge = topBar.children[1];
-        if (!hero.querySelector('.v20-hero-top-code')) {
-          codeBadge.classList.add('v20-hero-top-code');
-          hero.appendChild(codeBadge);
+      heroEl?.addEventListener('click', (e) => {
+        const act = heroEl.dataset.v20HeroAction;
+        if (act === 'add-class') {
+          document.getElementById('btn-add-class-header')?.click();
+        } else if (act === 'schedule') {
+          core.switchTab('schedule');
         }
-      }
-      // Subtle legibility shadow on metadata line
-      hero.querySelectorAll('.relative.z-10 .text-xs').forEach((el) => el.classList.add('v20-hero-meta-line'));
+      });
+      heroObs?.takeRecords();
     } finally {
       isPatchingHero = false;
     }
   }
 
   /* --------------------------------------------------------------------------
-   * GAP PLANNER & BREAK CHIPS (Preserves v1.8 "ลำดับคาบเรียนวันนี้" cards!)
+   * CHRONO LAB v0.5.1 TODAY CLASS CARDS + BREAK CHIPS + AUTO-FOLD
    * -------------------------------------------------------------------------- */
-  function formatGapDuration(mins) {
-    const m = Math.max(0, Math.round(mins));
-    if (m >= 60) {
-      const h = Math.floor(m / 60);
-      const r = m % 60;
-      return r ? `${h} ชม. ${r} น.` : `${h} ชม.`;
-    }
+  function formatGapDur(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (h > 0 && m > 0) return `${h} ชม. ${m} น.`;
+    if (h > 0) return `${h} ชม.`;
     return `${m} น.`;
   }
 
-  function jumpToFocusWith(minutes, courseCode = '', title = '') {
-    const core = C();
-    if (!core) return;
-    core.switchTab('focus');
-    const targetPreset = minutes >= 40 ? '50/10' : minutes <= 20 ? '15/3' : '25/5';
-    document.querySelector(`[data-focus-preset="${targetPreset}"]`)?.click();
-    const sel = document.getElementById('focus-course-select');
-    if (sel && courseCode) {
-      sel.value = courseCode;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    core.showToast(title ? `พร้อมโฟกัส "${title}" (${targetPreset.split('/')[0]} น.)` : `ตั้งรอบโฟกัส ${targetPreset.split('/')[0]} นาทีแล้ว`, 'cyan');
-  }
-
-  function computeTodayGap(now = new Date()) {
-    const core = C();
-    if (!core) return null;
-    const classes = core.getClassesForDay(now.getDay()) || [];
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const buf = prefs.bufferMin;
-    const nextCls = classes
-      .map((c) => ({ cls: c, s: core.timeToMinutes(c.startTime), e: core.timeToMinutes(c.endTime) }))
-      .filter((x) => x.e > nowMin)
-      .sort((a, b) => a.s - b.s)[0];
-    if (!nextCls || nextCls.s <= nowMin) return null;
-    const rawGap = nextCls.s - nowMin;
-    const usable = rawGap - buf;
-    if (usable < 15) return null;
-    const pending = (core.appState?.data?.tasks || [])
-      .filter((t) => !t.completed && t.category !== 'exam')
-      .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
-    return { rawGap, usable, buf, nextCls: nextCls.cls, task: pending[0] || null };
-  }
-
-  function renderGapStrip() {
-    const strip = document.getElementById('today-gap-strip');
-    if (!strip) return;
-    const gap = computeTodayGap();
-    if (!gap) {
-      strip.classList.add('hidden');
-      strip.innerHTML = '';
-      return;
-    }
-    const core = C();
-    const taskTitle = gap.task ? gap.task.title : `ทบทวนก่อนเข้า ${gap.nextCls.code}`;
-    const focusMin = Math.min(50, Math.max(15, Math.floor(gap.usable / 5) * 5));
-    const subText = `ว่าง ${formatGapDuration(gap.rawGap)} · เผื่อเดิน ${gap.buf} น. → โฟกัสได้ ${focusMin} น.`;
-    strip.classList.remove('hidden');
-    strip.innerHTML = `
-      <div class="glass-card v20-gap-card">
-        <div class="min-w-0 flex-1">
-          <div class="text-[11px] truncate" style="color:var(--v20-muted);">${core.escapeHtml(subText)}</div>
-          <div class="text-xs font-semibold truncate mt-0.5" style="color:var(--v20-ink);">${core.escapeHtml(taskTitle)}</div>
-        </div>
-        <button type="button" id="v20-gap-play-btn" class="v20-gap-play" aria-label="เริ่มโฟกัส">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M7 5v14l11-7z"/></svg>
-        </button>
-      </div>
-    `;
-    strip.querySelector('#v20-gap-play-btn')?.addEventListener('click', () => {
-      jumpToFocusWith(focusMin, gap.task?.courseCode || gap.nextCls.code || '', taskTitle);
-    });
-  }
-
-  function enhanceTodayMini() {
-    if (isPatchingMini) return;
+  function renderLabTodayMini(now = new Date()) {
     const core = C();
     const mini = document.getElementById('today-schedule-mini');
-    if (!core || !mini) return;
-    const cards = Array.from(mini.querySelectorAll('[data-open-course-hub]'));
-    if (cards.length < 2 || mini.querySelector('.v20-break-chip-row')) return;
-    const todayClasses = core.getClassesForDay(new Date().getDay()) || [];
-    if (todayClasses.length !== cards.length) return;
+    if (!core || !mini || isPatchingMini) return;
+
+    const todayClasses = core.getClassesForDay(now.getDay());
+    const badge = document.getElementById('v20-classes-badge');
+    if (badge) badge.textContent = String(todayClasses.length);
+
+    const esc = core.escapeHtml;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
 
     isPatchingMini = true;
     try {
-      for (let i = 0; i < todayClasses.length - 1; i++) {
-        const diff = core.timeToMinutes(todayClasses[i + 1].startTime) - core.timeToMinutes(todayClasses[i].endTime);
-        if (diff >= 20) {
-          const usable = Math.max(5, diff - prefs.bufferMin);
-          const row = document.createElement('div');
-          row.className = 'v20-break-chip-row';
-          row.innerHTML = `
-            <span class="v20-break-line"></span>
-            <button type="button" class="v20-break-chip" data-gap-min="${usable}" data-gap-code="${core.escapeHtml(todayClasses[i + 1].code)}">
-              พัก ${formatGapDuration(diff)} · โฟกัส ›
+      if (todayClasses.length === 0) {
+        mini.innerHTML = `
+          <div data-v20-mini="1" class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 shrink-0">
+                <i data-lucide="coffee" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-zinc-100">วันนี้ไม่มีคาบเรียน</p>
+                <p class="text-[11px] text-zinc-400">พักผ่อน เคลียร์งานค้าง หรือเริ่มรอบโฟกัสได้เลย</p>
+              </div>
+            </div>
+            <button type="button" data-quick-add-class="true" class="text-xs accent-text font-semibold px-2.5 py-1.5 rounded-lg shrink-0" style="background:var(--tint);">
+              + เพิ่ม
             </button>
-            <span class="v20-break-line"></span>
-          `;
-          row.querySelector('.v20-break-chip')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            jumpToFocusWith(Number(e.currentTarget.dataset.gapMin) || 25, e.currentTarget.dataset.gapCode || '');
-          });
-          cards[i].after(row);
-        }
+          </div>
+        `;
+        core.refreshIcons?.();
+        miniObs?.takeRecords();
+        return;
       }
+
+      const nextUpcoming = todayClasses.find((c) => nowMin < core.timeToMinutes(c.startTime));
+      const allFinished = todayClasses.every((c) => nowMin >= core.timeToMinutes(c.endTime));
+
+      const cardsHtml = [];
+      todayClasses.forEach((cls, idx) => {
+        const startMin = core.timeToMinutes(cls.startTime);
+        const endMin = core.timeToMinutes(cls.endTime);
+        const isLive = nowMin >= startMin && nowMin < endMin;
+        const isPast = nowMin >= endMin;
+        const isNext = !isLive && nextUpcoming && nextUpcoming.id === cls.id;
+        const tone = cls.color || '#22d3ee';
+
+        let statusBadge = '';
+        let extraHtml = '';
+        if (isLive) {
+          const total = Math.max(1, endMin - startMin);
+          const pct = Math.min(100, Math.max(0, ((nowMin - startMin) / total) * 100));
+          const rem = Math.max(1, endMin - nowMin);
+          statusBadge = `<span class="v20-class-status">กำลังเรียน</span>`;
+          extraHtml = `
+            <div class="v20-meter"><span style="width:${pct.toFixed(1)}%"></span></div>
+            <div class="v20-progress-note"><span>เหลือ ${formatGapDur(rem)}</span><b>${Math.round(pct)}%</b></div>
+          `;
+        } else if (isNext) {
+          const wait = Math.max(1, startMin - nowMin);
+          statusBadge = `<span class="v20-class-status">ถัดไป</span>`;
+          extraHtml = `<div class="v20-class-next-note">เริ่มใน ${formatGapDur(wait)}</div>`;
+        } else if (isPast) {
+          statusBadge = `<span class="v20-class-status">✓ จบแล้ว</span>`;
+        }
+
+        const stateCls = isLive ? 'is-live' : isNext ? 'is-next' : isPast ? 'is-past' : '';
+        cardsHtml.push(`
+          <button type="button" data-v20-mini="1" class="v20-class-card ${stateCls}" data-open-course-hub="${esc(cls.code)}" style="--tone:${esc(tone)};">
+            <span class="v20-class-time">
+              <b>${esc(cls.startTime)}</b>
+              <small>${esc(cls.endTime)}</small>
+            </span>
+            <span class="v20-class-main">
+              <span class="v20-class-meta">
+                <b>${esc(cls.code)}</b>
+                ${statusBadge}
+              </span>
+              <strong class="v20-class-name">${esc(cls.name)}</strong>
+              ${cls.room ? `<span class="v20-class-room">${esc(cls.room)}</span>` : ''}
+              ${extraHtml}
+            </span>
+            <svg class="v20-class-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        `);
+
+        // Insert slim break chip between classes when gap >= 20 min
+        if (idx < todayClasses.length - 1) {
+          const nextCls = todayClasses[idx + 1];
+          const gap = core.timeToMinutes(nextCls.startTime) - endMin;
+          if (gap >= 20) {
+            const usable = Math.max(0, gap - prefs.bufferMin);
+            const focusLink =
+              usable >= 15
+                ? `<button type="button" class="v20-break-focus-link" data-v20-focus-preset="${usable >= 50 ? '50/10' : usable >= 25 ? '25/5' : '15/3'}">โฟกัส ${usable >= 50 ? '50' : usable >= 25 ? '25' : '15'} น. →</button>`
+                : '';
+            cardsHtml.push(`
+              <div data-v20-mini="1" class="v20-break-chip-row">
+                <span class="v20-break-pill">☕ ว่าง ${formatGapDur(gap)} (${esc(cls.endTime)}–${esc(nextCls.startTime)})</span>
+                ${focusLink}
+              </div>
+            `);
+          }
+        }
+      });
+
+      if (allFinished && prefs.fold) {
+        mini.innerHTML = `
+          <details data-v20-mini="1" class="v20-day-finished">
+            <summary>
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+              <strong>เรียนครบทุกคาบแล้ววันนี้</strong>
+              <span>${todayClasses.length} คาบ · แตะเพื่อดู</span>
+            </summary>
+            <div class="v20-class-stack">${cardsHtml.join('')}</div>
+          </details>
+        `;
+      } else {
+        mini.innerHTML = cardsHtml.join('');
+      }
+
+      mini.querySelectorAll('[data-v20-focus-preset]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const preset = btn.dataset.v20FocusPreset;
+          core.switchTab('focus');
+          setTimeout(() => document.querySelector(`[data-focus-preset="${preset}"]`)?.click(), 80);
+        });
+      });
+
+      core.refreshIcons?.();
+      miniObs?.takeRecords();
     } finally {
       isPatchingMini = false;
     }
   }
 
   /* --------------------------------------------------------------------------
-   * WEEKLY GRID v2 (Zoom Controls + Live Current-Time Line without label overlap)
+   * GAP PLANNER SLIM STRIP
+   * -------------------------------------------------------------------------- */
+  function renderGapStrip(now = new Date()) {
+    const core = C();
+    const strip = document.getElementById('today-gap-strip');
+    if (!core || !strip) return;
+
+    const todayClasses = core.getClassesForDay(now.getDay());
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    let nextGap = null;
+    for (let i = 0; i < todayClasses.length - 1; i++) {
+      const endA = core.timeToMinutes(todayClasses[i].endTime);
+      const startB = core.timeToMinutes(todayClasses[i + 1].startTime);
+      if (startB > nowMin && startB - endA >= 25) {
+        const effStart = Math.max(nowMin, endA);
+        const usable = startB - effStart - prefs.bufferMin;
+        if (usable >= 15) {
+          nextGap = {
+            startStr: todayClasses[i].endTime,
+            endStr: todayClasses[i + 1].startTime,
+            usable,
+            inProgress: nowMin >= endA,
+          };
+          break;
+        }
+      }
+    }
+
+    if (!nextGap) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+
+    const preset = nextGap.usable >= 50 ? '50/10' : nextGap.usable >= 25 ? '25/5' : '15/3';
+    const recMin = nextGap.usable >= 50 ? 50 : nextGap.usable >= 25 ? 25 : 15;
+    strip.classList.remove('hidden');
+    strip.innerHTML = `
+      <div class="v20-gap-strip">
+        <div class="v20-gap-strip-left">
+          <span class="v20-gap-dot"></span>
+          <span class="truncate">${nextGap.inProgress ? 'ว่างตอนนี้' : `ว่าง ${nextGap.startStr}–${nextGap.endStr}`} · <strong>โฟกัสได้ ${formatGapDur(nextGap.usable)}</strong></span>
+        </div>
+        <button type="button" class="v20-gap-btn" data-v20-gap-go="${preset}">เริ่ม ${recMin} น.</button>
+      </div>
+    `;
+    strip.querySelector('[data-v20-gap-go]')?.addEventListener('click', () => {
+      core.switchTab('focus');
+      setTimeout(() => document.querySelector(`[data-focus-preset="${preset}"]`)?.click(), 80);
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * WEEKLY GRID v2 ZOOM + LIVE NOW-LINE & FOCUS 60-TICK DIAL
    * -------------------------------------------------------------------------- */
   function enhanceWeeklyGrid() {
-    const weekendBtn = document.getElementById('btn-weekly-toggle-weekend');
-    if (weekendBtn && !document.getElementById('v20-zoom-bar')) {
+    const panel = document.getElementById('schedule-weekly-panel');
+    const container = document.getElementById('weekly-grid-container');
+    if (!panel || !container) return;
+
+    if (!document.getElementById('v20-week-bar')) {
       const bar = document.createElement('div');
-      bar.id = 'v20-zoom-bar';
-      bar.className = 'v20-zoom-bar';
+      bar.id = 'v20-week-bar';
+      bar.className = 'v20-week-bar';
       bar.innerHTML = `
-        <button type="button" id="v20-zoom-out" class="v20-zoom-btn" aria-label="ย่อตาราง">−</button>
-        <span id="v20-zoom-lbl" class="v20-zoom-lbl">${Math.round(prefs.weekZoom * 100)}%</span>
-        <button type="button" id="v20-zoom-in" class="v20-zoom-btn" aria-label="ขยายตาราง">+</button>
+        <span class="text-[11px] font-medium" style="color:var(--muted);">ซูมตาราง</span>
+        <div class="v20-zoom-group">
+          <button type="button" id="v20-zoom-out" class="v20-zoom-btn" aria-label="ซูมออก">−</button>
+          <span id="v20-zoom-lbl" class="v20-zoom-lbl font-mono-num">100%</span>
+          <button type="button" id="v20-zoom-in" class="v20-zoom-btn" aria-label="ซูมเข้า">+</button>
+        </div>
       `;
-      const rightGroup = document.createElement('div');
-      rightGroup.className = 'flex items-center gap-1.5 shrink-0';
-      weekendBtn.before(rightGroup);
-      rightGroup.appendChild(bar);
-      rightGroup.appendChild(weekendBtn);
-      bar.querySelector('#v20-zoom-out')?.addEventListener('click', () => {
-        prefs.weekZoom = Math.max(1, +(prefs.weekZoom - 0.25).toFixed(2));
+      container.parentNode.insertBefore(bar, container);
+      const zooms = [1, 1.25, 1.5];
+      bar.querySelector('#v20-zoom-out').addEventListener('click', () => {
+        const i = zooms.indexOf(prefs.weekZoom);
+        prefs.weekZoom = zooms[Math.max(0, i - 1)];
         savePrefs();
         applyWeeklyZoomAndNowLine();
       });
-      bar.querySelector('#v20-zoom-in')?.addEventListener('click', () => {
-        prefs.weekZoom = Math.min(1.5, +(prefs.weekZoom + 0.25).toFixed(2));
+      bar.querySelector('#v20-zoom-in').addEventListener('click', () => {
+        const i = zooms.indexOf(prefs.weekZoom);
+        prefs.weekZoom = zooms[Math.min(zooms.length - 1, i + 1)];
         savePrefs();
         applyWeeklyZoomAndNowLine();
       });
@@ -634,217 +847,785 @@
   }
 
   /* --------------------------------------------------------------------------
-   * SETTINGS > APPEARANCE & GROUPED LIST ACCORDION
+   * SETTINGS SCREEN SUMMARY & SKIN BANNER SYNC
    * -------------------------------------------------------------------------- */
-  function renderAppearanceControls(activeLabel) {
-    const labelEl = document.getElementById('v20-theme-name');
-    if (labelEl) labelEl.textContent = activeLabel || PRESETS[prefs.palette]?.[0] || 'Cyber Cyan';
+  function renderSettingsSummary(themeDisplayName) {
+    const presets = getPresets();
+    const name = themeDisplayName || presets[prefs.palette]?.[0] || 'Cyber Cyan';
+    const skinName = document.getElementById('v20-skin-theme-name');
+    if (skinName) skinName.textContent = name;
+
+    const skinArt = document.getElementById('v20-skin-art');
+    if (skinArt) {
+      skinArt.innerHTML = buildSceneSvg(prefs.scene, prefs.rain, 'skin');
+      if (window.Themes?.hands) window.Themes.hands(skinArt, new Date());
+    }
 
     document.querySelectorAll('[data-v20-mode]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.v20Mode === prefs.mode);
+      btn.setAttribute('aria-pressed', String(btn.dataset.v20Mode === prefs.mode));
     });
 
-    document.querySelectorAll('[data-v20-glass]').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.v20Glass) === prefs.glassLevel);
-    });
-    const glassLbl = document.getElementById('v20-glass-lbl');
-    if (glassLbl) glassLbl.textContent = GLASS_LABELS[prefs.glassLevel];
+    const setTxt = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
 
-    const swatchRow = document.getElementById('v20-swatch-row');
-    if (swatchRow) {
-      if (!swatchRow.children.length) {
-        swatchRow.innerHTML = SWATCH_ORDER.map((id) => {
-          const [name, , , , , , accent] = PRESETS[id];
-          return `<button type="button" class="v20-swatch" data-v20-swatch="${id}" aria-label="${name}" title="${name}" style="background:${accent};">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
-          </button>`;
-        }).join('');
-        swatchRow.querySelectorAll('[data-v20-swatch]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            prefs.palette = btn.dataset.v20Swatch;
-            applyAppearance({ persist: true, event: e, haptic: true });
-          });
-        });
-      }
-      swatchRow.querySelectorAll('[data-v20-swatch]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.v20Swatch === prefs.palette);
-      });
-    }
+    setTxt('v20-val-scene', SCENES[prefs.scene] + (prefs.rain ? ' · ฝนตก' : ''));
+    setTxt('v20-val-type', prefs.fontSize === 'system' ? 'ตามระบบ' : `${FONT_SIZES[prefs.fontSize]} · ${prefs.fontSize}%`);
+    setTxt('v20-val-surface', SURFACES[prefs.surface]);
+    setTxt('v20-val-speed', SPEEDS[prefs.speed]);
+    setTxt('v20-val-home', `${prefs.homeOrder.length - prefs.hidden.length} ส่วน`);
+    setTxt('v20-val-buffer', `${prefs.bufferMin} น.`);
 
-    const moreToggle = document.getElementById('v20-more-toggle');
-    const moreBody = document.getElementById('v20-more-body');
-    if (moreToggle && moreBody) {
-      moreToggle.setAttribute('aria-expanded', String(prefs.moreOpen));
-      moreBody.classList.toggle('open', Boolean(prefs.moreOpen));
-    }
-
-    document.querySelectorAll('[data-v20-scene]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.v20Scene === prefs.scene);
-    });
-
-    const rainBtn = document.getElementById('v20-switch-rain');
-    const rainRow = document.getElementById('v20-rain-row');
-    if (rainBtn) rainBtn.setAttribute('aria-checked', String(Boolean(prefs.rain)));
-    if (rainRow) rainRow.style.opacity = prefs.scene === 'classic' ? '0.45' : '1';
-
-    const bufVal = document.getElementById('v20-buffer-val');
-    if (bufVal) bufVal.textContent = `${prefs.bufferMin} น.`;
-    const bufSummary = document.getElementById('v20-acc-buffer-val');
-    if (bufSummary) bufSummary.textContent = `${prefs.bufferMin} น.`;
-  }
-
-  function updateSettingsSummaries() {
-    const core = C();
     const notifChk = document.getElementById('notif-enabled');
-    const notifSum = document.getElementById('v20-acc-notif-val');
-    if (notifSum) notifSum.textContent = notifChk?.checked ? 'เปิดอยู่' : 'ปิดอยู่';
+    setTxt('v20-val-notif', notifChk?.checked ? 'เปิดอยู่' : 'ปิดอยู่');
 
     const driveBadge = document.getElementById('drive-sync-badge');
-    const driveSum = document.getElementById('v20-acc-drive-val');
-    if (driveSum && driveBadge) driveSum.textContent = driveBadge.textContent.trim();
+    if (driveBadge) setTxt('v20-val-drive', driveBadge.textContent.trim());
 
     const sizeEl = document.getElementById('settings-storage-size');
-    const dataSum = document.getElementById('v20-acc-data-val');
-    if (dataSum && sizeEl) dataSum.textContent = sizeEl.textContent.trim();
+    if (sizeEl) setTxt('v20-val-data', sizeEl.textContent.trim());
 
-    const mockCount = core?.appState?.data ? (core.appState.data.classes || []).length : 0;
-    const statsInline = document.getElementById('v20-settings-mini-stats');
-    if (statsInline) statsInline.textContent = `${mockCount} คาบ · ${(core?.appState?.data?.tasks || []).length} งาน`;
+    const core = C();
+    const clsLen = (core?.appState?.data?.classes || []).length;
+    const tskLen = (core?.appState?.data?.tasks || []).length;
+    setTxt('v20-settings-mini-stats', `${clsLen} คาบ · ${tskLen} งาน`);
   }
 
+  /* --------------------------------------------------------------------------
+   * STUDIO BOTTOM SHEETS (#modal-v20-studio)
+   * -------------------------------------------------------------------------- */
+  function unmountDockIfNeeded() {
+    if (!mountedDock) return;
+    const dockHome = document.getElementById('v20-settings-dock');
+    if (dockHome && mountedDock.parentElement !== dockHome) {
+      dockHome.appendChild(mountedDock);
+    }
+    mountedDock = null;
+  }
+
+  function openStudioModal(title, htmlOrDockId) {
+    const core = C();
+    const titleEl = document.getElementById('v20-studio-title');
+    const bodyEl = document.getElementById('v20-studio-body');
+    if (!titleEl || !bodyEl) return;
+
+    unmountDockIfNeeded();
+    titleEl.textContent = title;
+    bodyEl.innerHTML = '';
+
+    if (typeof htmlOrDockId === 'string' && htmlOrDockId.startsWith('#')) {
+      const dockNode = document.querySelector(htmlOrDockId);
+      if (dockNode) {
+        mountedDock = dockNode;
+        bodyEl.appendChild(dockNode);
+      }
+    } else {
+      bodyEl.innerHTML = htmlOrDockId;
+    }
+
+    core?.refreshIcons?.();
+    if (core?.openModal) {
+      core.openModal('modal-v20-studio');
+    } else {
+      document.getElementById('modal-v20-studio')?.classList.add('open');
+    }
+    const sheet = document.querySelector('#modal-v20-studio .modal-sheet');
+    if (sheet) sheet.scrollTop = 0;
+  }
+
+  function closeStudioModal() {
+    const core = C();
+    if (core?.closeModal) {
+      core.closeModal('modal-v20-studio');
+    } else {
+      document.getElementById('modal-v20-studio')?.classList.remove('open');
+    }
+    setTimeout(unmountDockIfNeeded, 240);
+  }
+
+  // 1. Theme Studio (All 13 Themes + Live Sticky Preview Card)
+  function openThemeStudio() {
+    activeStudio = 'theme';
+    studioDraft = { palette: prefs.palette };
+    const presets = getPresets();
+    const now = new Date();
+    const sysDark = isSystemDark();
+
+    const cards = Object.entries(presets)
+      .map(([id, [label]]) => {
+        const pal = window.Themes.palette(id, now, prefs.mode, sysDark, prefs.rain).v;
+        return `
+          <button type="button" data-pick-palette="${id}" aria-pressed="${id === studioDraft.palette}" style="--p:${pal.paper};--i:${pal.ink};--a:${pal.accent};--b:${pal.sky1};--c:${pal.sky2};">
+            <span class="v20-sample-sky"><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+            <span>${label}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    openStudioModal(
+      'ปรับแต่งธีม (13 ธีม)',
+      `
+        <div id="v20-theme-preview" class="v20-hero v20-theme-scene">
+          <div class="v20-theme-scene-text">
+            <small>ตัวอย่างธีม</small>
+            <b id="v20-theme-preview-name">${presets[studioDraft.palette]?.[0] || ''}</b>
+          </div>
+          ${buildSceneSvg(prefs.scene, prefs.rain, 'tprev')}
+        </div>
+        <div class="v20-palettes">${cards}</div>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-theme-btn" class="v20-primary-btn">ใช้ธีมนี้</button>
+        </div>
+      `,
+    );
+
+    const paintPreview = () => {
+      const box = document.getElementById('v20-theme-preview');
+      const nm = document.getElementById('v20-theme-preview-name');
+      if (box && window.Themes?.paint) {
+        const p = window.Themes.paint(box, studioDraft.palette, new Date(), prefs.mode, isSystemDark(), prefs.rain);
+        if (nm) nm.textContent = p.name;
+        window.Themes.hands(box, new Date());
+      }
+    };
+    paintPreview();
+
+    document.querySelectorAll('[data-pick-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.palette = btn.dataset.pickPalette;
+        document.querySelectorAll('[data-pick-palette]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickPalette === studioDraft.palette)),
+        );
+        paintPreview();
+      });
+    });
+
+    document.getElementById('v20-apply-theme-btn')?.addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      prefs.palette = studioDraft.palette;
+      closeStudioModal();
+      setTimeout(() => applyAppearance({ persist: true, origin, hapticFeedback: true }), 40);
+    });
+  }
+
+  // 2. Scene Studio (All 9 SVG Scenes + Rain Switch)
+  function openSceneStudio() {
+    activeStudio = 'scene';
+    studioDraft = { scene: prefs.scene, rain: prefs.rain };
+
+    const rows = Object.entries(SCENES)
+      .map(
+        ([id, label]) => `
+        <button type="button" class="v20-scene-row" data-pick-scene="${id}" aria-pressed="${id === studioDraft.scene}">
+          <span>${label}</span>
+          <i data-lucide="check" class="w-4 h-4"></i>
+        </button>
+      `,
+      )
+      .join('');
+
+    openStudioModal(
+      'ฉากหน้าแรก (9 ฉาก)',
+      `
+        <div id="v20-scene-preview" class="v20-hero v20-theme-scene">
+          <div class="v20-theme-scene-text">
+            <small>ฉากที่เลือก</small>
+            <b id="v20-scene-preview-name">${SCENES[studioDraft.scene]}</b>
+          </div>
+          <span id="v20-scene-preview-svg" class="v20-skin-art"></span>
+        </div>
+        <div class="v20-scene-list">${rows}</div>
+        <button type="button" id="v20-draft-rain" class="v20-toggle-row" role="switch" aria-checked="${studioDraft.rain}">
+          <span><i data-lucide="cloud-rain" class="w-5 h-5" style="color:var(--accent);"></i> ฝนตกปรอยๆ บนฉาก</span>
+          <span class="v20-toggle-pill"></span>
+        </button>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-scene-btn" class="v20-primary-btn">ใช้ฉากนี้</button>
+        </div>
+      `,
+    );
+
+    const paintScene = () => {
+      const box = document.getElementById('v20-scene-preview');
+      const wrap = document.getElementById('v20-scene-preview-svg');
+      const nm = document.getElementById('v20-scene-preview-name');
+      if (nm) nm.textContent = SCENES[studioDraft.scene] + (studioDraft.rain ? ' · ฝนตก' : '');
+      if (wrap) wrap.innerHTML = buildSceneSvg(studioDraft.scene, studioDraft.rain, 'sprev');
+      if (box && window.Themes?.paint) {
+        window.Themes.paint(box, prefs.palette, new Date(), prefs.mode, isSystemDark(), studioDraft.rain);
+        window.Themes.hands(box, new Date());
+      }
+    };
+    paintScene();
+
+    document.querySelectorAll('[data-pick-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.scene = btn.dataset.pickScene;
+        document.querySelectorAll('[data-pick-scene]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickScene === studioDraft.scene)),
+        );
+        paintScene();
+      });
+    });
+
+    document.getElementById('v20-draft-rain')?.addEventListener('click', (e) => {
+      haptic();
+      studioDraft.rain = !studioDraft.rain;
+      e.currentTarget.setAttribute('aria-checked', String(studioDraft.rain));
+      paintScene();
+    });
+
+    document.getElementById('v20-apply-scene-btn')?.addEventListener('click', () => {
+      prefs.scene = studioDraft.scene;
+      prefs.rain = studioDraft.rain;
+      closeStudioModal();
+      applyAppearance({ persist: true, hapticFeedback: true });
+    });
+  }
+
+  // 3. Type Studio (3 Bundled Thai Fonts + 6 Font Sizes)
+  function openTypeStudio() {
+    activeStudio = 'type';
+    studioDraft = { font: prefs.font, fontSize: prefs.fontSize };
+
+    const sizeBtns = Object.keys(FONT_SIZES)
+      .map(
+        (k) => `<button type="button" data-pick-size="${k}" aria-pressed="${k === studioDraft.fontSize}">${k === 'system' ? 'ตามระบบ' : `${k}%`}</button>`,
+      )
+      .join('');
+
+    const fontBtns = Object.entries(FONTS)
+      .map(
+        ([k, label]) => `
+        <button type="button" data-pick-font="${k}" aria-pressed="${k === studioDraft.font}" style="font-family:'${label}',sans-serif;">
+          <span>${label}<small>ห้องเรียนของฉัน · 09:00 – 12:00</small></span>
+          <i data-lucide="check" class="w-4 h-4"></i>
+        </button>
+      `,
+      )
+      .join('');
+
+    openStudioModal(
+      'ขนาดและแบบอักษร',
+      `
+        <div class="v20-type-preview">
+          <div id="v20-type-example" class="v20-type-example">
+            <div>09:00<small>12:00</small></div>
+            <div><small>CS301</small><b>การออกแบบอัลกอริทึม</b><small>อาคาร 3 ห้อง 304</small></div>
+          </div>
+        </div>
+        <div class="v20-studio-subhead">ขนาดตัวอักษร <span id="v20-size-val"></span></div>
+        <div class="v20-size-grid">${sizeBtns}</div>
+        <div class="v20-studio-subhead">แบบอักษร</div>
+        <div class="v20-font-choices">${fontBtns}</div>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-type-btn" class="v20-primary-btn">ใช้แบบอักษรนี้</button>
+        </div>
+      `,
+    );
+
+    const updatePreview = () => {
+      const ex = document.getElementById('v20-type-example');
+      const val = document.getElementById('v20-size-val');
+      if (ex) {
+        ex.style.fontFamily = `"${FONTS[studioDraft.font]}", sans-serif`;
+        ex.style.fontSize = `${(fontScaleFor(studioDraft.fontSize) / fontScaleFor(prefs.fontSize)).toFixed(3)}em`;
+      }
+      if (val) {
+        val.textContent = studioDraft.fontSize === 'system' ? 'ตามระบบ' : `${FONT_SIZES[studioDraft.fontSize]} · ${studioDraft.fontSize}%`;
+      }
+    };
+    updatePreview();
+
+    document.querySelectorAll('[data-pick-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.fontSize = btn.dataset.pickSize;
+        document.querySelectorAll('[data-pick-size]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickSize === studioDraft.fontSize)),
+        );
+        updatePreview();
+      });
+    });
+
+    document.querySelectorAll('[data-pick-font]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.font = btn.dataset.pickFont;
+        document.querySelectorAll('[data-pick-font]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickFont === studioDraft.font)),
+        );
+        updatePreview();
+      });
+    });
+
+    document.getElementById('v20-apply-type-btn')?.addEventListener('click', () => {
+      prefs.font = studioDraft.font;
+      prefs.fontSize = studioDraft.fontSize;
+      closeStudioModal();
+      applyAppearance({ persist: true, hapticFeedback: true });
+    });
+  }
+
+  // 4. Surface Studio (Standard [default] / Frosted Glass / Liquid Glass + 2 Sliders)
+  function openSurfaceStudio() {
+    activeStudio = 'surface';
+    studioDraft = { surface: prefs.surface, transparency: prefs.transparency, glow: prefs.glow };
+
+    const matBtns = Object.entries(SURFACES)
+      .map(([k, label]) => `<button type="button" data-pick-surface="${k}" aria-pressed="${k === studioDraft.surface}">${label}</button>`)
+      .join('');
+
+    openStudioModal(
+      'พื้นผิว & Liquid Glass',
+      `
+        <div id="v20-mat-preview" class="v20-material-preview" data-surface="${studioDraft.surface}">
+          <div class="v20-material-card">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+            <div>
+              <b class="text-sm">การออกแบบ UX/UI</b>
+              <small>13:00 – 16:00 · อาคารนวัตกรรม 502</small>
+            </div>
+          </div>
+        </div>
+        <div class="v20-material-picker">${matBtns}</div>
+        <label id="v20-sl-trans-wrap" class="v20-glass-slider">
+          <span>ความโปร่งใส <b id="v20-sl-trans-val">${studioDraft.transparency}%</b></span>
+          <input id="v20-sl-trans" type="range" min="10" max="50" value="${studioDraft.transparency}" />
+        </label>
+        <label id="v20-sl-glow-wrap" class="v20-glass-slider">
+          <span>ความเข้มของแสงพื้นหลัง <b id="v20-sl-glow-val">${studioDraft.glow}%</b></span>
+          <input id="v20-sl-glow" type="range" min="0" max="100" value="${studioDraft.glow}" />
+        </label>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-surface-btn" class="v20-primary-btn">ใช้พื้นผิวนี้</button>
+        </div>
+      `,
+    );
+
+    const updatePreview = () => {
+      const box = document.getElementById('v20-mat-preview');
+      const isGlass = studioDraft.surface !== 'standard';
+      if (box) {
+        box.dataset.surface = studioDraft.surface;
+        box.style.setProperty('--surface-alpha', `${100 - studioDraft.transparency}%`);
+        box.style.setProperty('--glow-level', String(studioDraft.glow / 100));
+      }
+      const transIn = document.getElementById('v20-sl-trans');
+      const glowIn = document.getElementById('v20-sl-glow');
+      if (transIn) transIn.disabled = !isGlass;
+      if (glowIn) glowIn.disabled = !isGlass;
+      document.getElementById('v20-sl-trans-wrap')?.classList.toggle('is-disabled', !isGlass);
+      document.getElementById('v20-sl-glow-wrap')?.classList.toggle('is-disabled', !isGlass);
+      const tv = document.getElementById('v20-sl-trans-val');
+      const gv = document.getElementById('v20-sl-glow-val');
+      if (tv) tv.textContent = `${studioDraft.transparency}%`;
+      if (gv) gv.textContent = `${studioDraft.glow}%`;
+    };
+    updatePreview();
+
+    document.querySelectorAll('[data-pick-surface]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.surface = btn.dataset.pickSurface;
+        document.querySelectorAll('[data-pick-surface]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickSurface === studioDraft.surface)),
+        );
+        updatePreview();
+      });
+    });
+
+    document.getElementById('v20-sl-trans')?.addEventListener('input', (e) => {
+      studioDraft.transparency = Number(e.target.value);
+      updatePreview();
+    });
+    document.getElementById('v20-sl-glow')?.addEventListener('input', (e) => {
+      studioDraft.glow = Number(e.target.value);
+      updatePreview();
+    });
+
+    document.getElementById('v20-apply-surface-btn')?.addEventListener('click', () => {
+      prefs.surface = studioDraft.surface;
+      prefs.transparency = studioDraft.transparency;
+      prefs.glow = studioDraft.glow;
+      closeStudioModal();
+      applyAppearance({ persist: true, hapticFeedback: true });
+    });
+  }
+
+  // 5. Motion Studio (4 Speeds + Animated Pill Demo)
+  function openMotionStudio() {
+    activeStudio = 'motion';
+    studioDraft = { speed: prefs.speed };
+
+    const btns = Object.entries(SPEEDS)
+      .map(([k, label]) => `<button type="button" data-pick-speed="${k}" aria-pressed="${k === studioDraft.speed}">${label}</button>`)
+      .join('');
+
+    openStudioModal(
+      'ภาพเคลื่อนไหว',
+      `
+        <div id="v20-speed-demo" class="v20-speed-sample" data-speed="${studioDraft.speed}"><i></i></div>
+        <div class="v20-size-grid v20-speed-grid">${btns}</div>
+        <p class="text-xs mt-3 leading-relaxed" style="color:var(--muted);">
+          ความเร็วมีผลกับการเปลี่ยนธีม (Circular Reveal) การสลับหน้า และการตอบสนองของการ์ดคาบเรียน
+        </p>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-speed-btn" class="v20-primary-btn">บันทึกความเร็ว</button>
+        </div>
+      `,
+    );
+
+    document.querySelectorAll('[data-pick-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.speed = btn.dataset.pickSpeed;
+        document.querySelectorAll('[data-pick-speed]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickSpeed === studioDraft.speed)),
+        );
+        const demo = document.getElementById('v20-speed-demo');
+        if (demo) {
+          demo.dataset.speed = studioDraft.speed;
+          demo.classList.toggle('right');
+        }
+      });
+    });
+
+    document.getElementById('v20-apply-speed-btn')?.addEventListener('click', () => {
+      prefs.speed = studioDraft.speed;
+      closeStudioModal();
+      applyAppearance({ persist: true, hapticFeedback: true });
+    });
+  }
+
+  // 6. Home Arrange Studio (Reorder + Show/Hide + Auto-Fold)
+  function openHomeStudio() {
+    activeStudio = 'home';
+    studioDraft = {
+      homeOrder: [...prefs.homeOrder],
+      hidden: [...prefs.hidden],
+      fold: prefs.fold,
+    };
+
+    openStudioModal(
+      'จัดหน้าแรก',
+      `
+        <p id="v20-arr-hint" class="text-xs mb-2" style="color:var(--muted);">แตะชื่อเพื่อแสดง/ซ่อน หรือใช้ลูกศรเพื่อเรียงลำดับบนหน้าวันนี้</p>
+        <div id="v20-arr-list"></div>
+        <button type="button" id="v20-arr-fold" class="v20-toggle-row mt-2" role="switch" aria-checked="${studioDraft.fold}">
+          <span><i data-lucide="chevrons-down-up" class="w-4 h-4" style="color:var(--accent);"></i> ย่อรายการเมื่อจบทุกคาบวันนี้</span>
+          <span class="v20-toggle-pill"></span>
+        </button>
+        <button type="button" id="v20-arr-reset" class="w-full py-2.5 text-xs font-semibold accent-text mt-1">คืนค่าเริ่มต้น</button>
+        <div class="v20-apply-bar">
+          <button type="button" id="v20-apply-home-btn" class="v20-primary-btn">บันทึกหน้าแรก</button>
+        </div>
+      `,
+    );
+
+    const renderRows = () => {
+      const list = document.getElementById('v20-arr-list');
+      if (!list) return;
+      list.innerHTML = studioDraft.homeOrder
+        .map((k, i) => {
+          const visible = !studioDraft.hidden.includes(k);
+          return `
+            <div class="v20-arrange-row" data-key="${k}">
+              <span class="flex items-center justify-center" style="color:var(--muted);"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>
+              <button type="button" class="v20-arr-toggle" data-arr-toggle="${k}" role="switch" aria-checked="${visible}">
+                <i data-lucide="${visible ? 'square-check' : 'square'}" class="w-4 h-4 shrink-0"></i>
+                <span>${HOME_PARTS[k]}</span>
+              </button>
+              <button type="button" data-arr-up="${k}" aria-label="เลื่อนขึ้น" ${i === 0 ? 'disabled' : ''}>
+                <i data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-arr-down="${k}" aria-label="เลื่อนลง" ${i === studioDraft.homeOrder.length - 1 ? 'disabled' : ''}>
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+      C()?.refreshIcons?.();
+
+      list.querySelectorAll('[data-arr-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.arrToggle;
+          const isHidden = studioDraft.hidden.includes(id);
+          if (!isHidden && studioDraft.hidden.length >= studioDraft.homeOrder.length - 1) {
+            const h = document.getElementById('v20-arr-hint');
+            if (h) h.textContent = 'ต้องเปิดแสดงอย่างน้อย 1 ส่วนบนหน้าแรกครับ';
+            return;
+          }
+          studioDraft.hidden = isHidden ? studioDraft.hidden.filter((x) => x !== id) : [...studioDraft.hidden, id];
+          renderRows();
+        });
+      });
+
+      list.querySelectorAll('[data-arr-up]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = studioDraft.homeOrder.indexOf(btn.dataset.arrUp);
+          if (idx > 0) {
+            studioDraft.homeOrder.splice(idx, 1);
+            studioDraft.homeOrder.splice(idx - 1, 0, btn.dataset.arrUp);
+            renderRows();
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-arr-down]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = studioDraft.homeOrder.indexOf(btn.dataset.arrDown);
+          if (idx >= 0 && idx < studioDraft.homeOrder.length - 1) {
+            studioDraft.homeOrder.splice(idx, 1);
+            studioDraft.homeOrder.splice(idx + 1, 0, btn.dataset.arrDown);
+            renderRows();
+          }
+        });
+      });
+    };
+    renderRows();
+
+    document.getElementById('v20-arr-fold')?.addEventListener('click', (e) => {
+      studioDraft.fold = !studioDraft.fold;
+      e.currentTarget.setAttribute('aria-checked', String(studioDraft.fold));
+    });
+
+    document.getElementById('v20-arr-reset')?.addEventListener('click', () => {
+      studioDraft.homeOrder = [...DEFAULT_PREFS.homeOrder];
+      studioDraft.hidden = [];
+      studioDraft.fold = true;
+      document.getElementById('v20-arr-fold')?.setAttribute('aria-checked', 'true');
+      renderRows();
+    });
+
+    document.getElementById('v20-apply-home-btn')?.addEventListener('click', () => {
+      prefs.homeOrder = [...studioDraft.homeOrder];
+      prefs.hidden = [...studioDraft.hidden];
+      prefs.fold = studioDraft.fold;
+      savePrefs();
+      applyHomeArrange();
+      renderLabTodayMini();
+      renderSettingsSummary();
+      closeStudioModal();
+      haptic();
+    });
+  }
+
+  // 7. Walk Buffer Sheet
+  function openBufferSheet() {
+    activeStudio = 'buffer';
+    openStudioModal(
+      'เวลาเดินก่อนเข้าเรียน',
+      `
+        <p class="text-xs mb-3 leading-relaxed" style="color:var(--muted);">
+          หักเวลาเดินเปลี่ยนตึกออกจากช่วงว่างระหว่างคาบ ก่อนแนะนำรอบโฟกัสที่พอดีเวลา
+        </p>
+        <div class="v20-buffer-card">
+          <div>
+            <div class="text-sm font-bold" style="color:var(--ink);">เผื่อเวลาเดิน</div>
+            <div class="text-xs" style="color:var(--muted);">ปรับทีละ 5 นาที (0–30 น.)</div>
+          </div>
+          <div class="v20-stepper">
+            <button type="button" id="v20-buf-dec" class="v20-step-btn" aria-label="ลดเวลาเดิน">−</button>
+            <span id="v20-buf-num" class="font-mono-num text-sm font-bold text-center" style="min-width:46px;color:var(--accent);">${prefs.bufferMin} น.</span>
+            <button type="button" id="v20-buf-inc" class="v20-step-btn" aria-label="เพิ่มเวลาเดิน">+</button>
+          </div>
+        </div>
+      `,
+    );
+
+    const step = (delta) => {
+      haptic();
+      prefs.bufferMin = clamp(prefs.bufferMin + delta, 0, 30, 10);
+      savePrefs();
+      const num = document.getElementById('v20-buf-num');
+      if (num) num.textContent = `${prefs.bufferMin} น.`;
+      renderSettingsSummary();
+      renderGapStrip();
+      renderLabTodayMini();
+    };
+    document.getElementById('v20-buf-dec')?.addEventListener('click', () => step(-5));
+    document.getElementById('v20-buf-inc')?.addEventListener('click', () => step(5));
+  }
+
+  function handleStudioOpen(studioId) {
+    haptic();
+    switch (studioId) {
+      case 'theme':
+        openThemeStudio();
+        break;
+      case 'scene':
+        openSceneStudio();
+        break;
+      case 'type':
+        openTypeStudio();
+        break;
+      case 'surface':
+        openSurfaceStudio();
+        break;
+      case 'motion':
+        openMotionStudio();
+        break;
+      case 'home':
+        openHomeStudio();
+        break;
+      case 'buffer':
+        openBufferSheet();
+        break;
+      case 'widgets':
+        openStudioModal('วิดเจ็ตหน้าโฮม', '#v20-dock-widgets');
+        break;
+      case 'notif':
+        openStudioModal('การแจ้งเตือน', '#v20-dock-notif');
+        break;
+      case 'drive':
+        openStudioModal('Google Drive Sync & สำรองข้อมูล', '#v20-dock-drive');
+        break;
+      case 'data':
+        openStudioModal('จัดการข้อมูลและรีเซ็ต', '#v20-dock-data');
+        break;
+      case 'about':
+        openStudioModal('อัปเดตและเกี่ยวกับแอป', '#v20-dock-about');
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * EVENT BINDING & OBSERVERS
+   * -------------------------------------------------------------------------- */
   function bindEvents() {
+    // 3-Segment Light / Dark / System mode buttons with Circular Pixel Reveal!
     document.querySelectorAll('[data-v20-mode]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
-        prefs.mode = btn.dataset.v20Mode;
-        applyAppearance({ persist: true, event: e, haptic: true });
+        const nextMode = btn.dataset.v20Mode;
+        if (nextMode === prefs.mode) return;
+        prefs.mode = nextMode;
+        applyAppearance({ persist: true, event: e, hapticFeedback: true });
       });
     });
 
-    document.querySelectorAll('[data-v20-glass]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        prefs.glassLevel = Number(btn.dataset.v20Glass);
-        savePrefs();
-        try { navigator.vibrate?.(8); } catch {}
-        applyDomTokens(false);
-      });
+    // All Studio & Feature Settings triggers
+    document.querySelectorAll('[data-v20-studio]').forEach((btn) => {
+      btn.addEventListener('click', () => handleStudioOpen(btn.dataset.v20Studio));
     });
 
-    document.getElementById('v20-more-toggle')?.addEventListener('click', () => {
-      prefs.moreOpen = !prefs.moreOpen;
-      savePrefs();
-      renderAppearanceControls();
-    });
-
-    document.querySelectorAll('[data-v20-scene]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        prefs.scene = btn.dataset.v20Scene;
-        applyAppearance({ persist: true, haptic: true });
-      });
-    });
-
-    document.getElementById('v20-switch-rain')?.addEventListener('click', () => {
-      if (prefs.scene === 'classic') {
-        C()?.showToast?.('เลือกฉากหลังมหาลัย/ห้องสมุด/โต๊ะอ่านก่อนเปิดฝนโปรยครับ', 'cyan');
-        return;
-      }
-      prefs.rain = !prefs.rain;
-      applyAppearance({ persist: true, haptic: true });
-    });
-
-    const changeBuf = (delta) => {
-      prefs.bufferMin = Math.min(30, Math.max(0, prefs.bufferMin + delta));
-      savePrefs();
-      renderAppearanceControls();
-      renderGapStrip();
-      const mini = document.getElementById('today-schedule-mini');
-      mini?.querySelectorAll('.v20-break-chip-row').forEach((n) => n.remove());
-      enhanceTodayMini();
-    };
-    document.getElementById('v20-buffer-minus')?.addEventListener('click', () => changeBuf(-5));
-    document.getElementById('v20-buffer-plus')?.addEventListener('click', () => changeBuf(5));
-
-    // Grouped Settings Accordion toggles
-    document.querySelectorAll('[data-v20-acc]').forEach((head) => {
-      head.addEventListener('click', () => {
-        const body = document.getElementById(head.dataset.v20Acc);
-        if (!body) return;
-        const willOpen = !body.classList.contains('open');
-        body.classList.toggle('open', willOpen);
-        head.setAttribute('aria-expanded', String(willOpen));
-        updateSettingsSummaries();
-      });
-    });
-
-    // Top-right calm header '+' triggers existing Add FAB logic
+    // Top-right Today header '+' & AI sparkle buttons
     document.getElementById('btn-v20-top-add')?.addEventListener('click', () => {
       document.getElementById('fab-add')?.click();
     });
+    document.getElementById('btn-v20-top-ai')?.addEventListener('click', () => {
+      document.getElementById('btn-ai-schedule')?.click();
+    });
+
+    // Return docked v1.8 panel cleanly whenever #modal-v20-studio closes (via X, backdrop, swipe, or Back)
+    const studioModal = document.getElementById('modal-v20-studio');
+    if (studioModal) {
+      new MutationObserver(() => {
+        if (!studioModal.classList.contains('open')) {
+          setTimeout(() => {
+            if (!studioModal.classList.contains('open')) {
+              unmountDockIfNeeded();
+              renderSettingsSummary();
+            }
+          }, 220);
+        }
+      }).observe(studioModal, { attributes: true, attributeFilter: ['class'] });
+    }
 
     window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
       if (prefs.mode === 'system') applyDomTokens(false);
     });
   }
 
-  function syncActiveTabAttr() {
-    const active = document.querySelector('.view-panel.active');
-    if (active?.id) document.documentElement.dataset.tab = active.id.replace('view-', '');
-  }
+  let heroObs = null;
+  let miniObs = null;
 
   function initObservers() {
     const heroContainer = document.getElementById('hero-card-container');
-    if (heroContainer) new MutationObserver(() => injectHeroScene(false)).observe(heroContainer, { childList: true });
+    if (heroContainer) {
+      heroObs = new MutationObserver(() => {
+        if (!heroContainer.querySelector('.v20-hero')) renderLabHero();
+      });
+      heroObs.observe(heroContainer, { childList: true });
+    }
+
     const miniContainer = document.getElementById('today-schedule-mini');
-    if (miniContainer) new MutationObserver(() => { enhanceTodayMini(); renderGapStrip(); }).observe(miniContainer, { childList: true });
+    if (miniContainer) {
+      miniObs = new MutationObserver(() => {
+        if (!miniContainer.querySelector('[data-v20-mini="1"]')) {
+          renderLabTodayMini();
+          renderGapStrip();
+        }
+      });
+      miniObs.observe(miniContainer, { childList: true });
+    }
+
     const gridContainer = document.getElementById('weekly-grid-container');
-    if (gridContainer) new MutationObserver(() => enhanceWeeklyGrid()).observe(gridContainer, { childList: true });
+    if (gridContainer) {
+      new MutationObserver(() => enhanceWeeklyGrid()).observe(gridContainer, { childList: true });
+    }
+
     const settingsView = document.getElementById('view-settings');
-    if (settingsView) new MutationObserver(() => updateSettingsSummaries()).observe(settingsView, { attributes: true, attributeFilter: ['class'] });
-    document.querySelectorAll('.view-panel').forEach((panel) => {
-      new MutationObserver(syncActiveTabAttr).observe(panel, { attributes: true, attributeFilter: ['class'] });
-    });
-    syncActiveTabAttr();
+    if (settingsView) {
+      new MutationObserver(() => {
+        if (settingsView.classList.contains('active')) renderSettingsSummary();
+      }).observe(settingsView, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   function boot() {
+    syncInitialNativeInsets();
     loadPrefs();
     bindEvents();
     injectFocusDialTicks();
     applyDomTokens(false);
     initObservers();
-    enhanceTodayMini();
+    renderLabHero();
+    renderLabTodayMini();
     renderGapStrip();
     enhanceWeeklyGrid();
-    updateSettingsSummaries();
+    renderSettingsSummary();
+
+    // Refresh clock hands, live progress bars, gap strip & now-line every 30s
     setInterval(() => {
-      injectHeroScene(false);
-      renderGapStrip();
+      const now = new Date();
+      const heroEl = document.querySelector('#hero-card-container .v20-hero');
+      if (heroEl && window.Themes?.hands) window.Themes.hands(heroEl, now);
+      renderLabTodayMini(now);
+      renderGapStrip(now);
       applyWeeklyZoomAndNowLine();
-      updateSettingsSummaries();
     }, 30000);
   }
 
   window.ChronoV20 = {
     applyTheme(key, persist = false) {
-      if (PRESETS[key]) {
-        prefs.palette = key;
-        applyDomTokens(persist);
-        return true;
-      }
-      return false;
+      prefs.palette = normalizePalette(key);
+      applyDomTokens(persist);
+      return true;
     },
     getPrefs: () => ({ ...prefs }),
+    openStudio: handleStudioOpen,
     refresh: () => {
-      injectHeroScene(true);
-      enhanceTodayMini();
-      renderGapStrip();
+      const now = new Date();
+      renderLabHero(now);
+      renderLabTodayMini(now);
+      renderGapStrip(now);
       enhanceWeeklyGrid();
-      updateSettingsSummaries();
+      renderSettingsSummary();
     },
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60));
+    document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 50));
   } else {
-    setTimeout(boot, 60);
+    setTimeout(boot, 50);
   }
 })();

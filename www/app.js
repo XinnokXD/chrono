@@ -3465,9 +3465,9 @@
   async function setupNativeAndroidShell() {
     if (!isNativeAndroid()) return;
 
-    // 1. Style Android status bar to match active theme
+    // 1. Style Android status bar to match active theme (skip when Edge-to-Edge ChronoDevice is active)
     const statusBar = window.Capacitor?.Plugins?.StatusBar;
-    if (statusBar) {
+    if (statusBar && !window.ChronoDevice) {
       try {
         const bgMap = { cyan: '#09090b', emerald: '#070c0a', violet: '#0a0811', amoled: '#000000' };
         await statusBar.setBackgroundColor({ color: bgMap[appState.data.theme] || '#09090b' });
