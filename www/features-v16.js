@@ -8,7 +8,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.7.0';
   const RELEASES_API = 'https://api.github.com/repos/XinnokXD/chrono/releases/latest';
   const RELEASES_PAGE = 'https://github.com/XinnokXD/chrono/releases/latest';
   const ONBOARDING_KEY = 'chrono_onboarding_done_v1';
@@ -46,9 +46,11 @@
     if (!data) return false;
     const realClasses = Array.isArray(data.classes) && data.classes.some((c) => !c.isMock);
     const realTasks = Array.isArray(data.tasks) && data.tasks.some((t) => !t.isMock);
-    const hasScores = data.scoreLogs && Object.values(data.scoreLogs).some((arr) => Array.isArray(arr) && arr.length > 0);
+    const hasScores = data.scoreLogs && Object.values(data.scoreLogs).some((arr) => Array.isArray(arr) && arr.some((it) => it && !it.isMock));
+    const hasExams = Array.isArray(data.exams) && data.exams.length > 0;
+    const hasMultiSem = Array.isArray(data.semesters?.list) && data.semesters.list.length > 1;
     const hasGoogle = Boolean(data.driveSync?.email);
-    return realClasses || realTasks || hasScores || hasGoogle;
+    return realClasses || realTasks || hasScores || hasExams || hasMultiSem || hasGoogle;
   }
 
   function markOnboardingDone() {
@@ -86,6 +88,8 @@
     core.appState.data.tasks = [];
     core.appState.data.scoreLogs = {};
     core.appState.data.courseHubs = {};
+    core.appState.data.grades = {};
+    core.appState.data.exams = [];
     core.saveState(true);
     core.renderAll(true);
     core.closeModal('modal-onboarding');

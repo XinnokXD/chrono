@@ -1,6 +1,6 @@
 {
   "name": "chrono-app",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Chrono — ตารางเรียน งาน และกิจกรรม (Android / Capacitor)",
   "private": true,
   "scripts": {
@@ -17,6 +17,7 @@
     "@capacitor/status-bar": "^6.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0"
+    "@capacitor/cli": "^6.2.0",
+    "qrcode-generator": "^2.0.4"
   }
 }

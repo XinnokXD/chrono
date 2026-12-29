@@ -1,0 +1,528 @@
+/* ============================================================================
+ * Chrono v1.7 Stylesheet (Theme-Aware, Obsidian Glass Aesthetic)
+ * Covers: 5-Tab Bottom Nav, Semester Switcher, GPA Tracker, Exam Countdown,
+ *         Pomodoro Focus Ring, AI Schedule Assistant, QR Code Share/Import
+ * ============================================================================ */
+
+/* 5-tab thumb-friendly navigation grid */
+.v17-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.15rem;
+}
+
+.v17-nav-grid .nav-btn {
+  padding: 0.3rem 0.15rem;
+}
+
+.v17-nav-grid .nav-icon-wrap {
+  width: 2.35rem;
+  height: 1.7rem;
+}
+
+.v17-nav-grid .nav-label {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Semester switcher bar */
+.v17-semester-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.v17-sem-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(6, 182, 212, 0.14));
+  border: 1px solid var(--accent-border, rgba(6, 182, 212, 0.35));
+  color: var(--accent-bright, #22d3ee);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.v17-sem-pill:active {
+  transform: scale(0.95);
+}
+
+.v17-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.v17-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.42rem 0.68rem;
+  border-radius: 0.72rem;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+
+.v17-chip-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.v17-chip-btn:active {
+  transform: scale(0.95);
+}
+
+.v17-chip-btn.ai-glow {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(6, 182, 212, 0.2));
+  border-color: rgba(168, 85, 247, 0.42);
+  color: #e9d5ff;
+}
+
+/* Segmented tabs */
+.v17-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.28rem;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.v17-seg.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.v17-seg.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.v17-seg-btn {
+  padding: 0.46rem 0.5rem;
+  border-radius: 0.65rem;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #a1a1aa;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.v17-seg-btn.active {
+  background: var(--accent-soft, rgba(6, 182, 212, 0.18));
+  border-color: var(--accent-border, rgba(6, 182, 212, 0.38));
+  color: #fafafa;
+}
+
+/* GPA Summary Panel */
+.v17-gpa-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.v17-gpa-stat {
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 0.65rem 0.5rem;
+  text-align: center;
+}
+
+.v17-gpa-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.v17-gpa-lbl {
+  font-size: 10px;
+  color: #a1a1aa;
+  margin-top: 0.2rem;
+}
+
+.v17-grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.v17-grade-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.v17-mini-select {
+  appearance: none;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  border-radius: 0.55rem;
+  padding: 0.32rem 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.v17-mini-select:focus {
+  outline: none;
+  border-color: var(--accent, #06b6d4);
+}
+
+/* Semester Cards */
+.v17-sem-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.78rem 0.85rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.v17-sem-card.active {
+  background: var(--accent-soft, rgba(6, 182, 212, 0.12));
+  border-color: var(--accent-border, rgba(6, 182, 212, 0.42));
+}
+
+/* Focus / Pomodoro Timer */
+.v17-timer-wrap {
+  position: relative;
+  width: 224px;
+  height: 224px;
+  margin: 0.5rem auto 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v17-timer-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.v17-timer-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 10;
+}
+
+.v17-timer-progress {
+  fill: none;
+  stroke: var(--accent-bright, #22d3ee);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear, stroke 0.25s ease;
+  filter: drop-shadow(0 0 10px var(--accent-border, rgba(6, 182, 212, 0.5)));
+}
+
+.v17-timer-progress.is-break {
+  stroke: #34d399;
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.45));
+}
+
+.v17-timer-center {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.v17-timer-display {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 2.8rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+}
+
+.v17-timer-sub {
+  font-size: 11px;
+  color: #a1a1aa;
+  margin-top: 0.4rem;
+}
+
+.v17-timer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.v17-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.v17-circle-btn:active {
+  transform: scale(0.92);
+}
+
+.v17-play-btn {
+  min-width: 132px;
+  height: 48px;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, var(--accent-bright, #22d3ee), var(--accent, #06b6d4));
+  color: #09090b;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -6px var(--accent-border, rgba(6, 182, 212, 0.55));
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.v17-play-btn.is-break {
+  background: linear-gradient(135deg, #34d399, #10b981);
+}
+
+.v17-play-btn:active {
+  transform: scale(0.95);
+}
+
+/* Exam Countdown Card */
+.v17-exam-card {
+  border-radius: 1rem;
+  padding: 0.85rem 0.9rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.v17-exam-card:active {
+  transform: scale(0.985);
+}
+
+.v17-exam-card.is-urgent {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.12), rgba(24, 24, 27, 0.65));
+}
+
+.v17-exam-card.is-soon {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(24, 24, 27, 0.65));
+}
+
+.v17-countdown-pill {
+  flex-shrink: 0;
+  text-align: center;
+  min-width: 68px;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.85rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.v17-countdown-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.v17-countdown-unit {
+  font-size: 10px;
+  color: #a1a1aa;
+  margin-top: 0.2rem;
+}
+
+/* AI Preview Item */
+.v17-preview-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem 0.72rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.v17-preview-item.has-conflict {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.09);
+}
+
+/* QR Code Container */
+.v17-qr-frame {
+  width: 232px;
+  height: 232px;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v17-qr-frame canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Modal scroll ergonomics */
+.v17-modal-scroll {
+  max-height: 86dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Fix focus mode textarea */
+.v17-textarea {
+  width: 100%;
+  min-height: 108px;
+  resize: vertical;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f4f5;
+  padding: 0.75rem 0.85rem;
+  font-size: 13px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+.v17-textarea:focus {
+  outline: none;
+  border-color: var(--accent, #06b6d4);
+}
+
+/* Explicit high-contrast styling for Google buttons & v1.7 modal sheets */
+#btn-onboard-google,
+#btn-google-sign-in {
+  background: #ffffff !important;
+  color: #18181b !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55);
+}
+
+#btn-onboard-google:active,
+#btn-google-sign-in:active {
+  transform: scale(0.98);
+}
+
+#modal-onboarding .modal-sheet,
+#modal-semesters .modal-sheet,
+#modal-exam .modal-sheet,
+#modal-ai-schedule .modal-sheet,
+#modal-share-schedule .modal-sheet {
+  background: #121217 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.65);
+}
+
+#btn-onboard-empty {
+  background: rgba(6, 182, 212, 0.16) !important;
+  border: 1px solid rgba(34, 211, 238, 0.42) !important;
+  color: #a5f3fc !important;
+}
+
+#btn-onboard-demo {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e4e4e7 !important;
+}
+
+#btn-ai-import-merge,
+#btn-share-download-qr,
+#btn-share-apply-merge,
+#btn-ai-parse-text,
+#form-new-semester button[type="submit"] {
+  background: linear-gradient(135deg, var(--accent-bright, #22d3ee), var(--accent, #06b6d4));
+  color: #09090b;
+  border: 0;
+  font-weight: 700;
+}
+
+#btn-ai-import-replace,
+#btn-share-apply-replace {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+  font-weight: 600;
+}
+
+#btn-ai-run-photo {
+  background: linear-gradient(135deg, #a78bfa, #22d3ee);
+  color: #09090b;
+  border: 0;
+  font-weight: 700;
+}
+
+#form-exam button[type="submit"] {
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #09090b;
+  border: 0;
+  font-weight: 700;
+}
+
+#btn-add-exam-header {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
+
+#btn-share-parse-code,
+#btn-share-copy-code,
+#btn-ai-copy-prompt {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+}

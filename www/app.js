@@ -623,6 +623,9 @@
           parsed.classes.some((c) => !c.isMock) ||
           parsed.tasks.some((t) => !t.isMock) ||
           Object.keys(parsed.scoreLogs || {}).length > 0 ||
+          (Array.isArray(parsed.exams) && parsed.exams.length > 0) ||
+          (Array.isArray(parsed.semesters?.list) && parsed.semesters.list.length > 1) ||
+          Boolean(parsed.driveSync?.email) ||
           Boolean(parsed.driveSync?.webhookUrl);
         if (hasRealData) {
           bootedFromEmptyStorage = false;
@@ -654,6 +657,16 @@
     if (!appState.data.driveSync || typeof appState.data.driveSync !== 'object') {
       appState.data.driveSync = { ...DEFAULT_DRIVE_SYNC };
     }
+    if (!appState.data.grades || typeof appState.data.grades !== 'object') {
+      appState.data.grades = {};
+    }
+    if (!Array.isArray(appState.data.exams)) {
+      appState.data.exams = [];
+    }
+    if (!appState.data.focusStats || typeof appState.data.focusStats !== 'object') {
+      appState.data.focusStats = { totalMinutes: 0, totalSessions: 0, byDate: {}, byCourse: {} };
+    }
+    window.ChronoV17?.beforeSaveState?.();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.data));
     } catch (err) {
@@ -756,6 +769,32 @@
     const validThemes = new Set(['cyan', 'emerald', 'violet', 'amoled']);
     const theme = validThemes.has(raw.theme) ? raw.theme : 'cyan';
 
+    const grades = raw.grades && typeof raw.grades === 'object' && !Array.isArray(raw.grades) ? raw.grades : {};
+    const exams = Array.isArray(raw.exams)
+      ? raw.exams
+          .filter((ex) => ex && typeof ex === 'object' && ex.title)
+          .map((ex) => ({
+            id: typeof ex.id === 'string' && ex.id ? ex.id : uid('exm'),
+            courseCode: String(ex.courseCode || '').trim().toUpperCase().slice(0, 24),
+            title: String(ex.title || '').trim().slice(0, 120),
+            examType: ['midterm', 'final', 'quiz', 'other'].includes(ex.examType) ? ex.examType : 'final',
+            dateTime: String(ex.dateTime || '').trim().slice(0, 24),
+            room: String(ex.room || '').trim().slice(0, 60),
+            seat: String(ex.seat || '').trim().slice(0, 32),
+            note: String(ex.note || '').trim().slice(0, 240),
+          }))
+      : [];
+    const focusRaw = raw.focusStats && typeof raw.focusStats === 'object' ? raw.focusStats : {};
+    const focusStats = {
+      totalMinutes: Math.max(0, Number(focusRaw.totalMinutes) || 0),
+      totalSessions: Math.max(0, Number(focusRaw.totalSessions) || 0),
+      byDate: focusRaw.byDate && typeof focusRaw.byDate === 'object' && !Array.isArray(focusRaw.byDate) ? focusRaw.byDate : {},
+      byCourse: focusRaw.byCourse && typeof focusRaw.byCourse === 'object' && !Array.isArray(focusRaw.byCourse) ? focusRaw.byCourse : {},
+    };
+    const semesters = raw.semesters && typeof raw.semesters === 'object' && Array.isArray(raw.semesters.list)
+      ? raw.semesters
+      : null;
+
     return {
       schemaVersion: SCHEMA_VERSION,
       lastUpdated: raw.lastUpdated || new Date().toISOString(),
@@ -764,6 +803,10 @@
       tasks,
       scoreLogs,
       courseHubs,
+      grades,
+      exams,
+      focusStats,
+      semesters,
       theme,
       notifications: sanitizeNotifications(raw.notifications),
       driveSync: sanitizeDriveSync(raw.driveSync),
@@ -1764,13 +1807,14 @@
     renderSettingsView();
     updateGlobalBadges();
     window.ChronoV14?.onRenderAll?.();
+    window.ChronoV17?.onRenderAll?.();
   }
 
   /* --------------------------------------------------------------------------
-   * 11. NAVIGATION & TAB SWITCHING (Clean v1.3 4-Tab Layout)
+   * 11. NAVIGATION & TAB SWITCHING (Clean v1.7 5-Tab Layout)
    * -------------------------------------------------------------------------- */
   function switchTab(tabName) {
-    const validTabs = ['today', 'schedule', 'tasks', 'settings'];
+    const validTabs = ['today', 'schedule', 'tasks', 'focus', 'settings'];
     if (!validTabs.includes(tabName)) tabName = 'today';
 
     appState.activeTab = tabName;
@@ -1791,6 +1835,8 @@
       fab.classList.remove('scale-0', 'pointer-events-none', 'opacity-0');
       if (tabName === 'tasks') {
         fab.className = 'fab-position fixed right-4 sm:right-[calc(50%-224px)] z-30 w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-violet-400 to-violet-600 text-white shadow-[0_10px_28px_-4px_rgba(139,92,246,0.6)] flex items-center justify-center hover:brightness-110 active:scale-90 transition';
+      } else if (tabName === 'focus') {
+        fab.className = 'fab-position fixed right-4 sm:right-[calc(50%-224px)] z-30 w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-zinc-950 shadow-[0_10px_28px_-4px_rgba(245,158,11,0.55)] flex items-center justify-center hover:brightness-110 active:scale-90 transition';
       } else {
         fab.className = 'fab-position fixed right-4 sm:right-[calc(50%-224px)] z-30 w-[52px] h-[52px] rounded-2xl accent-btn-primary flex items-center justify-center hover:brightness-110 active:scale-90 transition';
       }
@@ -1798,6 +1844,7 @@
 
     if (tabName === 'settings') renderSettingsView();
     window.ChronoV14?.onSwitchTab?.(tabName);
+    window.ChronoV17?.onSwitchTab?.(tabName);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -2534,6 +2581,7 @@
    * 13. BACKUP (EXPORT / IMPORT JSON) & SAMPLE DATA MANAGEMENT
    * -------------------------------------------------------------------------- */
   function buildBackupPayload() {
+    window.ChronoV17?.beforeSaveState?.();
     return {
       app: 'Chrono',
       schemaVersion: SCHEMA_VERSION,
@@ -2542,6 +2590,10 @@
       tasks: appState.data.tasks,
       scoreLogs: appState.data.scoreLogs || {},
       courseHubs: appState.data.courseHubs || {},
+      grades: appState.data.grades || {},
+      exams: appState.data.exams || [],
+      focusStats: appState.data.focusStats || { totalMinutes: 0, totalSessions: 0, byDate: {}, byCourse: {} },
+      semesters: appState.data.semesters || null,
       theme: appState.data.theme || 'cyan',
       notifications: sanitizeNotifications(appState.data.notifications),
     };
@@ -3291,7 +3343,7 @@
           notifications: [
             {
               id: 999001,
-              title: '🔔 ทดสอบการแจ้งเตือน Chrono v1.6 สำเร็จ!',
+              title: '🔔 ทดสอบการแจ้งเตือน Chrono v1.7 สำเร็จ!',
               body: 'ลองกดปุ่ม "✓ ทำเสร็จแล้ว" หรือ "⏰ เลื่อน 10 นาที" ด้านล่างได้เลย',
               channelId: NOTIF_CHANNEL_ID,
               actionTypeId: ACTION_TYPE_TASK,
@@ -3313,7 +3365,7 @@
     showToast('จะส่งการแจ้งเตือนในอีก 3 วินาที...', 'cyan');
     setTimeout(() => {
       fireWebNotification(
-        '🔔 ทดสอบการแจ้งเตือน Chrono v1.6 สำเร็จ!',
+        '🔔 ทดสอบการแจ้งเตือน Chrono v1.7 สำเร็จ!',
         'ระบบแจ้งเตือนตารางเรียน งาน และวันสอบพร้อมใช้งานแล้ว',
         'today'
       );
@@ -3468,7 +3520,7 @@
         setTimeout(() => openTaskModal(null), 120);
         return;
       }
-      if (['today', 'schedule', 'tasks', 'settings'].includes(targetTab)) {
+      if (['today', 'schedule', 'tasks', 'focus', 'settings'].includes(targetTab)) {
         switchTab(targetTab);
       }
     });
@@ -3529,7 +3581,7 @@
     };
     const plugin = getChronoWidgetPlugin();
     if (!isNativeAndroid() || !plugin || typeof plugin.pinWidget !== 'function') {
-      showToast(`ติดตั้ง Chrono-v1.6.apk บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
+      showToast(`ติดตั้ง Chrono-v1.7.apk บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
       return;
     }
     try {
@@ -3649,6 +3701,8 @@
         openClassModal(null);
       } else if (appState.activeTab === 'tasks' && appState.tasksSubView === 'scores') {
         window.ChronoV14?.openScoreModal?.(null);
+      } else if (appState.activeTab === 'focus') {
+        window.ChronoV17?.openExamModal?.(null);
       } else {
         openTaskModal(null);
       }
@@ -3956,6 +4010,7 @@
     renderTodayHeader(now);
     const heroTransitioned = renderHeroCard(now, false);
     window.ChronoV14?.onTick?.(now);
+    window.ChronoV17?.onTick?.(now);
 
     // Sync timeline & schedule immediately when a class starts/ends or every minute boundary
     const minuteMarker = now.getHours() * 60 + now.getMinutes();
@@ -4031,10 +4086,11 @@
     setupPWA();
     setupNativeAndroidShell();
     window.ChronoV14?.init?.();
+    window.ChronoV17?.init?.();
 
-    // Respect manifest shortcut URL hash (#schedule, #tasks, #settings)
+    // Respect manifest shortcut URL hash (#schedule, #tasks, #focus, #settings)
     const initialHash = location.hash.replace('#', '');
-    if (['today', 'schedule', 'tasks', 'settings'].includes(initialHash)) {
+    if (['today', 'schedule', 'tasks', 'focus', 'settings'].includes(initialHash)) {
       switchTab(initialHash);
     }
 
