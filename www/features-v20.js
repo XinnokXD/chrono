@@ -204,13 +204,18 @@
 
   /* --------------------------------------------------------------------------
    * TRUE EDGE-TO-EDGE WINDOW INSETS BRIDGE (MainActivity.java -> window.labInsets)
+   * Android reports physical pixels [left, top, right, bottom]; divide by DPR!
    * -------------------------------------------------------------------------- */
-  window.labInsets = function (left, top, right, bottom) {
+  window.labInsets = function (values) {
+    const arr = Array.isArray(values) ? values : Array.from(arguments);
+    if (arr.length !== 4) return;
+    const nums = arr.map((n) => Number(n));
+    if (!nums.every((n) => Number.isFinite(n))) return;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
     const root = document.documentElement;
-    root.style.setProperty('--safe-left', `${Math.max(0, Number(left) || 0)}px`);
-    root.style.setProperty('--safe-top', `${Math.max(0, Number(top) || 0)}px`);
-    root.style.setProperty('--safe-right', `${Math.max(0, Number(right) || 0)}px`);
-    root.style.setProperty('--safe-bottom', `${Math.max(0, Number(bottom) || 0)}px`);
+    ['left', 'top', 'right', 'bottom'].forEach((edge, i) => {
+      root.style.setProperty(`--safe-${edge}`, `${(Math.max(0, nums[i]) / dpr).toFixed(2)}px`);
+    });
   };
 
   window.labSchemeChanged = function () {
@@ -220,12 +225,21 @@
   function syncInitialNativeInsets() {
     try {
       const raw = window.ChronoDevice?.insets?.();
-      if (raw && typeof raw === 'string') {
-        const parts = raw.split(',').map((n) => Number(n));
-        if (parts.length === 4) window.labInsets(parts[0], parts[1], parts[2], parts[3]);
+      if (!raw) return;
+      if (typeof raw === 'string') {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 4) {
+          window.labInsets(parsed);
+        }
+      } else if (Array.isArray(raw) && raw.length === 4) {
+        window.labInsets(raw);
       }
     } catch {}
   }
+
+  // Apply native insets & load saved preferences synchronously on frame 0
+  syncInitialNativeInsets();
+  loadPrefs();
 
   /* --------------------------------------------------------------------------
    * SVG SCENE RENDERER (Uses Lab v0.5.1 window.campus with ID namespacing)
@@ -1194,11 +1208,11 @@
           </div>
         </div>
         <div class="v20-material-picker">${matBtns}</div>
-        <label id="v20-sl-trans-wrap" class="v20-glass-slider">
+        <label id="v20-sl-trans-wrap" class="v20-glass-slider" data-no-sheet-drag="1">
           <span>ความโปร่งใส <b id="v20-sl-trans-val">${studioDraft.transparency}%</b></span>
           <input id="v20-sl-trans" type="range" min="10" max="50" value="${studioDraft.transparency}" />
         </label>
-        <label id="v20-sl-glow-wrap" class="v20-glass-slider">
+        <label id="v20-sl-glow-wrap" class="v20-glass-slider" data-no-sheet-drag="1">
           <span>ความเข้มของแสงพื้นหลัง <b id="v20-sl-glow-val">${studioDraft.glow}%</b></span>
           <input id="v20-sl-glow" type="range" min="0" max="100" value="${studioDraft.glow}" />
         </label>
@@ -1316,7 +1330,7 @@
       'จัดหน้าแรก',
       `
         <p id="v20-arr-hint" class="text-xs mb-2" style="color:var(--muted);">แตะชื่อเพื่อแสดง/ซ่อน หรือใช้ลูกศรเพื่อเรียงลำดับบนหน้าวันนี้</p>
-        <div id="v20-arr-list"></div>
+        <div id="v20-arr-list" data-no-sheet-drag="1"></div>
         <button type="button" id="v20-arr-fold" class="v20-toggle-row mt-2" role="switch" aria-checked="${studioDraft.fold}">
           <span><i data-lucide="chevrons-down-up" class="w-4 h-4" style="color:var(--accent);"></i> ย่อรายการเมื่อจบทุกคาบวันนี้</span>
           <span class="v20-toggle-pill"></span>
@@ -1336,7 +1350,7 @@
           const visible = !studioDraft.hidden.includes(k);
           return `
             <div class="v20-arrange-row" data-key="${k}">
-              <span class="flex items-center justify-center" style="color:var(--muted);"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>
+              <span class="v20-arr-grip flex items-center justify-center" style="color:var(--muted);touch-action:none;cursor:grab;"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>
               <button type="button" class="v20-arr-toggle" data-arr-toggle="${k}" role="switch" aria-checked="${visible}">
                 <i data-lucide="${visible ? 'square-check' : 'square'}" class="w-4 h-4 shrink-0"></i>
                 <span>${HOME_PARTS[k]}</span>
@@ -1390,6 +1404,47 @@
       });
     };
     renderRows();
+
+    // 1:1 Pointer drag-to-reorder on grip handles (Chrono Lab v0.5.1 parity)
+    const listEl = document.getElementById('v20-arr-list');
+    let dragState = null;
+    if (listEl) {
+      listEl.onpointerdown = (e) => {
+        const grip = e.target.closest('.v20-arr-grip');
+        if (!grip || !e.isPrimary) return;
+        const row = grip.closest('.v20-arrange-row');
+        if (!row) return;
+        dragState = { row, offset: e.clientY - row.getBoundingClientRect().top, id: e.pointerId };
+        try { listEl.setPointerCapture(e.pointerId); } catch {}
+        row.style.background = 'var(--tint)';
+        row.style.position = 'relative';
+        row.style.zIndex = '5';
+        haptic();
+      };
+      listEl.onpointermove = (e) => {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        const { row, offset } = dragState;
+        const peers = [...listEl.children].filter((r) => r !== row);
+        const before = peers.find((r) => {
+          const box = r.getBoundingClientRect();
+          return e.clientY < box.top + box.height / 2;
+        });
+        if (row.nextElementSibling !== (before || null)) listEl.insertBefore(row, before || null);
+        row.style.transform = '';
+        row.style.transform = `translateY(${e.clientY - offset - row.getBoundingClientRect().top}px)`;
+      };
+      const finishDrag = (e) => {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        if (e.type === 'pointerup') {
+          studioDraft.homeOrder = [...listEl.children].map((r) => r.dataset.key).filter(Boolean);
+        }
+        dragState = null;
+        renderRows();
+      };
+      listEl.onpointerup = finishDrag;
+      listEl.onpointercancel = finishDrag;
+      listEl.onlostpointercapture = finishDrag;
+    }
 
     document.getElementById('v20-arr-fold')?.addEventListener('click', (e) => {
       studioDraft.fold = !studioDraft.fold;

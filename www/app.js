@@ -1337,10 +1337,10 @@
         ? 'bg-cyan-500/[0.12] text-cyan-300 border border-cyan-500/35 font-semibold'
         : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5';
 
-      const dotColor = isSelected
-        ? 'bg-zinc-950'
-        : hasClasses
-        ? 'bg-cyan-400'
+      const dotColor = hasClasses
+        ? isSelected
+          ? 'bg-white'
+          : 'bg-cyan-400'
         : 'bg-transparent';
 
       return `

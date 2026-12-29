@@ -66,7 +66,7 @@
       card.classList.toggle('selected', card.dataset.selectTheme === key);
     });
 
-    if (core.isNativeAndroid()) {
+    if (core.isNativeAndroid() && !window.ChronoDevice) {
       const statusBar = window.Capacitor?.Plugins?.StatusBar;
       if (statusBar && typeof statusBar.setBackgroundColor === 'function') {
         try {

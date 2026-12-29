@@ -19,8 +19,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@color/obsidianBg</item>
-        <item name="android:statusBarColor">@color/obsidianBg</item>
-        <item name="android:navigationBarColor">@color/obsidianBg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="windowSplashScreenBackground">@color/obsidianBg</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

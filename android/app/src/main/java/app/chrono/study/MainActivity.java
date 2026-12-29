@@ -81,6 +81,12 @@ public class MainActivity extends BridgeActivity {
         try {
             Window window = getWindow();
             if (window == null) return;
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                window.setStatusBarContrastEnforced(false);
+                window.setNavigationBarContrastEnforced(false);
+            }
             View decor = window.getDecorView();
             WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, decor);
             controller.setAppearanceLightStatusBars(!dark);
@@ -162,8 +168,8 @@ public class MainActivity extends BridgeActivity {
                     String next = "[" + left + "," + top + "," + right + "," + bottom + "]";
                     if (!next.equals(safeInsets)) {
                         safeInsets = next;
-                        sendInsetsToWeb();
                     }
+                    sendInsetsToWeb();
                     return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
                 });
                 contentRoot.requestApplyInsets();
@@ -228,6 +234,7 @@ public class MainActivity extends BridgeActivity {
                 bridgeBound = true;
             }
             sendInsetsToWeb();
+            webView.postDelayed(this::sendInsetsToWeb, 300);
         }
     }
 

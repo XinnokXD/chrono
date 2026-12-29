@@ -87,13 +87,13 @@ html[data-v20='1'] body {
 
 /* True Edge-to-Edge Safe Area Padding */
 html[data-v20='1'] .pt-safe {
-  padding-top: calc(var(--safe-top, 0px) + 12px) !important;
+  padding-top: calc(var(--safe-top, 0px) + 8px) !important;
 }
 html[data-v20='1'] .bottom-nav-safe {
   padding-bottom: calc(var(--safe-bottom, 0px) + 8px) !important;
 }
 html[data-v20='1'] .pb-nav-safe {
-  padding-bottom: calc(96px + var(--safe-bottom, 0px)) !important;
+  padding-bottom: calc(92px + var(--safe-bottom, 0px)) !important;
 }
 
 /* Hide legacy floating FAB everywhere — each tab has its own clean header action */
@@ -1646,7 +1646,7 @@ html[data-mode='light'] .border-white\/15 {
   border-color: var(--border) !important;
 }
 html[data-mode='light'] .v18-sheet-handle {
-  background: rgba(23, 39, 74, 0.22) !important;
+  background: transparent !important;
 }
 html[data-mode='light'] #toast > div {
   background: var(--paper) !important;
@@ -1739,3 +1739,121 @@ html[data-mode='light'] #widget-live-mini-preview .text-zinc-500 {
   opacity: 0.28;
   stroke-dasharray: 1.6 6.7776;
 }
+
+/* ============================================================================
+ * FULL PARITY AUDIT FIXES (beta.4)
+ * - Override legacy #modal-* dark backgrounds so ALL 12 modals match active theme
+ * - Safe-bottom padding on every modal sheet (never clipped by Android gesture bar)
+ * - Theme-matched Schedule day selector pill across all 13 themes
+ * - High-contrast Light Mode for AI, GPA, Exams, QR, Semesters & Onboarding
+ * ============================================================================ */
+html[data-v20='1'] #modal-onboarding .modal-sheet,
+html[data-v20='1'] #modal-semesters .modal-sheet,
+html[data-v20='1'] #modal-exam .modal-sheet,
+html[data-v20='1'] #modal-ai-schedule .modal-sheet,
+html[data-v20='1'] #modal-share-schedule .modal-sheet,
+html[data-v20='1'] #modal-class .modal-sheet,
+html[data-v20='1'] #modal-task .modal-sheet,
+html[data-v20='1'] #modal-course-hub .modal-sheet,
+html[data-v20='1'] #modal-score .modal-sheet,
+html[data-v20='1'] #modal-drive-sync .modal-sheet,
+html[data-v20='1'] #modal-confirm .modal-sheet,
+html[data-v20='1'] #modal-v20-studio .modal-sheet {
+  background: var(--paper) !important;
+  border-color: var(--border) !important;
+  color: var(--ink) !important;
+  padding-bottom: calc(var(--safe-bottom, 0px) + 20px) !important;
+}
+
+html[data-v20='1'][data-glass='on'] #modal-onboarding .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-semesters .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-exam .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-ai-schedule .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-share-schedule .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-class .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-task .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-course-hub .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-score .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-drive-sync .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-confirm .modal-sheet,
+html[data-v20='1'][data-glass='on'] #modal-v20-studio .modal-sheet {
+  background: var(--glass-shine), color-mix(in srgb, var(--paper) 90%, transparent) !important;
+  backdrop-filter: blur(24px) saturate(1.45) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.45) !important;
+}
+
+/* Theme-matched Schedule Day Selector across all 13 palettes */
+html[data-v20='1'] #day-selector button[aria-selected='true'] {
+  background: var(--button) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--button) 62%, transparent) !important;
+}
+html[data-v20='1'] #day-selector button[aria-selected='false'] {
+  color: var(--muted) !important;
+}
+
+/* Theme-matched Primary Action Buttons */
+html[data-v20='1'] .v17-play-btn:not(.is-break),
+html[data-v20='1'] .v18-ai-submit-btn,
+html[data-v20='1'] #btn-share-download-qr,
+html[data-v20='1'] #btn-share-apply-merge,
+html[data-v20='1'] #form-new-semester button[type='submit'] {
+  background: var(--button) !important;
+  color: #ffffff !important;
+}
+
+/* Complete Light Mode readability for v1.7 / v1.8 components */
+html[data-mode='light'] .v18-ai-textarea,
+html[data-mode='light'] .v17-textarea {
+  color: var(--ink) !important;
+}
+html[data-mode='light'] .v18-ai-textarea::placeholder,
+html[data-mode='light'] .v17-textarea::placeholder {
+  color: var(--muted) !important;
+}
+html[data-mode='light'] .v18-ai-photo-btn,
+html[data-mode='light'] .v18-ai-card,
+html[data-mode='light'] .v17-semester-bar,
+html[data-mode='light'] .v17-grade-row,
+html[data-mode='light'] .v17-sem-card,
+html[data-mode='light'] .v17-exam-card,
+html[data-mode='light'] .v17-mini-select,
+html[data-mode='light'] .v17-countdown-pill,
+html[data-mode='light'] #btn-share-parse-code,
+html[data-mode='light'] #btn-share-copy-code,
+html[data-mode='light'] #btn-ai-copy-prompt,
+html[data-mode='light'] #btn-onboard-demo {
+  background: var(--soft) !important;
+  border-color: var(--border) !important;
+  color: var(--ink) !important;
+}
+html[data-mode='light'] .v17-exam-card.is-urgent {
+  background: rgba(244, 63, 94, 0.1) !important;
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+html[data-mode='light'] .v17-exam-card.is-soon {
+  background: rgba(245, 158, 11, 0.11) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+html[data-mode='light'] #btn-add-exam-header,
+html[data-mode='light'] #btn-share-apply-replace {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(217, 119, 6, 0.36) !important;
+  color: #9a5800 !important;
+}
+html[data-mode='light'] #btn-onboard-empty {
+  background: var(--tint) !important;
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+  color: var(--accent) !important;
+}
+html[data-mode='light'] .v18-gpa-sub,
+html[data-mode='light'] .v17-gpa-lbl,
+html[data-mode='light'] .v17-timer-sub,
+html[data-mode='light'] .v17-countdown-unit,
+html[data-mode='light'] .v18-quiet-link {
+  color: var(--muted) !important;
+}
+html[data-mode='light'] .v18-sheet-handle::before {
+  background: rgba(23, 39, 74, 0.24) !important;
+}
+
