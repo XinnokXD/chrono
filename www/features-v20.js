@@ -1603,6 +1603,23 @@
   let heroObs = null;
   let miniObs = null;
 
+  const TAB_ORDER = ['today', 'schedule', 'tasks', 'focus', 'settings'];
+
+  function syncNavIndicator(resetScroll = false) {
+    const activePanel = document.querySelector('.view-panel.active');
+    const tab = activePanel?.id ? activePanel.id.replace('view-', '') : 'today';
+    const idx = Math.max(0, TAB_ORDER.indexOf(tab));
+    const navGrid = document.querySelector('.glass-nav .v17-nav-grid');
+    if (navGrid) navGrid.style.setProperty('--current-tab', String(idx));
+    if (resetScroll) {
+      const mainEl = document.querySelector('.app-shell > main');
+      if (mainEl) {
+        mainEl.scrollTop = 0;
+        mainEl.classList.remove('is-scrolled');
+      }
+    }
+  }
+
   function initObservers() {
     const heroContainer = document.getElementById('hero-card-container');
     if (heroContainer) {
@@ -1634,6 +1651,25 @@
         if (settingsView.classList.contains('active')) renderSettingsSummary();
       }).observe(settingsView, { attributes: true, attributeFilter: ['class'] });
     }
+
+    // Track active tab for smooth sliding nav capsule + scroll reset
+    document.querySelectorAll('.view-panel').forEach((panel) => {
+      new MutationObserver(() => {
+        if (panel.classList.contains('active')) syncNavIndicator(true);
+      }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    });
+
+    // Track <main> scroll for whisper-soft top clip fade below status bar
+    const mainEl = document.querySelector('.app-shell > main');
+    if (mainEl) {
+      mainEl.addEventListener(
+        'scroll',
+        () => {
+          mainEl.classList.toggle('is-scrolled', mainEl.scrollTop > 4);
+        },
+        { passive: true },
+      );
+    }
   }
 
   function boot() {
@@ -1643,6 +1679,7 @@
     injectFocusDialTicks();
     applyDomTokens(false);
     initObservers();
+    syncNavIndicator(false);
     renderLabHero();
     renderLabTodayMini();
     renderGapStrip();
