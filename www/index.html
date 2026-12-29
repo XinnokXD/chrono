@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./styles-v17.css" />
   <link rel="stylesheet" href="./styles-v18.css" />
+  <link rel="stylesheet" href="./styles-v20.css" />
   <script src="./vendor/qrcode.js" defer></script>
 </head>
 
@@ -138,6 +139,9 @@
 
         <!-- v1.7 Next Exam Countdown Strip -->
         <div id="today-exam-strip" class="hidden"></div>
+
+        <!-- v2.0 Gap Planner Slim Strip -->
+        <div id="today-gap-strip" class="hidden"></div>
 
         <!-- Compact Daily Snapshot Metrics -->
         <div class="grid grid-cols-3 gap-2.5">
@@ -590,7 +594,7 @@
               <div>
                 <div class="flex items-center gap-2">
                   <h3 class="text-sm font-semibold text-zinc-100">Chrono</h3>
-                  <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded accent-pill">v1.8</span>
+                  <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded accent-pill">v2.0 beta</span>
                   <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                 </div>
                 <p id="sw-status-text" class="text-xs text-zinc-400 mt-0.5">บันทึกอัตโนมัติในเครื่อง (Local Storage)</p>
@@ -607,7 +611,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1 border-t border-white/5">
-            <span id="update-check-status" class="truncate font-mono-num">เวอร์ชันปัจจุบัน v1.8.0</span>
+            <span id="update-check-status" class="truncate font-mono-num">เวอร์ชันทดสอบ v2.0.0-beta.1</span>
             <div class="flex items-center gap-2.5 shrink-0">
               <a href="https://xinnokxd.github.io/chrono/privacy.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Privacy</a>
               <a href="https://xinnokxd.github.io/chrono/terms.html" target="_blank" rel="noopener noreferrer" class="text-zinc-400 hover:text-zinc-200">Terms</a>
@@ -631,47 +635,68 @@
           </div>
         </div>
 
-        <!-- Theme Picker Card (Clean & Compact) -->
-        <div class="glass-card rounded-2xl p-4 space-y-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl accent-pill flex items-center justify-center shrink-0">
-              <i data-lucide="palette" class="w-4 h-4"></i>
-            </div>
+        <!-- v2.0 Ultra-Clean Appearance Card -->
+        <div class="glass-card v20-appearance-card space-y-3.5">
+          <div class="v20-app-row">
             <div>
-              <h3 class="text-sm font-semibold text-zinc-100">ธีมสีแอปและวิดเจ็ต</h3>
-              <p class="text-xs text-zinc-400">เปลี่ยนสีทั้งแอป ภาพตารางเรียน และวิดเจ็ตหน้าโฮม</p>
+              <h3 class="text-sm font-semibold text-zinc-100">ธีมและรูปลักษณ์</h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">ปรับโทนสีและหน้าตาแอปได้ทันที</p>
             </div>
+            <span id="v20-theme-name" class="text-[11px] font-semibold px-2.5 py-1 rounded-full accent-pill">Cyber Cyan</span>
           </div>
 
-          <div id="theme-picker-grid" class="grid grid-cols-2 gap-2">
-            <button type="button" data-select-theme="cyan" class="theme-card rounded-xl bg-white/[0.04] border border-white/10 p-2.5 text-left flex items-center gap-2.5 active:scale-[0.98] transition">
-              <span class="w-6 h-6 rounded-lg shrink-0 border border-white/15" style="background:linear-gradient(135deg,#06b6d4,#09090b)"></span>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-zinc-100 truncate">Cyber Cyan</div>
-                <div class="text-[10px] text-zinc-400">ต้นฉบับ v1.3</div>
+          <div class="v20-mode-seg" role="group" aria-label="โหมดสี">
+            <button type="button" data-v20-mode="system" class="v20-mode-btn">ตามระบบ</button>
+            <button type="button" data-v20-mode="light" class="v20-mode-btn">สว่าง</button>
+            <button type="button" data-v20-mode="dark" class="v20-mode-btn active">มืด</button>
+          </div>
+
+          <div id="v20-swatch-row" class="v20-swatch-row" aria-label="สีธีม"></div>
+
+          <button type="button" id="v20-more-toggle" class="v20-more-toggle" aria-expanded="false">
+            <span>ปรับแต่งฉากและกระจก</span>
+            <svg class="v20-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+
+          <div id="v20-more-body" class="v20-more-body space-y-3.5">
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-zinc-300">ฉากหลังการ์ดหน้าแรก</div>
+              <div class="v20-scene-strip">
+                <button type="button" data-v20-scene="classic" class="v20-scene-pill">คลาสสิก</button>
+                <button type="button" data-v20-scene="campus" class="v20-scene-pill active">มหาลัย</button>
+                <button type="button" data-v20-scene="library" class="v20-scene-pill">ห้องสมุด</button>
+                <button type="button" data-v20-scene="desk" class="v20-scene-pill">โต๊ะอ่าน</button>
+                <button type="button" data-v20-scene="city" class="v20-scene-pill">เมือง</button>
               </div>
-            </button>
-            <button type="button" data-select-theme="emerald" class="theme-card rounded-xl bg-white/[0.04] border border-white/10 p-2.5 text-left flex items-center gap-2.5 active:scale-[0.98] transition">
-              <span class="w-6 h-6 rounded-lg shrink-0 border border-white/15" style="background:linear-gradient(135deg,#10b981,#070c0a)"></span>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-zinc-100 truncate">Matrix Emerald</div>
-                <div class="text-[10px] text-zinc-400">เขียวเข้มสบายตา</div>
+            </div>
+
+            <div class="v20-app-row">
+              <div>
+                <div class="text-xs font-medium text-zinc-200">Liquid Glass</div>
+                <div class="text-[11px] text-zinc-400">แถบเมนูล่างลอยแบบกระจกโปร่งแสง</div>
               </div>
-            </button>
-            <button type="button" data-select-theme="violet" class="theme-card rounded-xl bg-white/[0.04] border border-white/10 p-2.5 text-left flex items-center gap-2.5 active:scale-[0.98] transition">
-              <span class="w-6 h-6 rounded-lg shrink-0 border border-white/15" style="background:linear-gradient(135deg,#a855f7,#0a0811)"></span>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-zinc-100 truncate">Synthwave Violet</div>
-                <div class="text-[10px] text-zinc-400">ม่วงไซเบอร์</div>
+              <button type="button" id="v20-switch-glass" class="v20-switch" role="switch" aria-checked="false" aria-label="เปิด Liquid Glass"></button>
+            </div>
+
+            <div id="v20-rain-row" class="v20-app-row">
+              <div>
+                <div class="text-xs font-medium text-zinc-200">ฝนโปรยบนฉาก</div>
+                <div class="text-[11px] text-zinc-400">เพิ่มละอองฝนเบา ๆ บนฉากหลังหน้าแรก</div>
               </div>
-            </button>
-            <button type="button" data-select-theme="amoled" class="theme-card rounded-xl bg-white/[0.04] border border-white/10 p-2.5 text-left flex items-center gap-2.5 active:scale-[0.98] transition">
-              <span class="w-6 h-6 rounded-lg shrink-0 border border-sky-400/50" style="background:#000000"></span>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-zinc-100 truncate">AMOLED Black</div>
-                <div class="text-[10px] text-zinc-400">ดำสนิทประหยัดแบต</div>
+              <button type="button" id="v20-switch-rain" class="v20-switch" role="switch" aria-checked="false" aria-label="เปิดฝนโปรย"></button>
+            </div>
+
+            <div class="v20-app-row">
+              <div>
+                <div class="text-xs font-medium text-zinc-200">เผื่อเวลาเดินก่อนเข้าเรียน</div>
+                <div class="text-[11px] text-zinc-400">หักออกจากช่วงว่างก่อนแนะนำเวลาโฟกัส</div>
               </div>
-            </button>
+              <div class="v20-stepper">
+                <button type="button" id="v20-buffer-minus" class="v20-step-btn" aria-label="ลดเวลาเดิน">−</button>
+                <span id="v20-buffer-val" class="font-mono-num text-xs font-semibold text-center text-zinc-200" style="min-width:38px;">10 น.</span>
+                <button type="button" id="v20-buffer-plus" class="v20-step-btn" aria-label="เพิ่มเวลาเดิน">+</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1878,5 +1903,6 @@
   <script src="./features-v16.js" defer></script>
   <script src="./features-v17.js" defer></script>
   <script src="./features-v18.js" defer></script>
+  <script src="./features-v20.js" defer></script>
 </body>
 </html>

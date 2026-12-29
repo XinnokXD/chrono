@@ -44,6 +44,10 @@
    * 1. NEON ACCENT THEME ENGINE
    * ========================================================================== */
   async function applyTheme(themeKey, persist = false) {
+    if (window.ChronoV20?.applyTheme) {
+      window.ChronoV20.applyTheme(themeKey, persist);
+      return;
+    }
     const core = C();
     if (!core) return;
     const key = THEMES[themeKey] ? themeKey : 'cyan';
