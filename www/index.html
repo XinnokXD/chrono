@@ -571,7 +571,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.5</span>
+          <span class="v20-version">Chrono · v2.0 beta.6</span>
         </header>
 
         <div class="v20-preferences">
@@ -584,7 +584,7 @@
               <span class="v20-skin-label">
                 <span><i data-lucide="palette" class="w-4 h-4"></i> ธีม</span>
                 <b id="v20-skin-theme-name">Cyber Cyan</b>
-                <span class="v20-skin-cta">ปรับแต่งธีม <i data-lucide="chevron-right" class="w-4 h-4"></i></span>
+                <span class="v20-skin-cta">ปรับแต่งธีม (13 ธีม) <i data-lucide="chevron-right" class="w-4 h-4"></i></span>
               </span>
               <span id="v20-skin-art" class="v20-skin-art" aria-hidden="true"></span>
             </button>
@@ -603,6 +603,23 @@
                 <i data-lucide="laptop" class="w-4 h-4"></i>
                 <span>ตามระบบ</span>
               </button>
+            </div>
+
+            <!-- Independent Color Theme Swatch Picker (Separate from Wallpaper Scenes) -->
+            <div id="v20-accent-card" class="v20-accent-card" aria-label="สีธีม">
+              <div class="v20-accent-head">
+                <div class="v20-accent-title-wrap">
+                  <span class="v20-accent-title">สีธีม</span>
+                  <span id="v20-val-accent" class="v20-accent-current">ตามธีม</span>
+                </div>
+                <button type="button" id="v20-accent-auto" class="v20-accent-auto-btn" data-v20-accent="auto" aria-pressed="true">
+                  ตามธีม
+                </button>
+              </div>
+              <div id="v20-accent-grid" class="v20-accent-grid" role="radiogroup" aria-label="เลือกสีธีม">
+                <!-- Populated by features-v20.js with 12 curated color themes -->
+              </div>
+              <p class="v20-accent-hint">แยกจากฉากวอลเปเปอร์ · ปรับสีปุ่ม แถบเมนู และนาฬิกาโฟกัสได้อิสระ</p>
             </div>
 
             <!-- Appearance Studios List -->
@@ -684,7 +701,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.5</small>
+                <small id="v20-val-about">v2.0 beta.6</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1015,10 +1032,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.5</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.6</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.5 (Lab Engine)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.6 (Lab Engine)</p>
                 </div>
               </div>
               <button

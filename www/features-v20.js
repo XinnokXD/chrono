@@ -70,8 +70,24 @@
     midnight: 'dark',
   };
 
+  const ACCENTS = {
+    cyan: { name: 'Cyber Cyan', swatch: '#22d3ee', dark: ['#4adcf0', '#007487'], light: ['#006580', '#007487'] },
+    blue: { name: 'Ocean Blue', swatch: '#38bdf8', dark: ['#66c7ff', '#1a62c9'], light: ['#1757b8', '#2164c7'] },
+    indigo: { name: 'Royal Indigo', swatch: '#6366f1', dark: ['#9bb2ff', '#4353d6'], light: ['#3b4cc0', '#4353d6'] },
+    violet: { name: 'Synthwave Violet', swatch: '#a855f7', dark: ['#d19aff', '#8340cf'], light: ['#6f34b5', '#7b3cc2'] },
+    teal: { name: 'Teal Breeze', swatch: '#14b8a6', dark: ['#4be3d2', '#0a766d'], light: ['#086960', '#0a766d'] },
+    emerald: { name: 'Matrix Emerald', swatch: '#34d399', dark: ['#52e8ac', '#047852'], light: ['#056b49', '#047852'] },
+    mint: { name: 'Matcha Mint', swatch: '#84cc16', dark: ['#a8e06c', '#447426'], light: ['#39661e', '#447426'] },
+    amber: { name: 'Amber Gold', swatch: '#f59e0b', dark: ['#ffc857', '#a66308'], light: ['#965304', '#a86008'] },
+    sunset: { name: 'Sunset Orange', swatch: '#fb923c', dark: ['#ffaa6b', '#c24914'], light: ['#b34010', '#c24914'] },
+    rose: { name: 'Crimson Rose', swatch: '#fb7185', dark: ['#ff8fa3', '#be294b'], light: ['#b52245', '#c4284d'] },
+    sakura: { name: 'Sakura Pink', swatch: '#f472b6', dark: ['#ff9bc9', '#b83270'], light: ['#a82b66', '#ba3472'] },
+    mono: { name: 'Monochrome', swatch: '#64748b', dark: ['#e4e4e7', '#3f3f46'], light: ['#27272a', '#18181b'] },
+  };
+
   const DEFAULT_PREFS = {
     palette: 'cyan',
+    accentColor: 'auto', // 'auto' = follow base theme, or any key in ACCENTS (independent of wallpaper scenes!)
     mode: 'dark',
     scene: 'rainroom',
     rain: false,
@@ -106,6 +122,24 @@
     const n = parseInt(full, 16);
     if (Number.isNaN(n)) return `rgba(74,220,240,${alpha})`;
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+  }
+
+  function mixHex(a, b, p) {
+    const parse = (hex) => {
+      const h = String(hex || '#000000').replace('#', '');
+      const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+      const n = parseInt(full, 16);
+      if (Number.isNaN(n)) return [0, 0, 0];
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const ca = parse(a);
+    const cb = parse(b);
+    return (
+      '#' +
+      [0, 1, 2]
+        .map((i) => Math.round(ca[i] * (1 - p) + cb[i] * p).toString(16).padStart(2, '0'))
+        .join('')
+    );
   }
 
   function haptic() {
@@ -156,6 +190,7 @@
     } catch {}
 
     prefs.palette = normalizePalette(prefs.palette);
+    prefs.accentColor = prefs.accentColor === 'auto' ? 'auto' : validKey(ACCENTS, prefs.accentColor, 'auto');
     if (!['light', 'dark', 'system'].includes(prefs.mode)) prefs.mode = 'dark';
     prefs.scene = validKey(SCENES, prefs.scene, 'rainroom');
     prefs.rain = Boolean(prefs.rain);
@@ -298,7 +333,7 @@
     }
 
     const dark = p ? p.dark : prefs.mode !== 'light';
-    const v = p ? p.v : {
+    const v = p ? { ...p.v } : {
       bg: '#071116',
       paper: '#0e202a',
       ink: '#edfaff',
@@ -306,6 +341,25 @@
       accent: '#4adcf0',
       button: '#007487',
     };
+
+    // Independent Accent Color override (separate from wallpaper scenes!)
+    const customAccent = prefs.accentColor !== 'auto' ? ACCENTS[prefs.accentColor] : null;
+    if (customAccent) {
+      const [acc, btn] = dark ? customAccent.dark : customAccent.light;
+      v.accent = acc;
+      v.button = btn;
+      root.style.setProperty('--accent', acc);
+      root.style.setProperty('--button', btn);
+      root.style.setProperty('--soft', mixHex(v.paper, acc, 0.08));
+      root.style.setProperty('--tint', mixHex(v.paper, acc, dark ? 0.19 : 0.11));
+      root.style.setProperty('--tray', mixHex(v.paper, acc, 0.09));
+      root.style.setProperty('--track', mixHex(v.paper, acc, 0.26));
+      root.style.setProperty('--flag', dark ? acc : btn);
+      if (!dark && p?.stage !== 'night') {
+        root.style.setProperty('--skyaccent', acc);
+      }
+    }
+    root.dataset.accent = prefs.accentColor;
 
     root.dataset.mode = dark ? 'dark' : 'light';
     root.classList.toggle('dark', dark);
@@ -863,6 +917,46 @@
   /* --------------------------------------------------------------------------
    * SETTINGS SCREEN SUMMARY & SKIN BANNER SYNC
    * -------------------------------------------------------------------------- */
+  function renderAccentSwatches() {
+    const grid = document.getElementById('v20-accent-grid');
+    if (grid && !grid.dataset.built) {
+      grid.dataset.built = '1';
+      grid.innerHTML = Object.entries(ACCENTS)
+        .map(
+          ([key, item]) => `
+          <button
+            type="button"
+            class="v20-accent-dot"
+            data-v20-accent="${key}"
+            aria-label="${item.name}"
+            title="${item.name}"
+            aria-pressed="false"
+            style="--dot:${item.swatch};"
+          >
+            <span class="v20-accent-orb">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+            </span>
+          </button>
+        `,
+        )
+        .join('');
+    }
+
+    const active = prefs.accentColor || 'auto';
+    document.querySelectorAll('[data-v20-accent]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.v20Accent === active));
+    });
+
+    const valEl = document.getElementById('v20-val-accent');
+    if (valEl) {
+      valEl.textContent = active === 'auto' ? 'ตามธีม' : ACCENTS[active]?.name || 'ตามธีม';
+    }
+    const autoBtn = document.getElementById('v20-accent-auto');
+    if (autoBtn) {
+      autoBtn.textContent = active === 'auto' ? 'ตามธีม ✓' : 'ใช้สีตามธีม';
+    }
+  }
+
   function renderSettingsSummary(themeDisplayName) {
     const presets = getPresets();
     const name = themeDisplayName || presets[prefs.palette]?.[0] || 'Cyber Cyan';
@@ -878,6 +972,8 @@
     document.querySelectorAll('[data-v20-mode]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.v20Mode === prefs.mode));
     });
+
+    renderAccentSwatches();
 
     const setTxt = (id, txt) => {
       const el = document.getElementById(id);
@@ -1021,6 +1117,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       prefs.palette = studioDraft.palette;
+      prefs.accentColor = 'auto';
       closeStudioModal();
       setTimeout(() => applyAppearance({ persist: true, origin, hapticFeedback: true }), 40);
     });
@@ -1567,6 +1664,19 @@
       });
     });
 
+    // Independent Color Theme Swatch Picker with Circular Pixel Reveal!
+    document.getElementById('v20-accent-card')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-accent]');
+      if (!btn) return;
+      const nextAccent = btn.dataset.v20Accent;
+      if (nextAccent !== 'auto' && !ACCENTS[nextAccent]) return;
+      if (nextAccent === prefs.accentColor) return;
+      prefs.accentColor = nextAccent;
+      const rect = btn.getBoundingClientRect();
+      const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      applyAppearance({ persist: true, origin, hapticFeedback: true });
+    });
+
     // All Studio & Feature Settings triggers
     document.querySelectorAll('[data-v20-studio]').forEach((btn) => {
       btn.addEventListener('click', () => handleStudioOpen(btn.dataset.v20Studio));
@@ -1700,6 +1810,11 @@
   window.ChronoV20 = {
     applyTheme(key, persist = false) {
       prefs.palette = normalizePalette(key);
+      applyDomTokens(persist);
+      return true;
+    },
+    applyAccent(key, persist = false) {
+      prefs.accentColor = key === 'auto' ? 'auto' : validKey(ACCENTS, key, 'auto');
       applyDomTokens(persist);
       return true;
     },

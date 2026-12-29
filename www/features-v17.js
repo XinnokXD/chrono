@@ -650,14 +650,19 @@
 
     if (exams.length === 0) {
       el.innerHTML = `
-        <div class="glass-card rounded-2xl p-6 text-center space-y-2">
-          <p class="text-sm font-semibold text-zinc-200">ยังไม่มีกำหนดการสอบ</p>
-          <p class="text-xs text-zinc-500">เพิ่มวันสอบกลางภาค / ปลายภาค เพื่อดูตัวนับถอยหลังและให้ AI ช่วยวางแผนอ่านหนังสือ</p>
-          <button type="button" data-open-exam-modal="new" class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-semibold active:scale-95 transition">
-            + เพิ่มวันสอบแรก
+        <div class="glass-card v20-exam-empty">
+          <div class="v20-exam-empty-icon">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+          <p class="v20-exam-empty-title">ยังไม่มีกำหนดการสอบ</p>
+          <p class="v20-exam-empty-desc">เพิ่มวันสอบกลางภาค / ปลายภาค เพื่อดูตัวนับถอยหลังและให้ AI ช่วยวางแผนอ่านหนังสือ</p>
+          <button type="button" data-open-exam-modal="new" class="v20-exam-empty-btn">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>เพิ่มวันสอบแรก</span>
           </button>
         </div>
       `;
+      core.refreshIcons?.();
       return;
     }
 
@@ -892,9 +897,10 @@
     const isBreak = t.mode !== 'focus';
     if (ring) {
       ring.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
-      const progress = totalMs > 0 ? Math.min(1, Math.max(0, 1 - remMs / totalMs)) : 0;
-      ring.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - progress)));
+      const remainingRatio = totalMs > 0 ? Math.min(1, Math.max(0, remMs / totalMs)) : 1;
+      ring.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - remainingRatio)));
       ring.classList.toggle('is-break', isBreak);
+      ring.classList.toggle('is-idle', !t.running && remMs >= totalMs);
     }
 
     if (playBtn) playBtn.classList.toggle('is-break', isBreak);

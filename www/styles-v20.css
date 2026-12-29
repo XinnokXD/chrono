@@ -1510,7 +1510,7 @@ html[data-v20='1'] .modal-sheet {
   --glass-shadow: var(--glass-outline), 0 4px 16px -8px rgba(20, 39, 56, 0.16);
 }
 
-html[data-glass='on'] :is(.glass-card, .v20-pref-group, .v20-class-card, .v20-modes, .v20-gap-strip, .v20-day-finished) {
+html[data-glass='on'] :is(.glass-card, .v20-pref-group, .v20-accent-card, .v20-class-card, .v20-modes, .v20-gap-strip, .v20-day-finished) {
   background: var(--glass-shine), var(--glass-fill) !important;
   box-shadow: var(--glass-shadow) !important;
   backdrop-filter: blur(15px) saturate(1.35) !important;
@@ -1535,7 +1535,7 @@ html[data-glass='on'] .glass-nav {
   transform: none !important;
   bottom: calc(10px + var(--safe-bottom, 0px)) !important;
   padding: 0 !important;
-  border-radius: 38px !important;
+  border-radius: 36px !important;
   border: 0 !important;
   background: var(--glass-shine), color-mix(in srgb, var(--paper) calc(var(--surface-alpha, 74%) + 8%), transparent) !important;
   backdrop-filter: blur(24px) saturate(1.55) !important;
@@ -1577,28 +1577,31 @@ html[data-v20='1'] .glass-nav .v17-nav-grid::before {
   bottom: 6px;
   z-index: -1;
   width: calc((100% - 2 * var(--dock-pad)) / 5);
-  border-radius: 26px;
+  border-radius: 24px;
   pointer-events: none;
   background: var(--tint);
   transform: translateX(calc(100% * var(--current-tab, 0)));
   transition: transform var(--slide, 260ms) cubic-bezier(0.23, 1, 0.32, 1);
 }
 html[data-surface='frosted'] .glass-nav .v17-nav-grid::before {
-  border-radius: 20px;
+  border-radius: 19px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 html[data-surface='liquid'] .glass-nav .v17-nav-grid::before {
-  border-radius: 32px;
+  border-radius: 28px;
   background:
-    radial-gradient(95% 105% at 25% -22%, var(--gleam), transparent 68%),
-    linear-gradient(145deg, var(--rim), transparent 40%, transparent 75%, var(--edge-light)),
-    color-mix(in srgb, var(--accent) 20%, transparent);
-  box-shadow: var(--glass-outline), 0 4px 12px rgba(6, 19, 56, 0.18);
+    radial-gradient(90% 80% at 50% -18%, color-mix(in srgb, var(--gleam) 76%, transparent), transparent 68%),
+    linear-gradient(155deg, color-mix(in srgb, var(--rim) 85%, transparent), transparent 45%, transparent 78%, var(--edge-light)),
+    color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--gleam),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--rim)),
+    0 4px 12px rgba(6, 19, 56, 0.16);
 }
 html[data-v20='1'] .glass-nav .nav-btn {
-  min-height: 56px;
-  padding: 6px 2px !important;
+  min-height: 54px;
+  padding: 7px 2px 6px !important;
   gap: 3px !important;
   color: color-mix(in srgb, var(--muted) 78%, var(--ink)) !important;
   background: transparent !important;
@@ -1609,7 +1612,7 @@ html[data-v20='1'] .glass-nav .nav-btn:active {
 }
 html[data-v20='1'] .glass-nav .nav-btn .nav-icon-wrap {
   width: auto !important;
-  height: 24px !important;
+  height: 22px !important;
   background: transparent !important;
   box-shadow: none !important;
   border: 0 !important;
@@ -1619,12 +1622,13 @@ html[data-v20='1'] .glass-nav .nav-btn .nav-icon-wrap svg {
   height: 20px;
 }
 html[data-v20='1'] .glass-nav .nav-btn .nav-label {
-  font-size: 10.5px !important;
+  font-size: 10px !important;
   font-weight: 600 !important;
   line-height: 1.15 !important;
+  letter-spacing: -0.01em;
 }
 html[data-v20='1'] .glass-nav .nav-btn.active {
-  color: color-mix(in srgb, var(--accent) 82%, var(--ink)) !important;
+  color: color-mix(in srgb, var(--accent) 84%, var(--ink)) !important;
 }
 html[data-v20='1'] .glass-nav .nav-btn.active .nav-label {
   font-weight: 700 !important;
@@ -1950,4 +1954,223 @@ html[data-mode='light'] .v18-quiet-link {
 html[data-mode='light'] .v18-sheet-handle::before {
   background: rgba(23, 39, 74, 0.24) !important;
 }
+
+/* ============================================================================
+ * BETA.6 FIXES & INDEPENDENT ACCENT COLOR THEMES
+ * - Restores uncompiled Tailwind spacing utilities (.p-6, .py-4, .mt-3, .mb-0.5, .pb-5, .pb-6)
+ * - Fixes Focus empty exam card padding, typography, and theme-matched action button
+ * - Enhances Focus Pomodoro dial ring so it glows crisply at rest & drains cleanly
+ * - Styles Independent Color Theme 6x2 Swatch Card (.v20-accent-card) in Settings
+ * ============================================================================ */
+.p-6 { padding: 1.5rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.pb-5 { padding-bottom: 1.25rem; }
+.pb-6 { padding-bottom: 1.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mb-0\.5 { margin-bottom: 0.125rem; }
+
+/* Focus Empty Exam Card (replaces unpadded p-6 box) */
+.v20-exam-empty {
+  padding: 22px 18px !important;
+  border-radius: 20px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.v20-exam-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.v20-exam-empty-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.v20-exam-empty-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.52;
+  max-width: 290px;
+}
+.v20-exam-empty-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--response, 140ms) ease, filter var(--response, 140ms) ease;
+}
+.v20-exam-empty-btn:active {
+  transform: scale(0.95);
+}
+
+/* Focus Pomodoro Ring & Controls Theme Harmonization */
+html[data-v20='1'] #view-focus .v17-timer-track {
+  stroke: color-mix(in srgb, var(--muted) 18%, transparent) !important;
+}
+html[data-v20='1'] #view-focus .v17-timer-progress:not(.is-break) {
+  stroke: var(--accent) !important;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 44%, transparent)) !important;
+}
+html[data-v20='1'] #view-focus .v17-timer-progress.is-idle {
+  opacity: 0.86;
+}
+html[data-v20='1'] #focus-keep-screen-on {
+  accent-color: var(--accent);
+}
+html[data-v20='1'] #btn-add-exam-header {
+  background: var(--tint) !important;
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent) !important;
+  color: var(--accent) !important;
+}
+html[data-v20='1'] [data-focus-preset] {
+  background: var(--soft) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+}
+html[data-v20='1'] [data-focus-preset].active {
+  background: var(--tint) !important;
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent) !important;
+  color: var(--accent) !important;
+}
+html[data-v20='1'] #day-selector button[aria-selected='false'] span.bg-cyan-400 {
+  background-color: var(--accent) !important;
+}
+html[data-mode='light'] select.cyber-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 1rem 1rem !important;
+  padding-right: 2.25rem !important;
+}
+
+/* Independent Accent Color Theme Swatch Card (Settings -> รูปลักษณ์) */
+.v20-accent-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 13px 15px 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--shade);
+}
+.v20-accent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.v20-accent-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.v20-accent-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.v20-accent-current {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v20-accent-auto-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--muted);
+  transition: transform var(--response, 140ms) ease, background var(--response, 140ms) ease, color var(--response, 140ms) ease;
+}
+.v20-accent-auto-btn[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent);
+}
+.v20-accent-auto-btn:active {
+  transform: scale(0.94);
+}
+.v20-accent-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+.v20-accent-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform var(--response, 140ms) ease;
+}
+.v20-accent-dot:active {
+  transform: scale(0.88);
+}
+.v20-accent-orb {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.34), transparent 58%), var(--dot);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    0 3px 10px -3px color-mix(in srgb, var(--dot) 55%, transparent);
+  transition: box-shadow var(--response, 140ms) ease, transform var(--response, 140ms) ease;
+}
+.v20-accent-orb svg {
+  width: 15px;
+  height: 15px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--response, 140ms) ease, transform var(--response, 140ms) ease;
+}
+.v20-accent-dot[aria-pressed='true'] .v20-accent-orb {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2.5px var(--paper),
+    0 0 0 4.5px var(--dot),
+    0 4px 12px -2px color-mix(in srgb, var(--dot) 65%, transparent);
+}
+.v20-accent-dot[aria-pressed='true'] .v20-accent-orb svg {
+  opacity: 1;
+  transform: scale(1);
+}
+.v20-accent-hint {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
 
