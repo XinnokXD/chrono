@@ -100,7 +100,7 @@
         <span>Chrono</span>
       </a>
       <div class="nav-links">
-        <a id="nav-download-link" href="https://github.com/XinnokXD/chrono/releases/download/v2.0.0-beta.13/Chrono-v2.0-beta.13.apk">ดาวน์โหลด</a>
+        <a id="nav-download-link" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">ดาวน์โหลด</a>
         <a href="./privacy.html">Privacy Policy</a>
         <a href="./terms.html">Terms</a>
         <a href="https://github.com/XinnokXD/chrono">GitHub</a>
@@ -115,7 +115,7 @@
         ปรับแต่งธีมได้ 13 แบบ 9 ฉาก พร้อม AI ช่วยจัดตารางและจดคะแนน โหมดโฟกัส + Dynamic Island + เพลงโฟกัส วิดเจ็ตหน้าโฮม 4 แบบ และซิงก์ Google Drive ส่วนตัว
       </p>
       <div class="cta-row">
-        <a id="hero-download-btn" class="btn btn-primary" href="https://github.com/XinnokXD/chrono/releases/download/v2.0.0-beta.13/Chrono-v2.0-beta.13.apk">
+        <a id="hero-download-btn" class="btn btn-primary" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">
           ดาวน์โหลด Chrono v2.0 beta.13 (APK)
         </a>
         <a class="btn btn-ghost" href="https://github.com/XinnokXD/chrono/releases">
@@ -173,13 +173,13 @@
         if (!rel || !rel.tag_name) return;
         const ver = rel.tag_name.replace(/^v/i, '');
         const apk = Array.isArray(rel.assets) ? rel.assets.find((a) => /\.apk$/i.test(a.name || '')) : null;
-        const url = apk?.browser_download_url || rel.html_url;
+        const url = apk?.browser_download_url || '';
         const pill = document.getElementById('hero-version-pill');
         const btn = document.getElementById('hero-download-btn');
         const nav = document.getElementById('nav-download-link');
         if (pill) pill.textContent = `● v${ver} • Android APK • Offline-First • ฟรี ไม่มีโฆษณา`;
-        if (btn && url) {
-          btn.href = url;
+        if (btn) {
+          if (url) btn.href = url;
           btn.textContent = `ดาวน์โหลด Chrono v${ver.replace(/^2\.0\.0-/, '2.0 ')} (APK)`;
         }
         if (nav && url) nav.href = url;
