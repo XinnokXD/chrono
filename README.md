@@ -1,23 +1,23 @@
 # Chrono
 
-**Chrono** (`app.chrono.study`) คือแอป Android (Capacitor 6) สำหรับจัดการตารางเรียน งานที่ต้องทำ คะแนนเก็บ GPA วันสอบ โหมดโฟกัส และลิงก์ประจำวิชา แบบ **Offline-First** พร้อมวิดเจ็ตหน้าโฮม 3 รูปแบบ และการซิงก์ข้อมูลส่วนตัวผ่าน **Google Drive (`appDataFolder`)**
+**Chrono** (`app.chrono.study`) คือแอป Android (Capacitor 6) สำหรับจัดการตารางเรียน งานที่ต้องทำ คะแนนเก็บ GPA วันสอบ โหมดโฟกัส เพลงโฟกัส และลิงก์ประจำวิชา แบบ **Offline-First** พร้อมวิดเจ็ตหน้าโฮม 4 รูปแบบ และการซิงก์ข้อมูลส่วนตัวผ่าน **Google Drive (`appDataFolder`)**
 
 - 🌐 หน้าเว็บ & ดาวน์โหลด: https://xinnokxd.github.io/chrono/
 - 🔒 Privacy Policy: https://xinnokxd.github.io/chrono/privacy.html
-- 📦 ดาวน์โหลด APK ล่าสุด: https://xinnokxd.github.io/chrono/downloads/Chrono-v1.8.apk
+- 📦 ดาวน์โหลด APK ล่าสุด: https://github.com/XinnokXD/chrono/releases/latest
 
-## ฟีเจอร์หลัก (v1.8.0)
-- ✨ **AI ช่วยจัดตารางเรียน** — แยกข้อความ/JSON ไทย-อังกฤษแบบออฟไลน์, อ่านรูปตารางเรียนผ่าน Gemini Vision (ใช้ API Key ส่วนตัว) หรือปุ่มคัดลอก Prompt ฟรี, และจัดแผนอ่านหนังสือสอบตามช่องว่างของตาราง
-- 📝 **หลายเทอม (Multi-Semester) & คำนวณ GPA / GPAX** — สลับ/สร้างเทอมใหม่แยกข้อมูลชัดเจน คำนวณ GPA รายเทอมและ GPAX สะสม พร้อมเทียบเกรดแนะนำจากคะแนนเก็บอัตโนมัติ
-- ⏳ **นับถอยหลังวันสอบ & โหมดโฟกัส (Pomodoro)** — การ์ดนับถอยหลังวันสอบทั้งในหน้าวันนี้และแท็บสอบ/โฟกัส, นาฬิกาจับเวลา 25/5, 50/10, 15/3 พร้อมเสียงแจ้งเตือน เปิดจอค้าง และสถิติการอ่านหนังสือ
-- 📤 **แชร์ตารางเรียนด้วย QR Code** — สร้าง QR Code แบบออฟไลน์, บันทึก/แชร์รูป QR PNG, โค้ดแชร์ `CHRONO1:...` เฉพาะรายวิชา (ไม่รวมข้อมูลส่วนตัว) พร้อมสแกนจากรูปและตรวจคาบชนก่อนนำเข้า
-- 📅 ตารางเรียนรายวัน / รายสัปดาห์เต็ม พร้อมตรวจจับคาบเรียนชนและ Export รูป PNG
-- 🧩 วิดเจ็ตหน้าโฮม Android 3 แบบ (ตารางเรียนวันนี้, Mini 2×2 วิชาถัดไป, เช็กลิสต์งานด่วน)
+## ฟีเจอร์หลัก (v2.0.0-beta.13)
+- 🎨 **Theme & Glass Studio** — 13 พาเลตสี 9 ฉากบรรยากาศทั้งโหมดมืดและสว่าง พร้อมระดับกระจก Standard / Frosted / Liquid Glass
+- ✨ **AI ช่วยจัดตารางเรียน & จดคะแนนเก็บ** — แยกข้อความ/JSON ไทย-อังกฤษแบบออฟไลน์ หรือใช้ AI Cloud (ไม่ต้องตั้งค่า API Key), คัดกรองชื่อวิชา/ชื่องาน/คะแนนซ้ำอัตโนมัติ
+- 📝 **หลายเทอม (Multi-Semester) & คำนวณ GPA / GPAX** — สลับ/สร้างเทอมใหม่แยกข้อมูลชัดเจน คำนวณ GPA รายเทอมและ GPAX สะสม พร้อมแนะนำเกรดจากคะแนนเก็บอัตโนมัติ
+- ⏳ **นับถอยหลังวันสอบ & โหมดโฟกัส (Pomodoro + Dynamic Island + เพลงโฟกัส)** — การ์ดนับถอยหลังวันสอบ, นาฬิกาจับเวลาพร้อมแถบลอย Dynamic Island และเสียง/เพลงโฟกัสทั้งออฟไลน์และออนไลน์
+- 📤 **แชร์ตารางเรียนด้วย QR Code & บันทึกรูปลงเครื่อง** — สร้าง QR Code ออฟไลน์, บันทึกภาพโปสเตอร์ตารางเรียน PNG และรูป QR ลงคลังรูปภาพ (`Pictures/Chrono/`) โดยตรง
+- 📅 ตารางเรียนรายวัน / ตารางเต็ม 5–7 วันคมชัดพร้อมตรวจจับคาบเรียนชน
+- 🧩 วิดเจ็ตหน้าโฮม Android 4 แบบ (ตารางเรียนวันนี้, Mini 2×2 วิชาถัดไป, เช็กลิสต์งานด่วน, นับถอยหลังวันสอบ 2×2) ซิงค์สีธีมและปรับความโปร่งใสได้
 - 📊 **Score Log** & 🗂️ **Course Hub** รวมโน้ตและปุ่มลัดประจำวิชา
 - ☁️ **Native Google Sign-In + Drive Sync** เก็บข้อมูลแยกส่วนตัวใน `appDataFolder`
-- 👋 **First-run Onboarding** & 🔄 **In-app Update Checker**
+- 👋 **First-run Onboarding** & 🔄 **In-app Update Checker** (รองรับการแจ้งเตือนอัปเดตทั้งสาย `beta.N` และตัวเต็ม)
 - 🔔 แจ้งเตือนก่อนเข้าเรียนและก่อนส่งงานแบบ Native Android
-- 🎨 4 ธีม Dark / Neon (`Cyber Cyan`, `Matrix Emerald`, `Synthwave Violet`, `AMOLED Black`)
 
 ## การพัฒนา & Build
 
@@ -35,9 +35,9 @@ cd android && ./gradlew assembleRelease
 - `CHRONO_KEY_PASSWORD` — รหัสผ่าน key (ค่าเริ่มต้นใช้ค่าเดียวกับ keystore)
 
 ## โครงสร้างโปรเจกต์
-- `www/` — เว็บแอป (HTML / CSS / JS / Tailwind / Lucide / QRCode / Fonts)
-- `android/` — โปรเจกต์ Android (Capacitor 6 + Widget 3 ตัว + `ChronoGoogleDrivePlugin`)
-- `docs/` — GitHub Pages (Landing Page, Privacy Policy, Terms of Service, direct APK downloads)
+- `www/` — เว็บแอป (HTML / CSS / JS / Tailwind / Lucide / QRCode)
+- `android/` — โปรเจกต์ Android (Capacitor 6 + Widget 4 ตัว + `ChronoGoogleDrivePlugin`, `ChronoFocusPlugin`, `ChronoMediaPlugin`, `ChronoWidgetPlugin`)
+- `docs/` — GitHub Pages (Landing Page, Privacy Policy, Terms of Service)
 
 ## ติดต่อ
 - Email: `xinnok5658@gmail.com`

@@ -8,7 +8,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.0.0-beta.12';
+  const APP_VERSION = '2.0.0-beta.13';
   const RELEASES_API = 'https://api.github.com/repos/XinnokXD/chrono/releases/latest';
   const RELEASES_PAGE = 'https://github.com/XinnokXD/chrono/releases/latest';
   const ONBOARDING_KEY = 'chrono_onboarding_done_v1';
@@ -23,20 +23,42 @@
   }
 
   function normalizeVersion(raw) {
-    return String(raw || '').trim().replace(/^v/i, '').split('-')[0];
+    return String(raw || '').trim().replace(/^v/i, '');
+  }
+
+  function parseVersion(raw) {
+    const clean = normalizeVersion(raw);
+    const dashIdx = clean.indexOf('-');
+    const corePart = dashIdx >= 0 ? clean.slice(0, dashIdx) : clean;
+    const prePart = dashIdx >= 0 ? clean.slice(dashIdx + 1) : '';
+    const nums = corePart.split('.').map((n) => parseInt(n, 10) || 0);
+    while (nums.length < 3) nums.push(0);
+
+    if (!prePart) {
+      return { nums, preRank: 99, preNum: Number.MAX_SAFE_INTEGER, preStr: '' };
+    }
+    const m = prePart.toLowerCase().match(/^([a-z]+)[._-]?(\d+)?$/);
+    const stage = m ? m[1] : prePart.toLowerCase();
+    const rankMap = { alpha: 1, beta: 2, rc: 3 };
+    const preRank = rankMap[stage] ?? 0;
+    const preNum = m && m[2] !== undefined ? parseInt(m[2], 10) : 0;
+    return { nums, preRank, preNum, preStr: prePart.toLowerCase() };
   }
 
   function compareVersions(a, b) {
-    const pa = normalizeVersion(a).split('.').map((n) => parseInt(n, 10) || 0);
-    const pb = normalizeVersion(b).split('.').map((n) => parseInt(n, 10) || 0);
-    const len = Math.max(pa.length, pb.length, 3);
+    const pa = parseVersion(a);
+    const pb = parseVersion(b);
+    const len = Math.max(pa.nums.length, pb.nums.length, 3);
     for (let i = 0; i < len; i++) {
-      const da = pa[i] || 0;
-      const db = pb[i] || 0;
+      const da = pa.nums[i] || 0;
+      const db = pb.nums[i] || 0;
       if (da > db) return 1;
       if (da < db) return -1;
     }
-    return 0;
+    if (pa.preRank !== pb.preRank) return pa.preRank > pb.preRank ? 1 : -1;
+    if (pa.preNum !== pb.preNum) return pa.preNum > pb.preNum ? 1 : -1;
+    if (pa.preStr === pb.preStr) return 0;
+    return pa.preStr > pb.preStr ? 1 : -1;
   }
 
   /* --------------------------------------------------------------------------
