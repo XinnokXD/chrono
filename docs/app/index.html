@@ -1239,9 +1239,18 @@
               </button>
 
               <div id="pwa-install-hint" class="rounded-xl bg-black/35 border border-white/5 p-3 text-xs text-zinc-400 space-y-1.5 leading-relaxed">
-                <p><span class="text-zinc-200 font-medium">Android (Chrome):</span> กดเมนู <span class="font-mono-num text-zinc-300">⋮</span> มุมขวาบน → เลือก <span class="text-cyan-300">"เพิ่มลงหน้าจอหลัก"</span></p>
-                <p><span class="text-zinc-200 font-medium">iPhone (Safari):</span> กดปุ่ม <span class="text-zinc-200">แชร์ (Share)</span> → เลือก <span class="text-cyan-300">"เพิ่มไปยังหน้าจอโฮม"</span></p>
+                <p><span class="text-zinc-200 font-medium">Android (Chrome):</span> กดเมนู <span class="font-mono-num text-zinc-300">⋮</span> มุมขวาบน → เลือก <span class="accent-text">"เพิ่มลงหน้าจอหลัก"</span></p>
+                <p><span class="text-zinc-200 font-medium">iPhone (Safari):</span> กดปุ่ม <span class="text-zinc-200">แชร์ (Share)</span> → เลือก <span class="accent-text">"เพิ่มไปยังหน้าจอโฮม"</span></p>
               </div>
+              <button
+                id="btn-open-pwa-guide"
+                type="button"
+                onclick="window.ChronoPWA && window.ChronoPWA.openInstallGuide()"
+                class="w-full py-2.5 px-4 rounded-xl accent-pill text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+              >
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                <span>เพิ่มลงหน้าจอโฮม / ดูขั้นตอนพร้อมภาพ</span>
+              </button>
             </div>
           </div>
         </div>

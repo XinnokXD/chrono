@@ -68,10 +68,211 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 2. iOS ADD-TO-HOME-SCREEN TIP
+   * 2. SMART INSTALL SHORTCUT BAR & VISUAL 3-STEP GUIDE SHEET
    * -------------------------------------------------------------------------- */
+  const isInAppBrowser = /FBAN|FBAV|Instagram|Line\/|Twitter|KAKAOTALK|TikTok/i.test(ua);
+  const isAndroidBrowser = isWeb && /Android/i.test(ua);
+  const isIosChrome = isIos && /CriOS/i.test(ua);
+  let deferredPrompt = null;
+
+  function detectGuideTab() {
+    if (isIosChrome) return 'ios-chrome';
+    if (isIos) return 'ios-safari';
+    if (isAndroidBrowser) return 'android';
+    return 'desktop';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const barBtn = document.getElementById('pwa-bar-action');
+    if (barBtn) barBtn.textContent = 'ติดตั้ง';
+    const guideInstall = document.getElementById('pwa-guide-native-btn');
+    if (guideInstall) guideInstall.hidden = false;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    document.getElementById('ios-a2hs-tip')?.remove();
+    document.getElementById('pwa-guide-overlay')?.remove();
+  });
+
+  async function triggerInstall() {
+    if (deferredPrompt) {
+      const p = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        p.prompt();
+        const choice = await p.userChoice;
+        if (choice?.outcome === 'accepted') {
+          document.getElementById('ios-a2hs-tip')?.remove();
+          document.getElementById('pwa-guide-overlay')?.remove();
+          return 'accepted';
+        }
+      } catch {}
+    }
+    openInstallGuide();
+    return 'guide';
+  }
+
+  const GUIDE_ICONS = {
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    plusBox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.6-5.2"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>',
+  };
+
+  const GUIDE_STEPS = {
+    'ios-safari': [
+      { icon: GUIDE_ICONS.share, title: 'แตะปุ่ม “แชร์” ด้านล่างจอ', desc: 'ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้นบนแถบเมนูของ Safari' },
+      { icon: GUIDE_ICONS.plusBox, title: 'เลือก “เพิ่มไปยังหน้าจอโฮม”', desc: 'เลื่อนรายการลงมาเล็กน้อย แล้วแตะตัวเลือกที่มีเครื่องหมาย +' },
+      { icon: GUIDE_ICONS.check, title: 'แตะ “เพิ่ม” มุมขวาบน', desc: 'Chrono จะขึ้นเป็นไอคอนแอปบนหน้าโฮม เปิดเต็มจอและใช้ออฟไลน์ได้ทันที' },
+    ],
+    'ios-chrome': [
+      { icon: GUIDE_ICONS.share, title: 'แตะปุ่ม “แชร์” มุมขวาบน', desc: 'ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้นข้างช่องพิมพ์ลิงก์ใน Chrome' },
+      { icon: GUIDE_ICONS.plusBox, title: 'เลือก “เพิ่มลงในหน้าจอโฮม”', desc: 'หากไม่พบตัวเลือกนี้ ให้คัดลอกลิงก์ด้านล่างไปเปิดใน Safari แทนครับ' },
+      { icon: GUIDE_ICONS.check, title: 'แตะ “เพิ่ม” เพื่อยืนยัน', desc: 'เปิด Chrono จากหน้าโฮมได้เลย ใช้งานได้เต็มจอเหมือนแอปจริง' },
+    ],
+    android: [
+      { icon: GUIDE_ICONS.dots, title: 'แตะเมนู ⋮ มุมขวาบน', desc: 'เปิดเมนูตัวเลือกในเบราว์เซอร์ Chrome หรือ Samsung Internet' },
+      { icon: GUIDE_ICONS.download, title: 'เลือก “ติดตั้งแอป” หรือ “เพิ่มลงหน้าจอหลัก”', desc: 'หรือกดปุ่ม “ติดตั้งทันที” ด้านบนถ้าเบราว์เซอร์รองรับครับ' },
+      { icon: GUIDE_ICONS.check, title: 'กด “ติดตั้ง” เพื่อเสร็จสิ้น', desc: 'ไอคอน Chrono จะถูกเพิ่มลงหน้าจอหลัก (สำหรับวิดเจ็ต/Dynamic Island แนะนำไฟล์ APK)' },
+    ],
+    desktop: [
+      { icon: GUIDE_ICONS.download, title: 'กดไอคอน “ติดตั้ง” ข้างช่อง URL', desc: 'ใน Chrome หรือ Edge จะอยู่ด้านขวาสุดของแถบที่อยู่ (หรือกดปุ่มติดตั้งด้านบน)' },
+      { icon: GUIDE_ICONS.check, title: 'ยืนยัน “ติดตั้ง (Install)”', desc: 'Chrono จะเปิดในหน้าต่างแอปแยกเฉพาะ พร้อมซิงก์ Google Drive ข้ามกับมือถือได้' },
+      { icon: GUIDE_ICONS.plusBox, title: 'เปิดใช้งานได้จาก Dock / Desktop', desc: 'เข้าถึงตารางเรียนและโหมดโฟกัสได้ทันทีแม้ไม่มีอินเทอร์เน็ต' },
+    ],
+  };
+
+  function renderGuideSteps(tabKey) {
+    const list = document.getElementById('pwa-guide-steps');
+    if (!list) return;
+    const steps = GUIDE_STEPS[tabKey] || GUIDE_STEPS['ios-safari'];
+    list.innerHTML = steps
+      .map(
+        (s, idx) => `
+          <div class="pwa-step-row">
+            <div class="pwa-step-icon">${s.icon}</div>
+            <div class="pwa-step-body">
+              <strong>${idx + 1}. ${s.title}</strong>
+              <span>${s.desc}</span>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+    document.querySelectorAll('.pwa-guide-tab').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.guideTab === tabKey));
+    });
+  }
+
+  function closeInstallGuide() {
+    const overlay = document.getElementById('pwa-guide-overlay');
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    window.setTimeout(() => overlay.remove(), 220);
+  }
+
+  function openInstallGuide(initialTab) {
+    if (!isWeb) return;
+    const existing = document.getElementById('pwa-guide-overlay');
+    if (existing) {
+      renderGuideSteps(initialTab || detectGuideTab());
+      existing.classList.add('open');
+      return;
+    }
+
+    const activeTab = initialTab || detectGuideTab();
+    const overlay = document.createElement('div');
+    overlay.id = 'pwa-guide-overlay';
+    overlay.className = 'pwa-guide-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'pwa-guide-title');
+
+    overlay.innerHTML = `
+      <div class="pwa-guide-sheet">
+        <div class="pwa-guide-handle"></div>
+        <div class="pwa-guide-head">
+          <div class="pwa-guide-brand">
+            <img src="./apple-touch-icon.png" alt="Chrono" width="36" height="36" />
+            <div>
+              <h3 id="pwa-guide-title">เพิ่ม Chrono ลงหน้าจอโฮม</h3>
+              <p>เปิดเต็มจอแบบแอป • ใช้งานออฟไลน์ได้</p>
+            </div>
+          </div>
+          <button type="button" id="pwa-guide-close" aria-label="ปิดหน้าต่าง">×</button>
+        </div>
+
+        ${isInAppBrowser ? `
+          <div class="pwa-inapp-warn">
+            <strong>กำลังเปิดผ่านแอปโซเชียล (LINE / IG / Facebook)</strong>
+            <span>กรุณากด “คัดลอกลิงก์” ด้านล่าง แล้วนำไปเปิดใน <b>Safari</b> หรือ <b>Chrome</b> เพื่อเพิ่มลงหน้าจอโฮมครับ</span>
+          </div>
+        ` : ''}
+
+        <button type="button" id="pwa-guide-native-btn" class="pwa-guide-native-btn" ${deferredPrompt ? '' : 'hidden'}>
+          ติดตั้ง Chrono ลงเครื่องทันที
+        </button>
+
+        <div class="pwa-guide-tabs" role="tablist" aria-label="เลือกอุปกรณ์">
+          <button type="button" role="tab" class="pwa-guide-tab" data-guide-tab="ios-safari" aria-selected="false">iOS Safari</button>
+          <button type="button" role="tab" class="pwa-guide-tab" data-guide-tab="ios-chrome" aria-selected="false">Chrome iOS</button>
+          <button type="button" role="tab" class="pwa-guide-tab" data-guide-tab="android" aria-selected="false">Android</button>
+          <button type="button" role="tab" class="pwa-guide-tab" data-guide-tab="desktop" aria-selected="false">คอมฯ</button>
+        </div>
+
+        <div id="pwa-guide-steps" class="pwa-guide-steps"></div>
+
+        <div class="pwa-guide-footer">
+          <button type="button" id="pwa-guide-copy" class="pwa-guide-copy-btn">คัดลอกลิงก์เว็บแอป</button>
+          <button type="button" id="pwa-guide-done" class="pwa-guide-done-btn">เข้าใจแล้ว</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    renderGuideSteps(activeTab);
+    requestAnimationFrame(() => overlay.classList.add('open'));
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeInstallGuide();
+    });
+    overlay.querySelector('#pwa-guide-close')?.addEventListener('click', closeInstallGuide);
+    overlay.querySelector('#pwa-guide-done')?.addEventListener('click', closeInstallGuide);
+    overlay.querySelector('#pwa-guide-native-btn')?.addEventListener('click', () => triggerInstall());
+    overlay.querySelectorAll('.pwa-guide-tab').forEach((btn) => {
+      btn.addEventListener('click', () => renderGuideSteps(btn.dataset.guideTab));
+    });
+    overlay.querySelector('#pwa-guide-copy')?.addEventListener('click', async () => {
+      const targetUrl = 'https://xinnokxd.github.io/chrono/app/';
+      try {
+        await navigator.clipboard.writeText(targetUrl);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = targetUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      if (window.__ChronoCore?.showToast) {
+        window.__ChronoCore.showToast('คัดลอกลิงก์แล้ว! นำไปเปิดใน Safari / Chrome ได้เลย', 'emerald');
+      } else {
+        const b = overlay.querySelector('#pwa-guide-copy');
+        if (b) b.textContent = 'คัดลอกแล้ว ✓';
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('pwa-guide-overlay')) closeInstallGuide();
+  });
+
   function maybeShowIosInstallTip() {
-    if (!isWeb || !isIos || isStandalone) return;
+    if (!isWeb || isStandalone) return;
     try {
       if (localStorage.getItem(IOS_TIP_KEY) === '1') return;
     } catch {}
@@ -81,20 +282,24 @@
       return;
     }
 
+    const canOneTap = Boolean(deferredPrompt);
     const tip = document.createElement('div');
     tip.id = 'ios-a2hs-tip';
     tip.className = 'ios-a2hs-tip';
-    tip.setAttribute('role', 'status');
+    tip.setAttribute('role', 'region');
+    tip.setAttribute('aria-label', 'เพิ่ม Chrono ลงหน้าจอโฮม');
     tip.innerHTML = `
-      <img src="./apple-touch-icon.png" alt="Chrono" width="32" height="32" class="ios-a2hs-icon" />
+      <img src="./apple-touch-icon.png" alt="Chrono" width="34" height="34" class="ios-a2hs-icon" />
       <div class="ios-a2hs-text">
-        <strong>เพิ่ม Chrono ลงหน้าจอโฮม</strong>
-        <span>${isSafari ? 'แตะปุ่มแชร์ (⬆) แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”' : 'เปิดใน Safari → แชร์ (⬆) → “เพิ่มไปยังหน้าจอโฮม”'}</span>
+        <strong>เพิ่มลงหน้าจอโฮม</strong>
+        <span>${isInAppBrowser ? 'เปิดใน Safari/Chrome เพื่อติดตั้ง' : 'ใช้เต็มจอแบบแอป • ออฟไลน์ได้'}</span>
       </div>
+      <button type="button" id="pwa-bar-action" class="pwa-bar-action">${canOneTap ? 'ติดตั้ง' : 'ดูวิธีเพิ่ม'}</button>
       <button type="button" id="ios-a2hs-close" aria-label="ปิดคำแนะนำ">×</button>
     `;
     document.body.appendChild(tip);
 
+    tip.querySelector('#pwa-bar-action')?.addEventListener('click', () => triggerInstall());
     tip.querySelector('#ios-a2hs-close')?.addEventListener('click', () => {
       try { localStorage.setItem(IOS_TIP_KEY, '1'); } catch {}
       tip.classList.add('is-hidden');
@@ -526,9 +731,13 @@
     isWeb,
     isIos,
     isStandalone,
+    isInAppBrowser,
     getWebOAuthClientId: () => WEB_OAUTH_CLIENT_ID,
     shareOrDownloadPng,
     maybeShowIosInstallTip,
+    openInstallGuide,
+    closeInstallGuide,
+    triggerInstall,
   };
 
   if (document.readyState === 'loading') {
