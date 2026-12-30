@@ -855,12 +855,15 @@
 
   const FOCUS_AUDIO_STORAGE = 'chrono_focus_audio_v1';
   const FOCUS_ISLAND_STORAGE = 'chrono_focus_island_v1';
+  const CLOUD_PLAYLIST_URL = 'https://pub-f0e126f5c51e4c4a8570cfccb73ecf37.r2.dev/playlist.json';
+  const CLOUD_AUDIO_CACHE = 'chrono-flow-audio-v1';
   const FOCUS_SOUND_LABELS = {
     off: 'ปิดอยู่',
     rain: '🌧️ ฝนตก',
     brown: '🌊 โฟกัสลึก',
     cafe: '☕ คาเฟ่',
     lofi: '🎹 Lo-Fi',
+    cloud: '☁️ คลาวด์',
     custom: '✨ เพลงฉัน',
   };
 
@@ -870,6 +873,11 @@
     autoSync: true,
     customUrl: '',
     customName: '',
+    cloudTrackId: '',
+    cloudTrackTitle: '',
+    cloudTracks: [],
+    cloudStatus: 'idle', // 'idle' | 'loading' | 'ready' | 'empty'
+    cachedUrls: new Set(),
     playing: false,
     previewing: false,
     ctx: null,
@@ -883,6 +891,166 @@
   let focusIslandEnabled = false;
   let lastFocusNativeState = '';
 
+  function resolveCloudTrackUrl(track, baseUrl) {
+    if (!track) return '';
+    if (track.url && /^https?:\/\//i.test(track.url)) return track.url;
+    const base = String(baseUrl || CLOUD_PLAYLIST_URL.replace(/\/playlist\.json.*$/i, '')).replace(/\/+$/, '');
+    const file = String(track.file || '').replace(/^\/+/, '');
+    return file ? `${base}/${file}` : '';
+  }
+
+  function formatTrackDuration(sec) {
+    const n = Number(sec);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    const m = Math.floor(n / 60);
+    const s = Math.floor(n % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  async function refreshCloudCacheStatus() {
+    focusAudio.cachedUrls = new Set();
+    if (typeof caches === 'undefined') return;
+    try {
+      const cache = await caches.open(CLOUD_AUDIO_CACHE);
+      const keys = await cache.keys();
+      keys.forEach((req) => focusAudio.cachedUrls.add(req.url));
+    } catch {}
+  }
+
+  async function loadCloudPlaylist(force = false) {
+    if (!force && (focusAudio.cloudStatus === 'loading' || focusAudio.cloudStatus === 'ready')) {
+      renderCloudPlaylistUI();
+      return;
+    }
+    focusAudio.cloudStatus = 'loading';
+    renderCloudPlaylistUI();
+    await refreshCloudCacheStatus();
+    try {
+      const res = await fetch(`${CLOUD_PLAYLIST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const base = json?.baseUrl || CLOUD_PLAYLIST_URL.replace(/\/playlist\.json.*$/i, '');
+      const list = Array.isArray(json?.tracks) ? json.tracks : [];
+      focusAudio.cloudTracks = list
+        .map((tr, i) => {
+          const url = resolveCloudTrackUrl(tr, base);
+          return url ? {
+            id: String(tr.id || `tr-${i}`),
+            title: String(tr.title || tr.file || `Track ${i + 1}`).slice(0, 48),
+            artist: String(tr.artist || 'Chrono Flow').slice(0, 32),
+            mood: String(tr.mood || 'lofi'),
+            duration: Number(tr.duration) || 0,
+            url,
+          } : null;
+        })
+        .filter(Boolean);
+      focusAudio.cloudStatus = focusAudio.cloudTracks.length ? 'ready' : 'empty';
+      try {
+        localStorage.setItem('chrono_cloud_playlist_cache', JSON.stringify(focusAudio.cloudTracks));
+      } catch {}
+    } catch {
+      // Offline / 404 fallback: try last saved playlist metadata if any
+      try {
+        const saved = JSON.parse(localStorage.getItem('chrono_cloud_playlist_cache') || '[]');
+        if (Array.isArray(saved) && saved.length) {
+          focusAudio.cloudTracks = saved;
+          focusAudio.cloudStatus = 'ready';
+        } else {
+          focusAudio.cloudStatus = 'empty';
+        }
+      } catch {
+        focusAudio.cloudStatus = 'empty';
+      }
+    }
+    renderCloudPlaylistUI();
+  }
+
+  async function toggleCacheCloudTrack(track) {
+    if (!track?.url || typeof caches === 'undefined') {
+      C()?.showToast?.('เครื่องนี้ยังไม่รองรับการเก็บไฟล์ออฟไลน์', 'amber');
+      return;
+    }
+    try {
+      const cache = await caches.open(CLOUD_AUDIO_CACHE);
+      if (focusAudio.cachedUrls.has(track.url)) {
+        await cache.delete(track.url);
+        focusAudio.cachedUrls.delete(track.url);
+        C()?.showToast?.(`ลบแคช "${track.title}" แล้ว`, 'cyan');
+      } else {
+        C()?.showToast?.(`กำลังโหลด "${track.title}" ไว้ฟังออฟไลน์...`, 'cyan');
+        const res = await fetch(track.url);
+        if (!res.ok) throw new Error('fetch failed');
+        await cache.put(track.url, res.clone());
+        focusAudio.cachedUrls.add(track.url);
+        C()?.showToast?.(`เก็บ "${track.title}" ไว้ฟังออฟไลน์แล้ว ✓`, 'emerald');
+      }
+    } catch {
+      C()?.showToast?.('ดาวน์โหลดเก็บออฟไลน์ไม่สำเร็จ ลองเช็กอินเทอร์เน็ตนะครับ', 'rose');
+    }
+    renderCloudPlaylistUI();
+  }
+
+  function renderCloudPlaylistUI() {
+    const listEl = document.getElementById('focus-cloud-list');
+    if (!listEl) return;
+    const esc = C()?.escapeHtml || ((s) => String(s ?? ''));
+
+    if (focusAudio.cloudStatus === 'loading') {
+      listEl.innerHTML = `<div class="v20-cloud-empty">กำลังดึงเพลย์ลิสต์จาก Cloudflare R2...</div>`;
+      return;
+    }
+    if (!focusAudio.cloudTracks.length) {
+      listEl.innerHTML = `<div class="v20-cloud-empty">ยังไม่มีเพลงบนคลาวด์ หรือออฟไลน์อยู่ — ใช้เสียงบรรยากาศออฟไลน์ด้านบนได้ทันที</div>`;
+      return;
+    }
+
+    listEl.innerHTML = focusAudio.cloudTracks
+      .map((tr) => {
+        const isActive = focusAudio.preset === 'cloud' && focusAudio.cloudTrackId === tr.id;
+        const isCached = focusAudio.cachedUrls.has(tr.url);
+        const dur = formatTrackDuration(tr.duration);
+        return `
+          <div class="v20-cloud-row ${isActive ? 'is-active' : ''}">
+            <button type="button" class="v20-cloud-play" data-cloud-play="${esc(tr.id)}">
+              <span>${isActive && focusAudio.playing ? '❚❚' : '▶'}</span>
+              <span class="min-w-0 flex-1">
+                <div class="v20-cloud-title">${esc(tr.title)}</div>
+                <div class="v20-cloud-meta">${esc(tr.artist)}${dur ? ` • ${dur}` : ''}${isCached ? ' • ออฟไลน์พร้อม' : ''}</div>
+              </span>
+            </button>
+            <button type="button" class="v20-cloud-save ${isCached ? 'is-cached' : ''}" data-cloud-cache="${esc(tr.id)}">
+              ${isCached ? '✓ เก็บแล้ว' : '⬇ เก็บไว้'}
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('[data-cloud-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tr = focusAudio.cloudTracks.find((x) => x.id === btn.dataset.cloudPlay);
+        if (!tr) return;
+        const isSame = focusAudio.preset === 'cloud' && focusAudio.cloudTrackId === tr.id;
+        if (isSame && focusAudio.playing) {
+          stopFocusAudioNodes(false);
+          return;
+        }
+        focusAudio.preset = 'cloud';
+        focusAudio.cloudTrackId = tr.id;
+        focusAudio.cloudTrackTitle = tr.title;
+        saveFocusAudioPrefs();
+        startFocusAudio(!v17State.timer.running);
+      });
+    });
+
+    listEl.querySelectorAll('[data-cloud-cache]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tr = focusAudio.cloudTracks.find((x) => x.id === btn.dataset.cloudCache);
+        if (tr) toggleCacheCloudTrack(tr);
+      });
+    });
+  }
+
   function loadFocusExtras() {
     try {
       const raw = localStorage.getItem(FOCUS_AUDIO_STORAGE);
@@ -894,6 +1062,8 @@
           if (typeof s.autoSync === 'boolean') focusAudio.autoSync = s.autoSync;
           if (typeof s.customUrl === 'string') focusAudio.customUrl = s.customUrl;
           if (typeof s.customName === 'string') focusAudio.customName = s.customName;
+          if (typeof s.cloudTrackId === 'string') focusAudio.cloudTrackId = s.cloudTrackId;
+          if (typeof s.cloudTrackTitle === 'string') focusAudio.cloudTrackTitle = s.cloudTrackTitle;
         }
       }
     } catch {}
@@ -912,6 +1082,8 @@
           autoSync: focusAudio.autoSync,
           customUrl: focusAudio.customUrl,
           customName: focusAudio.customName,
+          cloudTrackId: focusAudio.cloudTrackId,
+          cloudTrackTitle: focusAudio.cloudTrackTitle,
         }),
       );
     } catch {}
@@ -932,6 +1104,8 @@
       btn.classList.remove('is-pop');
       void btn.offsetWidth;
       btn.classList.add('is-pop');
+      clearTimeout(btn._popTimer);
+      btn._popTimer = setTimeout(() => btn.classList.remove('is-pop'), 360);
     }
 
     if (isStarting) {
@@ -940,6 +1114,8 @@
         ripple.classList.remove('is-burst');
         void ripple.offsetWidth;
         ripple.classList.add('is-burst');
+        clearTimeout(ripple._burstTimer);
+        ripple._burstTimer = setTimeout(() => ripple.classList.remove('is-burst'), 720);
       }
     }
   }
@@ -1013,6 +1189,55 @@
     stopFocusAudioNodes(true);
 
     const vol = Math.max(0.05, Math.min(1, focusAudio.volume / 100));
+
+    if (focusAudio.preset === 'cloud') {
+      const tr = focusAudio.cloudTracks.find((x) => x.id === focusAudio.cloudTrackId) || focusAudio.cloudTracks[0];
+      if (!tr || !tr.url) {
+        loadCloudPlaylist(true);
+        focusAudio.preset = 'lofi';
+        C()?.showToast?.('ยังไม่พบเพลงคลาวด์ — สลับไปเสียง Lo-Fi ออฟไลน์ให้ก่อนนะครับ', 'cyan');
+      } else {
+        focusAudio.cloudTrackId = tr.id;
+        focusAudio.cloudTrackTitle = tr.title;
+        const playFromUrl = async () => {
+          let srcUrl = tr.url;
+          if (typeof caches !== 'undefined') {
+            try {
+              const cache = await caches.open(CLOUD_AUDIO_CACHE);
+              const hit = await cache.match(tr.url);
+              if (hit) {
+                const blob = await hit.blob();
+                if (focusAudio.objectUrl) {
+                  try { URL.revokeObjectURL(focusAudio.objectUrl); } catch {}
+                }
+                focusAudio.objectUrl = URL.createObjectURL(blob);
+                srcUrl = focusAudio.objectUrl;
+              }
+            } catch {}
+          }
+          if (!focusAudio.htmlAudio) {
+            focusAudio.htmlAudio = new Audio();
+            focusAudio.htmlAudio.loop = true;
+            focusAudio.htmlAudio.playsInline = true;
+          }
+          focusAudio.htmlAudio.src = srcUrl;
+          focusAudio.htmlAudio.volume = vol;
+          try {
+            await focusAudio.htmlAudio.play();
+            focusAudio.playing = true;
+            focusAudio.previewing = isPreview;
+            renderFocusAudioUI();
+            renderCloudPlaylistUI();
+          } catch {
+            C()?.showToast?.('เล่นเพลงคลาวด์ไม่ได้ — สลับไปเสียง Lo-Fi ออฟไลน์ให้แทน', 'amber');
+            focusAudio.preset = 'lofi';
+            startFocusAudio(isPreview);
+          }
+        };
+        playFromUrl();
+        return;
+      }
+    }
 
     if (focusAudio.preset === 'custom') {
       const src = focusAudio.objectUrl || focusAudio.customUrl;
@@ -1201,7 +1426,10 @@
 
     if (box) box.classList.toggle('is-playing', focusAudio.playing);
     if (status) {
-      const lbl = FOCUS_SOUND_LABELS[focusAudio.preset] || 'ปิดอยู่';
+      const lbl =
+        focusAudio.preset === 'cloud' && focusAudio.cloudTrackTitle
+          ? `☁️ ${focusAudio.cloudTrackTitle}`
+          : FOCUS_SOUND_LABELS[focusAudio.preset] || 'ปิดอยู่';
       status.textContent = focusAudio.playing ? `${lbl} • ${focusAudio.volume}%` : lbl;
     }
     if (volEl) volEl.value = String(focusAudio.volume);
@@ -1217,6 +1445,7 @@
     document.querySelectorAll('[data-focus-sound]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.focusSound === focusAudio.preset);
     });
+    renderCloudPlaylistUI();
   }
 
   function syncNativeFocusService(force = false) {
@@ -2525,7 +2754,12 @@
       if (!body) return;
       const open = body.classList.toggle('hidden') === false;
       btn.setAttribute('aria-expanded', String(open));
+      if (open && focusAudio.cloudStatus === 'idle') loadCloudPlaylist(false);
       core.refreshIcons?.();
+    });
+
+    core.$('#btn-focus-cloud-refresh')?.addEventListener('click', () => {
+      loadCloudPlaylist(true);
     });
 
     core.$$('[data-focus-sound]').forEach((btn) => {

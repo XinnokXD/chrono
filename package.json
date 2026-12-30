@@ -1,6 +1,6 @@
 {
   "name": "chrono-app",
-  "version": "2.0.0-beta.8",
+  "version": "2.0.0-beta.9",
   "description": "Chrono — ตารางเรียน งาน และกิจกรรม (Android / Capacitor)",
   "private": true,
   "scripts": {

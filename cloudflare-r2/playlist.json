@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-30",
+  "baseUrl": "https://pub-f0e126f5c51e4c4a8570cfccb73ecf37.r2.dev",
+  "tracks": [
+    {
+      "id": "flow-01",
+      "title": "Midnight Library",
+      "artist": "Chrono Flow",
+      "mood": "lofi",
+      "file": "midnight-library.m4a",
+      "duration": 180
+    },
+    {
+      "id": "flow-02",
+      "title": "Rainy Study Room",
+      "artist": "Chrono Flow",
+      "mood": "rain",
+      "file": "rainy-study-room.m4a",
+      "duration": 210
+    }
+  ]
+}

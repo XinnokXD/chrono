@@ -2527,12 +2527,20 @@ html[data-v20='1'] .v20-hero-title {
   animation: v20PlayPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #btn-focus-toggle.is-pop .v20-play-icon {
-  transform: scale(1.22) rotate(10deg);
+  animation: v20IconPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes v20PlayPop {
   0% { transform: scale(0.9); }
   55% { transform: scale(1.06); }
   100% { transform: scale(1); }
+}
+@keyframes v20IconPop {
+  0% { transform: scale(0.86) rotate(-8deg); }
+  55% { transform: scale(1.18) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+#focus-timer-card input[type='checkbox'] {
+  accent-color: var(--accent) !important;
 }
 
 /* Hybrid Focus Audio Panel */
@@ -2701,6 +2709,99 @@ html[data-mode='light'] .v20-score-cat.is-final { color: #be123c; }
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* Cloudflare R2 Cloud Playlist inside Focus Audio Panel */
+.v20-cloud-box {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v20-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+}
+.v20-cloud-refresh {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--tint);
+}
+.v20-cloud-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v20-cloud-empty {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px dashed var(--border);
+}
+.v20-cloud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+.v20-cloud-row.is-active {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.v20-cloud-play {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  color: var(--ink);
+}
+.v20-cloud-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v20-cloud-meta {
+  font-size: 10px;
+  color: var(--muted);
+}
+.v20-cloud-save {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.v20-cloud-save.is-cached {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #34d399;
+}
+html[data-mode='light'] .v20-cloud-save.is-cached {
+  color: #047857;
+}
+
 
 
 
