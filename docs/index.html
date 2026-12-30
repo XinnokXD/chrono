@@ -1,188 +1,1156 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" data-theme="obsidian">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chrono — ตารางเรียน งาน คะแนนเก็บ และซิงก์ Google Drive</title>
-  <meta name="description" content="Chrono แอปตารางเรียน งานการบ้าน คะแนนเก็บ และวิดเจ็ตหน้าโฮมสำหรับ Android แบบ Offline-First พร้อมซิงก์ข้อมูลส่วนตัวผ่าน Google Drive" />
+  <title>Chrono — ตารางเรียน งาน สอบ และคะแนนเก็บ</title>
+  <meta name="description" content="Chrono แอปตารางเรียน งานการบ้าน คะแนนเก็บ GPA โหมดโฟกัส และวิดเจ็ตหน้าโฮม 4 แบบสำหรับ Android แบบ Offline-First พร้อมซิงก์ข้อมูลส่วนตัวผ่าน Google Drive" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Chrono — ตารางเรียน งาน สอบ และคะแนนเก็บ" />
+  <meta property="og:description" content="แอปตารางเรียน Android แบบออฟไลน์ 100% ฟรี ไม่มีโฆษณา ปรับธีมได้ 13 แบบ พร้อมวิดเจ็ตหน้าโฮม 4 แบบ และซิงก์ Google Drive ส่วนตัว" />
+  <meta property="og:url" content="https://xinnokxd.github.io/chrono/" />
+  <meta property="og:image" content="https://xinnokxd.github.io/chrono/icon-512.png" />
   <link rel="icon" type="image/png" href="./icon-512.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Hallmark v2.0 · custom direction for Chrono Android · critique: replace cyan card-soup template with warm obsidian editorial showcase anchored by real v2.0 captures and live theme switching · waivers: none */
+
     :root {
-      --bg: #09090b;
-      --card: rgba(24, 24, 27, 0.78);
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
-      --accent: #06b6d4;
-      --accent2: #8b5cf6;
+      --font-sans: "IBM Plex Sans Thai", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --container: 1120px;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+      --dur-fast: 150ms;
+      --dur-med: 240ms;
+      --dur-theme: 280ms;
     }
-    * { box-sizing: border-box; }
-    body {
+
+    html[data-theme="obsidian"] {
+      --bg: #0a0b0d;
+      --bg-alt: #0f1115;
+      --surface: #13161c;
+      --surface-soft: rgba(255, 255, 255, 0.04);
+      --ink: #f5f2eb;
+      --muted: #a29c92;
+      --line: rgba(245, 242, 235, 0.11);
+      --line-strong: rgba(245, 242, 235, 0.2);
+      --accent: #f5b74c;
+      --accent-ink: #130e04;
+      --accent-soft: rgba(245, 183, 76, 0.13);
+      --accent-line: rgba(245, 183, 76, 0.36);
+      --ambient: rgba(245, 183, 76, 0.12);
+      --shadow-media: 0 28px 70px -24px rgba(0, 0, 0, 0.78);
+      --nav-bg: rgba(10, 11, 13, 0.82);
+      --notice-bg: rgba(245, 183, 76, 0.07);
+      --privacy-ink: #d7e8df;
+      --privacy-bg: rgba(52, 168, 122, 0.08);
+      --privacy-line: rgba(52, 168, 122, 0.26);
+      --privacy-link: #8ce0ba;
+      color-scheme: dark;
+    }
+
+    html[data-theme="sakura"] {
+      --bg: #fcf5f7;
+      --bg-alt: #f8ecf0;
+      --surface: #ffffff;
+      --surface-soft: rgba(48, 22, 34, 0.04);
+      --ink: #25171e;
+      --muted: #694e5a;
+      --line: rgba(54, 24, 38, 0.11);
+      --line-strong: rgba(54, 24, 38, 0.22);
+      --accent: #be3569;
+      --accent-ink: #fff8fa;
+      --accent-soft: rgba(190, 53, 105, 0.09);
+      --accent-line: rgba(190, 53, 105, 0.32);
+      --ambient: rgba(229, 126, 165, 0.18);
+      --shadow-media: 0 26px 64px -26px rgba(92, 36, 62, 0.24);
+      --nav-bg: rgba(252, 245, 247, 0.86);
+      --notice-bg: rgba(190, 53, 105, 0.06);
+      --privacy-ink: #174132;
+      --privacy-bg: rgba(21, 128, 92, 0.07);
+      --privacy-line: rgba(21, 128, 92, 0.22);
+      --privacy-link: #0f684a;
+      color-scheme: light;
+    }
+
+    html[data-theme="midnight"] {
+      --bg: #080d16;
+      --bg-alt: #0d1421;
+      --surface: #111a2b;
+      --surface-soft: rgba(216, 232, 255, 0.05);
+      --ink: #eef4fc;
+      --muted: #93a5bf;
+      --line: rgba(216, 232, 255, 0.11);
+      --line-strong: rgba(216, 232, 255, 0.22);
+      --accent: #68b8f6;
+      --accent-ink: #071322;
+      --accent-soft: rgba(104, 184, 246, 0.12);
+      --accent-line: rgba(104, 184, 246, 0.36);
+      --ambient: rgba(104, 184, 246, 0.12);
+      --shadow-media: 0 28px 70px -24px rgba(0, 0, 0, 0.82);
+      --nav-bg: rgba(8, 13, 22, 0.84);
+      --notice-bg: rgba(104, 184, 246, 0.07);
+      --privacy-ink: #d4e8e1;
+      --privacy-bg: rgba(45, 166, 132, 0.08);
+      --privacy-line: rgba(45, 166, 132, 0.25);
+      --privacy-link: #87ddc2;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
-      background:
-        radial-gradient(900px 480px at 50% -10%, rgba(6, 182, 212, 0.16), transparent 60%),
-        radial-gradient(600px 400px at 90% 25%, rgba(139, 92, 246, 0.12), transparent 60%),
-        var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-      min-height: 100vh;
+      padding: 0;
+      overflow-x: clip;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--dur-theme) var(--ease-out), color var(--dur-theme) var(--ease-out);
+      scroll-behavior: smooth;
     }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
-    nav {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; margin-bottom: 48px; flex-wrap: wrap;
+
+    body {
+      background-image: radial-gradient(760px 440px at 78% 0%, var(--ambient), transparent 68%);
+      background-repeat: no-repeat;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
-    .brand img { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); }
-    .nav-links { display: flex; gap: 18px; font-size: 14px; }
-    .nav-links a { color: var(--muted); text-decoration: none; }
-    .nav-links a:hover { color: var(--text); }
-    .hero { text-align: center; padding: 24px 0 40px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 12px; font-weight: 600; color: #67e8f9;
-      background: rgba(6, 182, 212, 0.12);
-      border: 1px solid rgba(6, 182, 212, 0.3);
-      padding: 5px 14px; border-radius: 999px; margin-bottom: 20px;
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
     }
-    h1 {
-      font-size: clamp(32px, 5.5vw, 52px); line-height: 1.15;
-      margin: 0 0 16px; letter-spacing: -0.02em;
+
+    a {
+      color: inherit;
+      text-decoration: none;
     }
-    .sub {
-      color: var(--muted); font-size: 16px; max-width: 620px; margin: 0 auto 28px;
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 8px;
     }
-    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 13px 22px; border-radius: 14px; font-weight: 600; font-size: 14px;
-      text-decoration: none; transition: transform .15s ease, opacity .15s ease;
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4vw, 40px);
     }
-    .btn:active { transform: scale(.97); }
+
+    /* Sticky minimal nav */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      transition: background-color var(--dur-theme) var(--ease-out), border-color var(--dur-theme) var(--ease-out);
+    }
+
+    .nav-inner {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.015em;
+      flex-shrink: 0;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      transition: color var(--dur-fast) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background-color: var(--surface-soft);
+      color: var(--ink);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-bottom: 1px solid var(--line);
+      background-color: var(--bg-alt);
+      padding: 14px clamp(20px, 4vw, 40px) 18px;
+    }
+
+    .mobile-drawer.open {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mobile-drawer a {
+      font-size: 15px;
+      color: var(--ink);
+      padding-block: 4px;
+    }
+
+    /* Buttons (single primary style) */
     .btn-primary {
-      background: linear-gradient(135deg, #22d3ee, #06b6d4); color: #09090b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      font-size: 15px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), background-color var(--dur-theme) var(--ease-out), color var(--dur-theme) var(--ease-out);
     }
-    .btn-ghost {
-      background: rgba(255,255,255,0.06); color: var(--text);
-      border: 1px solid var(--border);
+
+    .btn-primary:active {
+      transform: scale(0.97);
     }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px; margin-top: 32px;
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-soft);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-theme) var(--ease-out);
     }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 20px;
+
+    .btn-secondary:active {
+      transform: scale(0.97);
     }
-    .card h3 { margin: 0 0 8px; font-size: 16px; }
-    .card p { margin: 0; font-size: 14px; color: var(--muted); }
-    .privacy-box {
-      margin-top: 36px; padding: 20px 24px; border-radius: 18px;
-      background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);
-      font-size: 14px; color: #d1fae5;
+
+    .btn-compact {
+      padding: 9px 16px;
+      font-size: 14px;
     }
-    .privacy-box a { color: #6ee7b7; }
+
+    /* Hero Stage */
+    .hero {
+      padding-block: clamp(36px, 5vw, 64px) clamp(56px, 7vw, 88px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: clamp(32px, 5vw, 64px);
+      align-items: center;
+      min-height: calc(100svh - 68px);
+      max-height: 820px;
+    }
+
+    .hero-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .hero-version {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 13px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-line);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: color var(--dur-theme) var(--ease-out), background-color var(--dur-theme) var(--ease-out), border-color var(--dur-theme) var(--ease-out);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    .hero-lead {
+      margin: 0;
+      font-size: clamp(16px, 1.5vw, 18px);
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 44ch;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .hero-facts {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive theme switcher anchored directly to the real app visual */
+    .theme-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .theme-strip-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background-color: var(--surface-soft);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-theme) var(--ease-out);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-btn[aria-pressed="true"] {
+      border-color: var(--accent-line);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+    }
+
+    .hero-stage {
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .phone-frame {
+      width: min(300px, 78vw);
+      border-radius: 34px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background-color: var(--surface);
+      box-shadow: var(--shadow-media);
+      position: relative;
+      transition: border-color var(--dur-theme) var(--ease-out), box-shadow var(--dur-theme) var(--ease-out);
+    }
+
+    .phone-frame img {
+      width: 100%;
+      aspect-ratio: 520 / 1125;
+      object-fit: cover;
+      transition: opacity var(--dur-med) var(--ease-out);
+    }
+
+    .img-fade {
+      opacity: 0.25;
+    }
+
+    /* Section base */
+    .band {
+      padding-block: clamp(64px, 8vw, 108px);
+      border-top: 1px solid var(--line);
+      transition: border-color var(--dur-theme) var(--ease-out);
+    }
+
+    .band-alt {
+      background-color: var(--bg-alt);
+      transition: background-color var(--dur-theme) var(--ease-out);
+    }
+
+    .section-head {
+      max-width: 58ch;
+      margin-bottom: clamp(32px, 4.5vw, 52px);
+    }
+
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      overflow-wrap: break-word;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Section 2: Alternating Editorial Split (Poster + Direct Save) */
+    .split-band {
+      display: grid;
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      gap: clamp(32px, 5vw, 72px);
+      align-items: center;
+    }
+
+    .poster-frame {
+      width: min(330px, 86vw);
+      margin-inline: auto;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background-color: var(--surface);
+      box-shadow: var(--shadow-media);
+    }
+
+    .poster-frame img {
+      width: 100%;
+      aspect-ratio: 520 / 924;
+      object-fit: cover;
+      transition: opacity var(--dur-med) var(--ease-out);
+    }
+
+    .split-copy h2 {
+      margin: 0 0 14px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+    }
+
+    .split-copy p {
+      margin: 0 0 22px;
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 48ch;
+      line-height: 1.7;
+    }
+
+    .fact-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .fact-list li {
+      padding-block: 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      font-size: 15px;
+    }
+
+    .fact-list strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .fact-list span {
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section 3: Real Android Widgets Showcase (ratio-matched alternating editorial rows) */
+    .widget-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(24px, 3vw, 36px);
+    }
+
+    .widget-row {
+      display: grid;
+      gap: clamp(20px, 3vw, 32px);
+      align-items: start;
+    }
+
+    .widget-row-a {
+      grid-template-columns: minmax(0, 1.39fr) minmax(0, 1fr);
+    }
+
+    .widget-row-b {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    .widget-item {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .widget-media {
+      border-radius: 22px;
+      overflow: hidden;
+      transition: transform var(--dur-med) var(--ease-out);
+      box-shadow: var(--shadow-media);
+    }
+
+    .widget-media img {
+      width: 100%;
+      height: auto;
+    }
+
+    .widget-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 15px;
+    }
+
+    .widget-caption strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .widget-caption span {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Section 4: Calm Hairline Feature Ledger */
+    .ledger {
+      border-top: 1px solid var(--line);
+    }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+      gap: 16px 40px;
+      padding-block: clamp(22px, 3vw, 30px);
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+
+    .ledger-row h3 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .ledger-row p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 58ch;
+    }
+
+    /* Section 5: 3-step install guide + honest beta note */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(20px, 3vw, 36px);
+      margin-bottom: 32px;
+    }
+
+    .step {
+      padding-top: 18px;
+      border-top: 2px solid var(--accent-line);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .step p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .beta-note {
+      padding: 18px 22px;
+      border-radius: var(--radius-md);
+      background-color: var(--notice-bg);
+      border: 1px solid var(--accent-line);
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px 24px;
+    }
+
+    .beta-note p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--muted);
+    }
+
+    .beta-note strong {
+      color: var(--ink);
+    }
+
+    .privacy-band {
+      margin-top: 16px;
+      padding: 18px 22px;
+      border-radius: var(--radius-md);
+      background-color: var(--privacy-bg);
+      border: 1px solid var(--privacy-line);
+      color: var(--privacy-ink);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .privacy-band a {
+      color: var(--privacy-link);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background-color: var(--surface-soft);
+    }
+
+    /* Footer */
     footer {
-      margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-      font-size: 13px; color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding-block: 32px 44px;
     }
-    footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--text); }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px 28px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a {
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+
+    /* Pointer-gated hover motion */
+    @media (hover: hover) and (pointer: fine) {
+      .nav-links a:hover,
+      .footer-links a:hover {
+        color: var(--ink);
+      }
+      .btn-primary:hover {
+        opacity: 0.92;
+        transform: translateY(-1px);
+      }
+      .btn-secondary:hover {
+        border-color: var(--line-strong);
+        transform: translateY(-1px);
+      }
+      .widget-media:hover {
+        transform: translateY(-3px);
+      }
+    }
+
+    /* Responsive layout */
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        max-height: none;
+        padding-top: 32px;
+      }
+      .hero-copy {
+        align-items: flex-start;
+      }
+      .split-band {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .poster-frame {
+        order: 2;
+      }
+      .widget-row-a,
+      .widget-row-b {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .ledger-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      .steps-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .nav-menu-btn {
+        display: inline-flex;
+      }
+      .phone-frame {
+        width: min(280px, 76vw);
+      }
+      .theme-strip-label {
+        width: 100%;
+        margin-right: 0;
+      }
+      .theme-btn {
+        padding: 6px 11px;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      html, body {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 120ms !important;
+        transition-property: opacity, background-color, border-color, color !important;
+      }
+      .btn-primary:hover,
+      .btn-secondary:hover,
+      .widget-media:hover,
+      .btn-primary:active,
+      .btn-secondary:active,
+      .theme-btn:active {
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <a class="brand" href="./">
-        <img src="./icon-512.png" alt="Chrono App Icon" />
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <img src="./icon-512.png" alt="Chrono" width="34" height="34" />
         <span>Chrono</span>
       </a>
-      <div class="nav-links">
-        <a id="nav-download-link" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">ดาวน์โหลด</a>
-        <a href="./privacy.html">Privacy Policy</a>
-        <a href="./terms.html">Terms</a>
-        <a href="https://github.com/XinnokXD/chrono">GitHub</a>
-      </div>
-    </nav>
 
-    <section class="hero">
-      <div id="hero-version-pill" class="pill">● v2.0.0-beta.13 • Android APK • Offline-First • ฟรี ไม่มีโฆษณา</div>
-      <h1>จัดการตารางเรียน งาน<br />สอบ โฟกัส และ GPA ในแอปเดียว</h1>
-      <p class="sub">
-        <strong>Chrono</strong> คือแอปตารางเรียนสำหรับนักศึกษาและนักเรียน รองรับการใช้งานแบบ Offline 100%
-        ปรับแต่งธีมได้ 13 แบบ 9 ฉาก พร้อม AI ช่วยจัดตารางและจดคะแนน โหมดโฟกัส + Dynamic Island + เพลงโฟกัส วิดเจ็ตหน้าโฮม 4 แบบ และซิงก์ Google Drive ส่วนตัว
-      </p>
-      <div class="cta-row">
-        <a id="hero-download-btn" class="btn btn-primary" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">
-          ดาวน์โหลด Chrono v2.0 beta.13 (APK)
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/XinnokXD/chrono/releases">
-          ดูบันทึกเวอร์ชันทั้งหมด
-        </a>
-      </div>
-    </section>
+      <nav class="nav-links" aria-label="เมนูหลัก">
+        <a href="#schedule">ตารางเต็ม</a>
+        <a href="#widgets">วิดเจ็ต</a>
+        <a href="#features">ความสามารถ</a>
+        <a href="#install">วิธีติดตั้ง</a>
+      </nav>
 
-    <section class="grid">
-      <div class="card">
-        <h3>🎨 ปรับแต่งธีม &amp; Liquid Glass</h3>
-        <p>เลือกได้ 13 พาเลตสี 9 ฉากบรรยากาศทั้งโหมดมืดและสว่าง พร้อมระดับกระจก Standard / Frosted / Liquid Glass</p>
+      <div class="nav-actions">
+        <a id="nav-download-btn" class="btn-primary btn-compact" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">ดาวน์โหลด</a>
+        <button id="menu-toggle" class="nav-menu-btn" type="button" aria-label="เปิดเมนู" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
       </div>
-      <div class="card">
-        <h3>✨ AI ช่วยจัดตาราง &amp; จดคะแนน</h3>
-        <p>วางข้อความหรือตารางเรียนให้แยกคาบ งาน และบันทึกคะแนนเก็บอัตโนมัติ (ใช้ได้ทั้งแบบออฟไลน์และ AI Cloud ไม่ต้องตั้งค่า API)</p>
-      </div>
-      <div class="card">
-        <h3>🧩 วิดเจ็ตหน้าโฮม Android 4 แบบ</h3>
-        <p>ตารางเรียนวันนี้, วิชาถัดไป 2×2, เช็กลิสต์งานด่วน และนับถอยหลังวันสอบ 2×2 สีซิงค์ตามธีมและปรับความโปร่งใสได้</p>
-      </div>
-      <div class="card">
-        <h3>⏳ โหมดโฟกัส, Island &amp; เพลง</h3>
-        <p>จับเวลา Pomodoro พร้อมแถบแจ้งเตือนเวลาแบบ Dynamic Island และเสียง/เพลงโฟกัสทั้งออฟไลน์และออนไลน์</p>
-      </div>
-      <div class="card">
-        <h3>🖼️ ตารางเต็ม, บันทึก PNG &amp; QR</h3>
-        <p>ดูตารางเต็ม 5/7 วันคมชัด บันทึกภาพโปสเตอร์ PNG และ QR Code ลงคลังรูปภาพเครื่องโดยตรง (Pictures/Chrono)</p>
-      </div>
-      <div class="card">
-        <h3>☁️ ซิงก์ Google Drive ส่วนตัว</h3>
-        <p>เข้าสู่ระบบด้วยบัญชี Google เพื่อสำรองข้อมูลอัตโนมัติในพื้นที่เฉพาะแอป (<code>appDataFolder</code>) เปลี่ยนเครื่องกู้คืนได้ทันที</p>
-      </div>
-    </section>
-
-    <div class="privacy-box">
-      <strong>🔒 ความเป็นส่วนตัว 100%:</strong> Chrono ไม่มีเซิร์ฟเวอร์กลาง ไม่เก็บข้อมูลส่วนตัวของคุณ ไม่แสดงโฆษณา
-      และขอสิทธิ์ Google Drive เฉพาะ <code>drive.appdata</code> ซึ่งเข้าถึงได้เฉพาะไฟล์สำรองของ Chrono เองเท่านั้น
-      อ่านรายละเอียดเพิ่มเติมได้ที่ <a href="./privacy.html">นโยบายความเป็นส่วนตัว (Privacy Policy)</a>
     </div>
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="เมนูมือถือ">
+      <a href="#schedule">ตารางเต็ม &amp; บันทึกรูป</a>
+      <a href="#widgets">วิดเจ็ตหน้าโฮม 4 แบบ</a>
+      <a href="#features">ความสามารถทั้งหมด</a>
+      <a href="#install">วิธีติดตั้ง</a>
+      <a href="./privacy.html">Privacy Policy</a>
+    </nav>
+  </header>
 
-    <footer>
-      <div>© 2026 Chrono (<code>app.chrono.study</code>) • ติดต่อ: <a href="mailto:xinnok5658@gmail.com">xinnok5658@gmail.com</a></div>
-      <div style="display:flex;gap:16px;">
+  <main id="top">
+    <!-- Section 1: Stage Hero with live theme switcher -->
+    <section class="container hero">
+      <div class="hero-copy">
+        <span id="hero-version-pill" class="hero-version">v2.0.0-beta.13 สำหรับ Android</span>
+        <h1>ตารางเรียน งาน สอบ<br />และคะแนนเก็บ<br />ครบในแอปเดียว</h1>
+        <p class="hero-lead">
+          ออกแบบให้ใช้งานได้แบบออฟไลน์ 100% ไม่มีโฆษณา ปรับธีมและวิดเจ็ตหน้าโฮมได้ตามสไตล์คุณ พร้อมซิงก์ข้อมูลส่วนตัวผ่าน Google Drive
+        </p>
+
+        <div class="hero-cta-row">
+          <a id="hero-download-btn" class="btn-primary" href="./downloads/Chrono-v2.0-beta.13.apk" download="Chrono-v2.0-beta.13.apk">
+            ดาวน์โหลด APK (5.4 MB)
+          </a>
+          <a id="hero-release-link" class="btn-secondary" href="https://github.com/XinnokXD/chrono/releases/tag/v2.0.0-beta.13">
+            บันทึกเวอร์ชัน
+          </a>
+        </div>
+
+        <p class="hero-facts">Android 5.1 ขึ้นไป • ฟรีไม่มีโฆษณา • อัปเดตทับได้ข้อมูลเดิมไม่หาย</p>
+
+        <div class="theme-strip" role="group" aria-label="ลองเปลี่ยนธีมตัวอย่าง">
+          <span class="theme-strip-label">ลองเปลี่ยนธีม</span>
+          <button class="theme-btn" type="button" data-set-theme="obsidian" aria-pressed="true">
+            <span class="swatch" style="background:#f5b74c;"></span>
+            <span>Obsidian</span>
+          </button>
+          <button class="theme-btn" type="button" data-set-theme="sakura" aria-pressed="false">
+            <span class="swatch" style="background:#d94c82;"></span>
+            <span>Sakura</span>
+          </button>
+          <button class="theme-btn" type="button" data-set-theme="midnight" aria-pressed="false">
+            <span class="swatch" style="background:#68b8f6;"></span>
+            <span>Midnight</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <div class="phone-frame">
+          <img id="hero-shot" src="./assets/hero-obsidian.webp" alt="หน้าจอตารางเรียนเต็มสัปดาห์ในแอป Chrono v2.0" width="520" height="1125" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Alternating Editorial Split (Poster + Direct Gallery Save) -->
+    <section id="schedule" class="band band-alt">
+      <div class="container split-band">
+        <div class="poster-frame">
+          <img id="poster-shot" src="./assets/poster-obsidian.webp" alt="ตัวอย่างภาพโปสเตอร์ตารางเรียนขนาด 1080×1920 ที่บันทึกจากแอป Chrono" width="520" height="924" loading="lazy" />
+        </div>
+
+        <div class="split-copy">
+          <h2>ตารางเต็มคมชัด บันทึกลงเครื่องได้ในแตะเดียว</h2>
+          <p>
+            สลับมุมมองรายวันกับตารางเต็ม 5 หรือ 7 วันได้ทันที รหัสวิชา 6 หลักแสดงครบไม่ถูกตัด พร้อมบันทึกโปสเตอร์ PNG และรูป QR Code ลงอัลบั้ม <code>Pictures/Chrono/</code> โดยตรง ไม่ต้องผ่านหน้าต่างแชร์
+          </p>
+
+          <ul class="fact-list">
+            <li>
+              <strong>ขนาดภาพโปสเตอร์</strong>
+              <span>1080 × 1920 PNG</span>
+            </li>
+            <li>
+              <strong>ตำแหน่งจัดเก็บในเครื่อง</strong>
+              <span>Pictures/Chrono/</span>
+            </li>
+            <li>
+              <strong>ธีมและฉากบรรยากาศ</strong>
+              <span>13 พาเลต • 9 ฉาก • 3 ระดับกระจก</span>
+            </li>
+            <li>
+              <strong>การแชร์ตารางให้เพื่อน</strong>
+              <span>QR Code ออฟไลน์ + ตรวจคาบชน</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: All 4 Real Android Widget Previews -->
+    <section id="widgets" class="band">
+      <div class="container">
+        <div class="section-head">
+          <h2>วิดเจ็ตหน้าโฮม Android 4 แบบ</h2>
+          <p>เช็กคาบเรียนปัจจุบัน นับถอยหลังวิชาถัดไป ติ๊กงานเสร็จ และดูวันสอบได้จากหน้าจอหลัก สีซิงค์ตามธีมในแอปพร้อมตัวเลือกพื้นหลังโปร่งใส</p>
+        </div>
+
+        <div class="widget-stack">
+          <div class="widget-row widget-row-a">
+            <figure class="widget-item">
+              <div class="widget-media">
+                <img src="./assets/widget-schedule.webp" alt="วิดเจ็ตตารางเรียนวันนี้ 4×3" width="700" height="503" loading="lazy" />
+              </div>
+              <figcaption class="widget-caption">
+                <strong>ตารางเรียนวันนี้</strong>
+                <span>4 × 3</span>
+              </figcaption>
+            </figure>
+
+            <figure class="widget-item">
+              <div class="widget-media">
+                <img src="./assets/widget-mini.webp" alt="วิดเจ็ตวิชาถัดไปขนาด Mini 2×2" width="440" height="440" loading="lazy" />
+              </div>
+              <figcaption class="widget-caption">
+                <strong>วิชาถัดไป</strong>
+                <span>2 × 2</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="widget-row widget-row-b">
+            <figure class="widget-item">
+              <div class="widget-media">
+                <img src="./assets/widget-exam.webp" alt="วิดเจ็ตนับถอยหลังวันสอบ 2×2" width="440" height="440" loading="lazy" />
+              </div>
+              <figcaption class="widget-caption">
+                <strong>นับถอยหลังวันสอบ</strong>
+                <span>2 × 2</span>
+              </figcaption>
+            </figure>
+
+            <figure class="widget-item">
+              <div class="widget-media">
+                <img src="./assets/widget-tasks.webp" alt="วิดเจ็ตเช็กลิสต์งานด่วน 4×2" width="700" height="350" loading="lazy" />
+              </div>
+              <figcaption class="widget-caption">
+                <strong>เช็กลิสต์งานด่วน</strong>
+                <span>4 × 2</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Calm Hairline Feature Ledger -->
+    <section id="features" class="band band-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>เครื่องมือเรียนที่ออกแบบมาให้จบในที่เดียว</h2>
+          <p>ทุกฟีเจอร์ทำงานได้ทันทีโดยไม่ต้องสมัครบัญชีและไม่ต้องเสียเวลาตั้งค่า API Key</p>
+        </div>
+
+        <div class="ledger">
+          <div class="ledger-row">
+            <h3>AI ช่วยจัดตารางและจดคะแนน</h3>
+            <p>พิมพ์หรือวางข้อความภาษาไทย-อังกฤษเพื่อแยกคาบเรียน เพิ่มงาน หรือบันทึกคะแนนเก็บและคะแนนสอบ พร้อมตรวจจับรายการซ้ำและเวลาเรียนชนก่อนบันทึก</p>
+          </div>
+          <div class="ledger-row">
+            <h3>โหมดโฟกัส, Dynamic Island และเสียงประกอบ</h3>
+            <p>จับเวลาแบบ Pomodoro (25/5, 50/10, 15/3) แสดงเวลาลอยเหนือหน้าจอขณะสลับไปแอปอื่น และเปิดเสียงบรรยากาศออฟไลน์หรือเพลย์ลิสต์โฟกัสออนไลน์ได้ในตัว</p>
+          </div>
+          <div class="ledger-row">
+            <h3>หลายเทอม, คะแนนเก็บ และคำนวณ GPA</h3>
+            <p>แยกตารางเรียน งาน คะแนน และเกรดของแต่ละเทอมออกจากกันชัดเจน คำนวณ GPA รายเทอมและ GPAX สะสมอัตโนมัติ พร้อมบันทึกโน้ตและลิงก์ประจำวิชาใน Course Hub</p>
+          </div>
+          <div class="ledger-row">
+            <h3>สำรองข้อมูลส่วนตัวบน Google Drive</h3>
+            <p>ผูกบัญชี Google เพื่อสำรองข้อมูลลงพื้นที่เฉพาะแอป (<code>drive.appdata</code>) เมื่อเปลี่ยนเครื่องหรือติดตั้งใหม่ก็กู้คืนตารางและคะแนนทั้งหมดได้ทันที</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: 3-Step Install + Honest Beta Note + Privacy Statement -->
+    <section id="install" class="band">
+      <div class="container">
+        <div class="section-head">
+          <h2>เริ่มใช้งานได้ใน 3 ขั้นตอน</h2>
+          <p>ไฟล์ APK เซ็นด้วยคีย์เดียวกับเวอร์ชันก่อนหน้า ติดตั้งทับเพื่ออัปเดตได้ทันที</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>ดาวน์โหลดไฟล์ APK</h3>
+            <p>กดปุ่มดาวน์โหลดด้านบนเพื่อรับไฟล์ <span id="install-apk-name">Chrono-v2.0-beta.13.apk</span> ขนาด 5.4 MB</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>เปิดไฟล์และกดติดตั้ง</h3>
+            <p>หาก Android ถามสิทธิ์ให้กดอนุญาต “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง (ลงทับเวอร์ชันเดิมได้)</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>เปิดใช้งานและรับอัปเดต</h3>
+            <p>ใช้งานออฟไลน์ได้ทันที หรือผูก Google Drive เพื่อสำรองข้อมูล โดยตัวแอปจะแจ้งเตือนเมื่อมีเวอร์ชัน beta ใหม่</p>
+          </div>
+        </div>
+
+        <div class="beta-note">
+          <p>
+            <strong>หมายเหตุช่วง Open Beta:</strong> หากกดเชื่อมต่อ Google Drive แล้วพบหน้าคำเตือน “Google ยังไม่ได้ยืนยันแอปนี้” ให้กด <strong>ขั้นสูง → ไปที่ Chrono</strong> ได้ตามปกติระหว่างรอการยืนยันแบรนด์จาก Google
+          </p>
+          <a class="btn-secondary btn-compact" href="https://github.com/XinnokXD/chrono/issues">แจ้งบั๊ก / เสนอฟีเจอร์</a>
+        </div>
+
+        <div class="privacy-band">
+          <strong>ความเป็นส่วนตัว:</strong> Chrono (<code>app.chrono.study</code>) ไม่มีเซิร์ฟเวอร์กลาง ไม่ขายข้อมูลส่วนตัว และไม่แสดงโฆษณา สิทธิ์ Google Drive ที่ขอคือ <code>drive.appdata</code> ซึ่งเข้าถึงได้เฉพาะไฟล์สำรองของ Chrono เท่านั้น อ่านรายละเอียดเพิ่มเติมได้ที่
+          <a href="./privacy.html">Privacy Policy</a> และ <a href="./terms.html">Terms of Service</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 Chrono (<code>app.chrono.study</code>) • ติดต่อ <a href="mailto:xinnok5658@gmail.com">xinnok5658@gmail.com</a></div>
+      <div class="footer-links">
         <a href="./privacy.html">Privacy Policy</a>
         <a href="./terms.html">Terms of Service</a>
-        <a href="https://github.com/XinnokXD/chrono/issues">แจ้งปัญหา / เสนอฟีเจอร์</a>
+        <a href="https://github.com/XinnokXD/chrono">GitHub</a>
+        <a href="https://github.com/XinnokXD/chrono/issues">Issues</a>
       </div>
-    </footer>
-  </div>
+    </div>
+  </footer>
+
   <script>
+    const ASSETS = {
+      obsidian: {
+        hero: './assets/hero-obsidian.webp',
+        poster: './assets/poster-obsidian.webp',
+      },
+      sakura: {
+        hero: './assets/hero-sakura.webp',
+        poster: './assets/poster-sakura.webp',
+      },
+      midnight: {
+        hero: './assets/hero-obsidian.webp',
+        poster: './assets/poster-obsidian.webp',
+      },
+    };
+
+    const heroShot = document.getElementById('hero-shot');
+    const posterShot = document.getElementById('poster-shot');
+    const themeBtns = document.querySelectorAll('[data-set-theme]');
+
+    function swapImg(el, nextSrc) {
+      if (!el || el.dataset.currentSrc === nextSrc) return;
+      el.dataset.currentSrc = nextSrc;
+      el.classList.add('img-fade');
+      window.setTimeout(() => {
+        el.src = nextSrc;
+        el.classList.remove('img-fade');
+      }, 110);
+    }
+
+    function applyTheme(name) {
+      if (!ASSETS[name]) return;
+      document.documentElement.dataset.theme = name;
+      themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setTheme === name)));
+      swapImg(heroShot, ASSETS[name].hero);
+      swapImg(posterShot, ASSETS[name].poster);
+    }
+
+    heroShot.dataset.currentSrc = ASSETS.obsidian.hero;
+    posterShot.dataset.currentSrc = ASSETS.obsidian.poster;
+    themeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+    });
+
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    if (menuToggle && mobileDrawer) {
+      menuToggle.addEventListener('click', () => {
+        const open = mobileDrawer.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+      });
+      mobileDrawer.querySelectorAll('a').forEach((a) => {
+        a.addEventListener('click', () => {
+          mobileDrawer.classList.remove('open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    // Keep landing page version & download links automatically synced with GitHub Latest release
     fetch('https://api.github.com/repos/XinnokXD/chrono/releases/latest')
       .then((r) => (r.ok ? r.json() : null))
       .then((rel) => {
         if (!rel || !rel.tag_name) return;
         const ver = rel.tag_name.replace(/^v/i, '');
         const apk = Array.isArray(rel.assets) ? rel.assets.find((a) => /\.apk$/i.test(a.name || '')) : null;
-        const url = apk?.browser_download_url || '';
         const pill = document.getElementById('hero-version-pill');
         const btn = document.getElementById('hero-download-btn');
-        const nav = document.getElementById('nav-download-link');
-        if (pill) pill.textContent = `● v${ver} • Android APK • Offline-First • ฟรี ไม่มีโฆษณา`;
-        if (btn) {
-          if (url) btn.href = url;
-          btn.textContent = `ดาวน์โหลด Chrono v${ver.replace(/^2\.0\.0-/, '2.0 ')} (APK)`;
+        const navBtn = document.getElementById('nav-download-btn');
+        const relLink = document.getElementById('hero-release-link');
+        const apkNameEl = document.getElementById('install-apk-name');
+        if (pill) pill.textContent = `v${ver} สำหรับ Android`;
+        if (relLink && rel.html_url) relLink.href = rel.html_url;
+        if (apk?.browser_download_url) {
+          if (btn) btn.href = apk.browser_download_url;
+          if (navBtn) navBtn.href = apk.browser_download_url;
+          if (apkNameEl && apk.name) apkNameEl.textContent = apk.name;
         }
-        if (nav && url) nav.href = url;
       })
       .catch(() => {});
   </script>
