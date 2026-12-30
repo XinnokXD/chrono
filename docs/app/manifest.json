@@ -1,0 +1,57 @@
+{
+  "name": "Chrono — ตารางเรียน งาน และกิจกรรม",
+  "short_name": "Chrono",
+  "description": "เว็บแอปจัดการตารางเรียน งานที่ต้องทำ และกิจกรรมส่วนตัวแบบ Mobile-First รองรับการใช้งาน Offline",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "th",
+  "dir": "ltr",
+  "categories": ["education", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ตารางเรียนวันนี้",
+      "short_name": "ตารางเรียน",
+      "description": "เปิดดูตารางเรียนประจำวัน",
+      "url": "./index.html#schedule",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "งานและกิจกรรม",
+      "short_name": "งาน/กิจกรรม",
+      "description": "จัดการการบ้านและกิจกรรมที่ต้องทำ",
+      "url": "./index.html#tasks",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

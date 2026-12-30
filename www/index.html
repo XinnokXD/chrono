@@ -18,6 +18,7 @@
   <!-- App Icons -->
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
 
   <!-- Bundled Offline Fonts: IBM Plex Sans Thai + JetBrains Mono -->
@@ -604,7 +605,7 @@
                 <input id="focus-keep-screen-on" type="checkbox" class="w-4 h-4 rounded" />
                 <span>เปิดจอค้าง</span>
               </label>
-              <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+              <label id="focus-island-wrap" class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
                 <input id="focus-island-toggle" type="checkbox" class="w-4 h-4 rounded" />
                 <span>แคปซูลลอย (Island)</span>
               </label>
@@ -2148,6 +2149,7 @@
   </div>
 
   <!-- Application Core & Focused Features -->
+  <script src="./pwa-web.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./features-v14.js" defer></script>
   <script src="./features-v16.js" defer></script>

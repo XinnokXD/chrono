@@ -2928,8 +2928,85 @@ html[data-mode='light'] .v20-cloud-save.is-cached {
   color: #047857;
 }
 
+/* Web / iOS PWA Platform Adaptations */
+html[data-platform='ios'] [data-v20-studio='widgets'],
+html[data-platform='web'] [data-v20-studio='widgets'],
+html[data-platform='ios'] #focus-island-wrap,
+html[data-platform='web'] #focus-island-wrap,
+html[data-platform='ios'] #update-available-banner,
+html[data-platform='web'] #update-available-banner {
+  display: none !important;
+}
 
-
-
-
-
+.ios-a2hs-tip {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + var(--safe-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 24px));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--paper, #14161b) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--accent, #f5b74c) 35%, var(--border, rgba(255, 255, 255, 0.14)));
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
+  color: var(--ink, #f5f2eb);
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ios-a2hs-tip.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+}
+.ios-a2hs-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+}
+.ios-a2hs-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.35;
+}
+.ios-a2hs-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink, #f5f2eb);
+}
+.ios-a2hs-text span {
+  font-size: 11px;
+  color: var(--muted, #a1a1aa);
+}
+#ios-a2hs-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  background: var(--soft, rgba(255, 255, 255, 0.06));
+  color: var(--muted, #a1a1aa);
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ios-a2hs-tip {
+    transition-property: opacity;
+  }
+  .ios-a2hs-tip.is-hidden {
+    transform: translateX(-50%);
+  }
+}

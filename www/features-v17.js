@@ -2483,6 +2483,13 @@
       }
     }
 
+    if (window.ChronoPWA?.shareOrDownloadPng) {
+      const outcome = await window.ChronoPWA.shareOrDownloadPng(dataUrl, filename, 'QR ตารางเรียน Chrono');
+      if (outcome === 'shared') core.showToast('เลือก “บันทึกรูปภาพ” เพื่อเก็บ QR ลงเครื่องได้เลย', 'emerald');
+      else if (outcome === 'downloaded') core.showToast('บันทึกรูป QR ตารางเรียนแล้ว ✓', 'emerald');
+      return;
+    }
+
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = filename;

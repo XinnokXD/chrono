@@ -613,6 +613,13 @@
       }
     }
 
+    if (window.ChronoPWA?.shareOrDownloadPng) {
+      const outcome = await window.ChronoPWA.shareOrDownloadPng(dataUrl, filename, 'ตารางเรียน Chrono');
+      if (outcome === 'shared') core.showToast('เลือก “บันทึกรูปภาพ” เพื่อเก็บลงเครื่องได้เลย', 'emerald');
+      else if (outcome === 'downloaded') core.showToast(`ดาวน์โหลด ${filename} แล้ว`, 'emerald');
+      return;
+    }
+
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = filename;
@@ -1307,8 +1314,7 @@
     if (!core || !cfg) return;
 
     if (!isNativeGoogleDriveAvailable()) {
-      const ver = window.ChronoV16?.APP_VERSION ? `v${window.ChronoV16.APP_VERSION}` : 'v2.0';
-      core.showToast(`เข้าสู่ระบบด้วย Google ใช้งานได้บนแอป Android (Chrono ${ver})`, 'amber');
+      core.showToast('ซิงก์ Google Drive บนเว็บกำลังรอเปิดใช้งาน — ใช้ไฟล์สำรอง JSON หรือแอป Android ได้ก่อนครับ', 'amber');
       return;
     }
     if (driveSyncBusy) return;

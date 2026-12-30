@@ -189,6 +189,24 @@
     const core = C();
     if (!core || updateChecking) return;
 
+    // On Web / iOS PWA, updates arrive automatically via Service Worker (never show APK banner)
+    if (!core.isNativeAndroid?.()) {
+      const statusEl = core.$('#update-check-status');
+      const banner = core.$('#update-available-banner');
+      const badgeEl = core.$('#update-available-badge');
+      banner?.classList.add('hidden');
+      badgeEl?.classList.add('hidden');
+      if (statusEl) statusEl.textContent = `เว็บแอป v${APP_VERSION} • อัปเดตอัตโนมัติผ่าน PWA`;
+      if (manual) {
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration?.();
+          await reg?.update?.();
+        } catch {}
+        core.showToast(`เว็บแอปเป็นเวอร์ชันล่าสุดแล้ว (v${APP_VERSION}) ✓`, 'emerald');
+      }
+      return;
+    }
+
     if (!manual) {
       const cached = loadUpdateCache();
       if (cached && cached.checkedAt && Date.now() - cached.checkedAt < UPDATE_TTL_MS) {
