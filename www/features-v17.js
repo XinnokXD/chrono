@@ -855,17 +855,27 @@
 
   const FOCUS_AUDIO_STORAGE = 'chrono_focus_audio_v1';
   const FOCUS_ISLAND_STORAGE = 'chrono_focus_island_v1';
-  const CLOUD_PLAYLIST_URL = 'https://pub-f0e126f5c51e4c4a8570cfccb73ecf37.r2.dev/playlist.json';
+  const CLOUD_BASE_URL = 'https://pub-f0e126f5c51e4c4a8570cfccb73ecf37.r2.dev';
+  const CLOUD_PLAYLIST_URL = `${CLOUD_BASE_URL}/playlist.json`;
   const CLOUD_AUDIO_CACHE = 'chrono-flow-audio-v1';
   const FOCUS_SOUND_LABELS = {
     off: 'ปิดอยู่',
-    rain: '🌧️ ฝนตก',
-    brown: '🌊 โฟกัสลึก',
-    cafe: '☕ คาเฟ่',
-    lofi: '🎹 Lo-Fi',
-    cloud: '☁️ คลาวด์',
-    custom: '✨ เพลงฉัน',
+    rain: 'ฝนตก',
+    brown: 'โฟกัสลึก',
+    cafe: 'คาเฟ่',
+    lofi: 'Lo-Fi',
+    cloud: 'คลาวด์',
+    custom: 'เพลงฉัน',
   };
+
+  const DEFAULT_CLOUD_TRACKS = [
+    { id: 'midnight-study', title: 'Midnight Study', artist: 'ห้องสมุดยามค่ำ • Lo-Fi', mood: 'lofi', file: 'Midnight Study (3a3caf21).m4a' },
+    { id: 'rainy-night-study', title: 'Rainy Night Study', artist: 'ห้องอ่านหนังสือวันฝนตก', mood: 'rain', file: 'Rainy Night Study (343a25e4).m4a' },
+    { id: 'silent-focus', title: 'Silent Focus', artist: 'โฟกัสลึก • ติวสอบ', mood: 'focus', file: 'Silent Focus (14c6c8fc).m4a' },
+    { id: 'morning-light', title: 'Morning Light', artist: 'เช้าวันเรียนสบาย ๆ', mood: 'acoustic', file: 'Morning Light (a917fc4d).m4a' },
+    { id: 'sakura-breeze', title: 'Sakura Breeze', artist: 'คาเฟ่ฤดูซากุระ • Jazzhop', mood: 'cafe', file: 'Sakura Breeze (e9c5ce32).m4a' },
+    { id: 'whispering-calm', title: 'Whispering Calm', artist: 'พักสายตา • รีเซ็ตสมอง', mood: 'break', file: 'Whispering Calm (08027488).m4a' },
+  ];
 
   const focusAudio = {
     preset: 'off',
@@ -894,10 +904,33 @@
   function resolveCloudTrackUrl(track, baseUrl) {
     if (!track) return '';
     if (track.url && /^https?:\/\//i.test(track.url)) return track.url;
-    const base = String(baseUrl || CLOUD_PLAYLIST_URL.replace(/\/playlist\.json.*$/i, '')).replace(/\/+$/, '');
+    const base = String(baseUrl || CLOUD_BASE_URL).replace(/\/+$/, '');
     const file = String(track.file || '').replace(/^\/+/, '');
-    return file ? `${base}/${file}` : '';
+    if (!file) return '';
+    const encodedPath = file
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    return `${base}/${encodedPath}`;
   }
+
+  function normalizeCloudTracks(list, baseUrl) {
+    return (Array.isArray(list) ? list : [])
+      .map((tr, i) => {
+        const url = resolveCloudTrackUrl(tr, baseUrl);
+        return url ? {
+          id: String(tr.id || `tr-${i}`),
+          title: String(tr.title || tr.file || `Track ${i + 1}`).slice(0, 48),
+          artist: String(tr.artist || 'Chrono Flow').slice(0, 36),
+          mood: String(tr.mood || 'lofi'),
+          duration: Number(tr.duration) || 0,
+          url,
+        } : null;
+      })
+      .filter(Boolean);
+  }
+
+  focusAudio.cloudTracks = normalizeCloudTracks(DEFAULT_CLOUD_TRACKS, CLOUD_BASE_URL);
 
   function formatTrackDuration(sec) {
     const n = Number(sec);
@@ -929,38 +962,28 @@
       const res = await fetch(`${CLOUD_PLAYLIST_URL}?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      const base = json?.baseUrl || CLOUD_PLAYLIST_URL.replace(/\/playlist\.json.*$/i, '');
-      const list = Array.isArray(json?.tracks) ? json.tracks : [];
-      focusAudio.cloudTracks = list
-        .map((tr, i) => {
-          const url = resolveCloudTrackUrl(tr, base);
-          return url ? {
-            id: String(tr.id || `tr-${i}`),
-            title: String(tr.title || tr.file || `Track ${i + 1}`).slice(0, 48),
-            artist: String(tr.artist || 'Chrono Flow').slice(0, 32),
-            mood: String(tr.mood || 'lofi'),
-            duration: Number(tr.duration) || 0,
-            url,
-          } : null;
-        })
-        .filter(Boolean);
-      focusAudio.cloudStatus = focusAudio.cloudTracks.length ? 'ready' : 'empty';
-      try {
-        localStorage.setItem('chrono_cloud_playlist_cache', JSON.stringify(focusAudio.cloudTracks));
-      } catch {}
+      const base = json?.baseUrl || CLOUD_BASE_URL;
+      const parsed = normalizeCloudTracks(json?.tracks, base);
+      if (parsed.length) {
+        focusAudio.cloudTracks = parsed;
+        try {
+          localStorage.setItem('chrono_cloud_playlist_cache', JSON.stringify(parsed));
+        } catch {}
+      }
+      focusAudio.cloudStatus = 'ready';
     } catch {
-      // Offline / 404 fallback: try last saved playlist metadata if any
+      // If playlist.json is not uploaded yet or user is offline, use cached or built-in verified R2 catalog!
       try {
         const saved = JSON.parse(localStorage.getItem('chrono_cloud_playlist_cache') || '[]');
         if (Array.isArray(saved) && saved.length) {
           focusAudio.cloudTracks = saved;
-          focusAudio.cloudStatus = 'ready';
         } else {
-          focusAudio.cloudStatus = 'empty';
+          focusAudio.cloudTracks = normalizeCloudTracks(DEFAULT_CLOUD_TRACKS, CLOUD_BASE_URL);
         }
       } catch {
-        focusAudio.cloudStatus = 'empty';
+        focusAudio.cloudTracks = normalizeCloudTracks(DEFAULT_CLOUD_TRACKS, CLOUD_BASE_URL);
       }
+      focusAudio.cloudStatus = focusAudio.cloudTracks.length ? 'ready' : 'empty';
     }
     renderCloudPlaylistUI();
   }
@@ -995,7 +1018,7 @@
     if (!listEl) return;
     const esc = C()?.escapeHtml || ((s) => String(s ?? ''));
 
-    if (focusAudio.cloudStatus === 'loading') {
+    if (focusAudio.cloudStatus === 'loading' && !focusAudio.cloudTracks.length) {
       listEl.innerHTML = `<div class="v20-cloud-empty">กำลังดึงเพลย์ลิสต์จาก Cloudflare R2...</div>`;
       return;
     }
@@ -1003,6 +1026,11 @@
       listEl.innerHTML = `<div class="v20-cloud-empty">ยังไม่มีเพลงบนคลาวด์ หรือออฟไลน์อยู่ — ใช้เสียงบรรยากาศออฟไลน์ด้านบนได้ทันที</div>`;
       return;
     }
+
+    const playSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+    const pauseSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/></svg>';
+    const dlSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    const chkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
     listEl.innerHTML = focusAudio.cloudTracks
       .map((tr) => {
@@ -1012,14 +1040,14 @@
         return `
           <div class="v20-cloud-row ${isActive ? 'is-active' : ''}">
             <button type="button" class="v20-cloud-play" data-cloud-play="${esc(tr.id)}">
-              <span>${isActive && focusAudio.playing ? '❚❚' : '▶'}</span>
+              <span class="v20-cloud-play-ico">${isActive && focusAudio.playing ? pauseSvg : playSvg}</span>
               <span class="min-w-0 flex-1">
                 <div class="v20-cloud-title">${esc(tr.title)}</div>
                 <div class="v20-cloud-meta">${esc(tr.artist)}${dur ? ` • ${dur}` : ''}${isCached ? ' • ออฟไลน์พร้อม' : ''}</div>
               </span>
             </button>
             <button type="button" class="v20-cloud-save ${isCached ? 'is-cached' : ''}" data-cloud-cache="${esc(tr.id)}">
-              ${isCached ? '✓ เก็บแล้ว' : '⬇ เก็บไว้'}
+              ${isCached ? `${chkSvg}<span>เก็บแล้ว</span>` : `${dlSvg}<span>เก็บไว้</span>`}
             </button>
           </div>
         `;
@@ -1428,7 +1456,7 @@
     if (status) {
       const lbl =
         focusAudio.preset === 'cloud' && focusAudio.cloudTrackTitle
-          ? `☁️ ${focusAudio.cloudTrackTitle}`
+          ? focusAudio.cloudTrackTitle
           : FOCUS_SOUND_LABELS[focusAudio.preset] || 'ปิดอยู่';
       status.textContent = focusAudio.playing ? `${lbl} • ${focusAudio.volume}%` : lbl;
     }

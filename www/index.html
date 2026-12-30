@@ -614,12 +614,30 @@
 
             <div id="focus-audio-body" class="v20-audio-body hidden">
               <div class="v20-audio-presets" role="group" aria-label="เลือกเสียงประกอบโฟกัส">
-                <button type="button" data-focus-sound="off" class="v20-sound-chip active">🔇 ปิด</button>
-                <button type="button" data-focus-sound="rain" class="v20-sound-chip">🌧️ ฝนตก</button>
-                <button type="button" data-focus-sound="brown" class="v20-sound-chip">🌊 โฟกัสลึก</button>
-                <button type="button" data-focus-sound="cafe" class="v20-sound-chip">☕ คาเฟ่</button>
-                <button type="button" data-focus-sound="lofi" class="v20-sound-chip">🎹 Lo-Fi</button>
-                <button type="button" data-focus-sound="custom" class="v20-sound-chip">✨ เพลงฉัน</button>
+                <button type="button" data-focus-sound="off" class="v20-sound-chip active">
+                  <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+                  <span>ปิด</span>
+                </button>
+                <button type="button" data-focus-sound="rain" class="v20-sound-chip">
+                  <i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i>
+                  <span>ฝนตก</span>
+                </button>
+                <button type="button" data-focus-sound="brown" class="v20-sound-chip">
+                  <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+                  <span>โฟกัสลึก</span>
+                </button>
+                <button type="button" data-focus-sound="cafe" class="v20-sound-chip">
+                  <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+                  <span>คาเฟ่</span>
+                </button>
+                <button type="button" data-focus-sound="lofi" class="v20-sound-chip">
+                  <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+                  <span>Lo-Fi</span>
+                </button>
+                <button type="button" data-focus-sound="custom" class="v20-sound-chip">
+                  <i data-lucide="music" class="w-3.5 h-3.5"></i>
+                  <span>เพลงฉัน</span>
+                </button>
               </div>
 
               <div class="v20-audio-vol-row">
@@ -646,7 +664,10 @@
               <!-- Cloudflare R2 Cloud Playlist (Chrono Flow) -->
               <div id="focus-cloud-section" class="v20-cloud-box">
                 <div class="v20-cloud-head">
-                  <span class="text-[11px] font-bold">☁️ เพลงคลาวด์ (Chrono Flow)</span>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5" style="color:var(--accent);"></i>
+                    <span>เพลงคลาวด์ · Chrono Flow</span>
+                  </span>
                   <button id="btn-focus-cloud-refresh" type="button" class="v20-cloud-refresh">รีเฟรช</button>
                 </div>
                 <div id="focus-cloud-list" class="v20-cloud-list">
@@ -702,7 +723,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.9</span>
+          <span class="v20-version">Chrono · v2.0 beta.10</span>
         </header>
 
         <div class="v20-preferences">
@@ -815,7 +836,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.9</small>
+                <small id="v20-val-about">v2.0 beta.10</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1169,10 +1190,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.9</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.10</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.9 (Lab Engine)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.10 (Lab Engine)</p>
                 </div>
               </div>
               <button
@@ -1813,7 +1834,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.9</span>
+          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.10</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ

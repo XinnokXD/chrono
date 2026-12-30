@@ -403,9 +403,78 @@
       };
     }
 
+    function matchCourseFromLine(line, codeHint) {
+      const explicitCode = line.match(/\b([A-Z]{2,4}\d{3}|\d{6})\b/i);
+      if (explicitCode) return { code: explicitCode[1].toUpperCase(), matchedToken: explicitCode[1] };
+
+      // Check explicit "วิชา <token>" phrase (e.g. "วิชา AI", "วิชา Japan's Foreign Policy")
+      const subjMatch = line.match(/วิชา\s*([A-Za-z0-9ก-๙'’\-]{2,28})/i);
+      if (subjMatch) {
+        const token = subjMatch[1].trim();
+        const tLow = token.toLowerCase();
+        const hit = uniqueCourses.find(
+          (c) =>
+            String(c.code || '').toLowerCase() === tLow ||
+            String(c.code || '').toLowerCase().startsWith(tLow) ||
+            String(c.name || '').toLowerCase().includes(tLow),
+        );
+        if (hit) return { code: hit.code.toUpperCase(), matchedToken: `วิชา ${token}` };
+        return { code: token.toUpperCase().slice(0, 16), matchedToken: `วิชา ${token}` };
+      }
+
+      // Fuzzy check against user's existing courses by code or English keyword
+      const lineLow = line.toLowerCase();
+      for (const c of uniqueCourses) {
+        const codeLow = String(c.code || '').toLowerCase();
+        if (codeLow && lineLow.includes(codeLow)) {
+          return { code: c.code.toUpperCase(), matchedToken: c.code };
+        }
+        const nameWords = String(c.name || '').split(/[\s\-/:()]+/).filter((w) => w.length >= 3);
+        const wordHit = nameWords.find((w) => lineLow.includes(w.toLowerCase()));
+        if (wordHit) {
+          return { code: c.code.toUpperCase(), matchedToken: wordHit };
+        }
+      }
+      return { code: codeHint || '', matchedToken: '' };
+    }
+
+    function cleanExtractedTitle(rawLine, code, matchedToken, kind = 'task') {
+      const monthRe = '(?:ม\\.?ค\\.?|ก\\.?พ\\.?|มี\\.?ค\\.?|เม\\.?ย\\.?|พ\\.?ค\\.?|มิ\\.?ย\\.?|ก\\.?ค\\.?|ส\\.?ค\\.?|ก\\.?ย\\.?|ต\\.?ค\\.?|พ\\.?ย\\.?|ธ\\.?ค\\.?|มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม)';
+      let s = String(rawLine || '').trim();
+      s = s.replace(/^(?:เพิ่มงาน|จดงาน|เพิ่ม|จด|ช่วยเพิ่ม|ช่วยจด|บันทึก)\s*/i, '');
+      if (matchedToken) {
+        const escTok = matchedToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        s = s.replace(new RegExp(escTok, 'gi'), ' ');
+      }
+      if (code) {
+        const escCode = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        s = s.replace(new RegExp(`(?:วิชา\\s*)?\\b${escCode}\\b`, 'gi'), ' ');
+      }
+      s = s.replace(/วิชา\s+[A-Za-z0-9]{1,12}\b/gi, ' ');
+      // Strip room for exams
+      if (kind === 'exam') {
+        s = s.replace(/ห้อง\s*[A-Za-z0-9ก-๙\-/.]+/gi, ' ');
+      }
+      // Strip date & deadline phrases (already parsed into dueDate/dueTime)
+      s = s.replace(new RegExp(`(?:ภายในวันที่|ส่งภายใน|ให้ส่งก่อน|ส่งก่อน|ก่อนวันที่|ภายใน|วันที่|ก่อน)?\\s*\\d{1,2}\\s*${monthRe}\\s*(?:\\d{2,4})?`, 'gi'), ' ');
+      s = s.replace(/(?:ภายในวันที่|ส่งภายใน|ให้ส่งก่อน|ส่งก่อน|ก่อนวันที่|ภายใน|วันที่|ก่อน)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/gi, ' ');
+      s = s.replace(/(?:ส่งภายใน|ให้ส่งก่อน|ส่งก่อน|ก่อน|ภายใน)?\s*(?:วันนี้|พรุ่งนี้|มะรืนนี้|มะรืน|(?:วัน)?(?:จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)(?:หน้า|นี้)?)/gi, ' ');
+      // Strip standalone time expressions
+      s = s.replace(/(?:เวลา|ตอน|ก่อน|ถึง)?\s*\b\d{1,2}:\d{2}\b\s*(?:น\.?)?/gi, ' ');
+      // Strip Thai conversational wrapper words around core task noun
+      s = s.replace(/\s+/g, ' ').trim();
+      s = s.replace(/^(?:มี|ต้อง|ให้|ส่ง|ทำ|ช่วย|ของ)\s*/g, '');
+      s = s.replace(/\s*(?:ให้ส่งก่อน|ให้ส่ง|ส่งก่อน|ส่งภายใน|ส่งด้วย|นะครับ|นะคะ|ครับ|ค่ะ|นะ)$/g, '');
+      s = s.replace(/\s+/g, ' ').replace(/^[\-–•:,\s]+|[\-–•:,\s]+$/g, '').trim();
+      if (!s) {
+        return kind === 'exam' ? 'สอบ' : 'งานที่ต้องส่ง';
+      }
+      return s.slice(0, 80);
+    }
+
     lines.forEach((line) => {
-      const cm = line.match(/\b([A-Z]{2,4}\d{3}|\d{6})\b/i);
-      const code = cm ? cm[1].toUpperCase() : fallbackCode;
+      const matched = matchCourseFromLine(line, fallbackCode);
+      const code = matched.code;
       const singleTime = line.match(/\b(\d{1,2}):(\d{2})\b/);
       const timeRange = line.match(/(\d{1,2})\s*[:.]\s*(\d{2})\s*[-–ถึงto]+\s*(\d{1,2})\s*[:.]\s*(\d{2})/i);
       const thaiRoomMatch = line.match(/ห้อง\s*([A-Za-z0-9ก-๙\-/.]+)/i);
@@ -422,19 +491,21 @@
       } else if (/สอบ/.test(line) && !/วางแผนอ่าน/.test(line)) {
         const dt = parseThaiDateStr(line);
         const tm = singleTime ? `${core.pad2(singleTime[1])}:${singleTime[2]}` : '09:00';
+        const cleanTitle = cleanExtractedTitle(line, code, matched.matchedToken, 'exam');
         exams.push({
           code: code || '',
-          title: line.replace(/ห้อง\s*[A-Za-z0-9ก-๙\-/.]+/i, '').replace(/วันที่\s*/g, '').trim().slice(0, 80),
+          title: cleanTitle,
           dateTime: `${dt}T${tm}`,
           type: /กลางภาค|midterm/i.test(line) ? 'midterm' : /ย่อย|quiz/i.test(line) ? 'quiz' : 'final',
           room,
         });
-      } else if (/ส่ง|งาน|การบ้าน|รายงาน|lab|quiz|project|present/i.test(line) && !timeRange) {
+      } else if (/ส่ง|งาน|การบ้าน|แบบฝึกหัด|รายงาน|lab|quiz|project|present/i.test(line) && !timeRange) {
         const dt = parseThaiDateStr(line);
         const tm = singleTime ? `${core.pad2(singleTime[1])}:${singleTime[2]}` : '23:59';
+        const cleanTitle = cleanExtractedTitle(line, code, matched.matchedToken, 'task');
         tasks.push({
           code: code || '',
-          title: line.replace(/^เพิ่มงาน\s*/, '').slice(0, 90),
+          title: cleanTitle,
           dueDate: dt,
           dueTime: tm,
           category: 'assignment',
@@ -449,16 +520,17 @@
       return { kind: 'multi', classes, tasks, exams, scores };
     }
 
-    // Fallback single line -> quick task draft if user typed something short
+    // Fallback single line -> clean quick task draft if user typed something short
     if (lines.length === 1 && text.length <= 120) {
+      const matched = matchCourseFromLine(text, fallbackCode);
       const tm = text.match(/\b(\d{1,2}):(\d{2})\b/);
       return {
         kind: 'multi',
         classes: [],
         tasks: [
           {
-            code: fallbackCode,
-            title: text.replace(/^เพิ่มงาน\s*/, '').trim(),
+            code: matched.code,
+            title: cleanExtractedTitle(text, matched.code, matched.matchedToken, 'task'),
             dueDate: parseThaiDateStr(text),
             dueTime: tm ? `${core.pad2(tm[1])}:${tm[2]}` : '23:59',
             category: 'assignment',
@@ -476,22 +548,36 @@
     const core = C();
     const proxyUrl = getProxyUrl();
     const todayIso = new Date().toISOString().slice(0, 10);
+    const coursesCtx = (core?.getUniqueCourses?.() || []).map((c) => ({ code: c.code, name: c.name }));
 
     // Priority 1: Cloudflare Worker Proxy (no user API key needed!)
     if (proxyUrl) {
-      const res = await fetch(`${proxyUrl}/parse`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Chrono-Device': getDeviceId(),
-        },
-        body: JSON.stringify({ text: text || '', imageBase64: imageBase64 || '', mimeType: 'image/jpeg', todayIso }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || 'อ่านข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง');
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      try {
+        const res = await fetch(`${proxyUrl}/parse`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Chrono-Device': getDeviceId(),
+          },
+          body: JSON.stringify({
+            text: text || '',
+            imageBase64: imageBase64 || '',
+            mimeType: 'image/jpeg',
+            todayIso,
+            courses: coursesCtx,
+          }),
+          signal: ctrl?.signal,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || 'อ่านข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง');
+        }
+        return json.data;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      return json.data;
     }
 
     // Priority 2: Optional personal Gemini API key with flash-lite fallback
@@ -501,8 +587,11 @@
     }
 
     const prompt = `คุณคือผู้ช่วยตารางเรียน Chrono (ประเทศไทย) วิเคราะห์ข้อมูลแล้วตอบเป็น JSON Object เท่านั้น:
-{ "kind": "multi", "summary": "สรุปสั้นๆ", "classes": [{ "day": 1, "code": "CS301", "name": "...", "startTime": "09:30", "endTime": "11:00", "room": "" }], "tasks": [{ "code": "", "title": "...", "dueDate": "YYYY-MM-DD", "dueTime": "23:59" }], "exams": [{ "code": "", "title": "...", "dateTime": "YYYY-MM-DDTHH:mm", "type": "final", "room": "" }], "scores": [{ "code": "CS301", "label": "สอบกลางภาค", "category": "midterm", "earned": 26, "max": 30, "weight": 25, "note": "" }] }
-category ของ scores: "classwork" | "quiz" | "midterm" | "final"
+{ "kind": "multi", "summary": "สรุปสั้นๆ", "classes": [{ "day": 1, "code": "CS301", "name": "...", "startTime": "09:30", "endTime": "11:00", "room": "" }], "tasks": [{ "code": "", "title": "ชื่อสั้นกระชับ ไม่ใส่วันที่/เวลาซ้ำ", "dueDate": "YYYY-MM-DD", "dueTime": "23:59" }], "exams": [{ "code": "", "title": "ชื่อสั้นกระชับ", "dateTime": "YYYY-MM-DDTHH:mm", "type": "final", "room": "" }], "scores": [{ "code": "CS301", "label": "สอบกลางภาค", "category": "midterm", "earned": 26, "max": 30, "weight": 25, "note": "" }] }
+กติกา:
+- title ของ tasks/exams ให้สรุปสั้นกระชับ เช่น "แบบฝึกหัด" หรือ "รายงาน Lab 5" ห้ามก๊อปปี้ทั้งประโยคพร้อมวันที่/เวลา/คำว่า "วิชา..."
+- เทียบชื่อวิชากับรายวิชาที่มีอยู่ของผู้ใช้เพื่อใส่ code ให้ตรง: ${JSON.stringify(coursesCtx)}
+- category ของ scores: "classwork" | "quiz" | "midterm" | "final"
 todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
 
     const parts = [{ text: prompt }];
@@ -766,14 +855,16 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
           }
           scoreTouched = true;
         } else if (it.kind === 'task') {
+          const rawDate = String(it.raw.dueDate || parseThaiDateStr('')).trim();
+          const rawTime = String(it.raw.dueTime || '23:59').trim();
+          const isoDue = rawDate.includes('T') ? rawDate.slice(0, 16) : `${rawDate.slice(0, 10)}T${rawTime.slice(0, 5)}`;
           core.appState.data.tasks.unshift({
             id: `t_${Date.now()}_${added}`,
             title: String(it.raw.title || 'งานใหม่').slice(0, 120),
-            courseCode: String(it.raw.code || ''),
-            category: 'assignment',
-            dueDate: it.raw.dueDate || parseThaiDateStr(''),
-            dueTime: it.raw.dueTime || '23:59',
-            priority: 'medium',
+            courseCode: String(it.raw.code || '').toUpperCase().slice(0, 16),
+            category: it.raw.category === 'activity' ? 'activity' : 'assignment',
+            dueDate: isoDue,
+            priority: 'normal',
             note: '',
             completed: false,
             isMock: false,
@@ -830,28 +921,41 @@ todayIso: ${todayIso}\n${text ? `ข้อความ:\n${text}` : ''}`;
       return;
     }
 
-    // Fast path: offline text parse works immediately with zero network
-    if (text && !pendingPhotoDataUrl) {
-      const localResult = parseOfflineSmart(text);
-      if (localResult) {
-        renderSimpleResult(localResult);
-        return;
-      }
+    const localResult = text && !pendingPhotoDataUrl ? parseOfflineSmart(text) : null;
+
+    // Instant local commands (queries, direct move/delete) never need network
+    if (localResult && ['query', 'move_class', 'delete_class'].includes(localResult.kind)) {
+      renderSimpleResult(localResult);
+      return;
     }
 
-    // Cloud path (Worker Proxy or optional personal Gemini Key) for photos / complex text
+    const hasCloud = Boolean((getProxyUrl() || getGeminiKey()) && navigator.onLine !== false);
+    const shouldTryCloud = Boolean(pendingPhotoDataUrl) || (hasCloud && text.length > 0 && !localResult?.scores?.length);
+
+    if (!shouldTryCloud && localResult) {
+      renderSimpleResult(localResult);
+      return;
+    }
+
+    // Cloud path (Worker Proxy or optional personal Gemini Key) with graceful offline fallback!
     if (btn) {
       btn.disabled = true;
-      btn.textContent = 'กำลังอ่าน...';
+      btn.textContent = 'กำลังวิเคราะห์...';
     }
     try {
       const base64 = pendingPhotoDataUrl ? pendingPhotoDataUrl.split(',')[1] : '';
       const data = await callCloudAi({ text, imageBase64: base64 });
       pendingPhotoDataUrl = '';
       document.getElementById('v18-ai-photo-preview-wrap')?.classList.add('hidden');
-      renderSimpleResult(data);
+      const hasItems =
+        data &&
+        (['query', 'move_class', 'delete_class'].includes(data.kind) ||
+          (data.classes?.length || 0) + (data.tasks?.length || 0) + (data.exams?.length || 0) + (data.scores?.length || 0) > 0);
+      renderSimpleResult(hasItems ? data : localResult);
     } catch (err) {
-      if (err?.message === 'NEEDS_SETUP') {
+      if (localResult && !pendingPhotoDataUrl) {
+        renderSimpleResult(localResult);
+      } else if (err?.message === 'NEEDS_SETUP') {
         document.getElementById('v18-ai-setup-drawer')?.classList.remove('hidden');
         if (out) {
           out.innerHTML = `<div class="v18-ai-card text-xs text-amber-200 space-y-1.5">

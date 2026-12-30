@@ -2632,14 +2632,23 @@ html[data-v20='1'] .v20-hero-title {
 }
 .v20-sound-chip {
   min-height: 36px;
-  padding: 6px 6px;
+  padding: 6px 8px;
   border-radius: 11px;
   font-size: 11px;
   font-weight: 600;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--border);
-  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.v20-sound-chip svg {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: color 0.16s ease;
 }
 .v20-sound-chip:active { transform: scale(0.95); }
 .v20-sound-chip.active {
@@ -2647,6 +2656,32 @@ html[data-v20='1'] .v20-hero-title {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 700;
+}
+.v20-sound-chip.active svg {
+  color: var(--accent);
+}
+#v18-ai-result input[type='checkbox'] {
+  accent-color: var(--accent) !important;
+}
+.v20-cloud-play-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--soft);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.v20-cloud-row.is-active .v20-cloud-play-ico {
+  background: var(--button);
+  color: #ffffff;
+}
+.v20-cloud-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .v20-audio-vol-row {
   display: flex;

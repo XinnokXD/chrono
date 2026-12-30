@@ -50,6 +50,8 @@ const SYSTEM_PROMPT = `คุณคือผู้ช่วยจัดการ
 - วันที่อ้างอิงจาก todayIso ที่ให้มา (ถ้ามีคำว่า "พรุ่งนี้", "ศุกร์หน้า")
 - ถ้าวิชาเดียวเรียนหลายวัน ให้แยก object ตามวัน
 - scores.category ใช้ค่า: "classwork" | "quiz" | "midterm" | "final" (weight เป็นตัวเลข % เช่น 20 หรือ null ถ้าไม่ระบุ)
+- title ของ tasks และ exams ให้สรุปสั้นกระชับ (เช่น "แบบฝึกหัด", "รายงาน Lab 5", "สอบกลางภาค") ห้ามก๊อปปี้ทั้งประโยคพร้อมวันที่/เวลา/คำว่า "วิชา..." ลงใน title
+- ถ้ามีรายชื่อวิชา courses แนบมา ให้เทียบชื่อวิชาให้ตรงกับ code จริงของผู้ใช้
 - ใส่เฉพาะ array ที่มีข้อมูลจริง อันไหนไม่มีให้เป็น []
 - ถ้าเป็นคำสั่งย้ายคาบ ให้ตั้ง kind="move_class" และเติม move
 - ถ้าเป็นคำสั่งลบคาบ ให้ตั้ง kind="delete_class" และเติม deleteTarget
@@ -255,7 +257,15 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
     .map((m) => m.trim())
     .filter(Boolean);
 
-  const parts = [{ text: `${SYSTEM_PROMPT}\ntodayIso: ${todayIso}` }];
+  const coursesList = Array.isArray(body?.courses)
+    ? body.courses
+        .slice(0, 30)
+        .map((c) => ({ code: String(c?.code || '').slice(0, 16), name: String(c?.name || '').slice(0, 80) }))
+        .filter((c) => c.code || c.name)
+    : [];
+  const coursesHint = coursesList.length ? `\nรายวิชาในตารางของผู้ใช้: ${JSON.stringify(coursesList)}` : '';
+
+  const parts = [{ text: `${SYSTEM_PROMPT}\ntodayIso: ${todayIso}${coursesHint}` }];
   if (text) parts.push({ text: `ข้อความจากผู้ใช้:\n${text}` });
   if (imageBase64) parts.push({ inline_data: { mime_type: mimeType, data: imageBase64 } });
 

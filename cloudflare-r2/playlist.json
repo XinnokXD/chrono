@@ -4,20 +4,46 @@
   "baseUrl": "https://pub-f0e126f5c51e4c4a8570cfccb73ecf37.r2.dev",
   "tracks": [
     {
-      "id": "flow-01",
-      "title": "Midnight Library",
-      "artist": "Chrono Flow",
+      "id": "midnight-study",
+      "title": "Midnight Study",
+      "artist": "ห้องสมุดยามค่ำ • Lo-Fi",
       "mood": "lofi",
-      "file": "midnight-library.m4a",
-      "duration": 180
+      "file": "Midnight Study (3a3caf21).m4a"
     },
     {
-      "id": "flow-02",
-      "title": "Rainy Study Room",
-      "artist": "Chrono Flow",
+      "id": "rainy-night-study",
+      "title": "Rainy Night Study",
+      "artist": "ห้องอ่านหนังสือวันฝนตก",
       "mood": "rain",
-      "file": "rainy-study-room.m4a",
-      "duration": 210
+      "file": "Rainy Night Study (343a25e4).m4a"
+    },
+    {
+      "id": "silent-focus",
+      "title": "Silent Focus",
+      "artist": "โฟกัสลึก • ติวสอบ",
+      "mood": "focus",
+      "file": "Silent Focus (14c6c8fc).m4a"
+    },
+    {
+      "id": "morning-light",
+      "title": "Morning Light",
+      "artist": "เช้าวันเรียนสบาย ๆ",
+      "mood": "acoustic",
+      "file": "Morning Light (a917fc4d).m4a"
+    },
+    {
+      "id": "sakura-breeze",
+      "title": "Sakura Breeze",
+      "artist": "คาเฟ่ฤดูซากุระ • Jazzhop",
+      "mood": "cafe",
+      "file": "Sakura Breeze (e9c5ce32).m4a"
+    },
+    {
+      "id": "whispering-calm",
+      "title": "Whispering Calm",
+      "artist": "พักสายตา • รีเซ็ตสมอง",
+      "mood": "break",
+      "file": "Whispering Calm (08027488).m4a"
     }
   ]
 }
