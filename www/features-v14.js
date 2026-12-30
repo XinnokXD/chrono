@@ -1307,7 +1307,8 @@
     if (!core || !cfg) return;
 
     if (!isNativeGoogleDriveAvailable()) {
-      core.showToast('เข้าสู่ระบบด้วย Google ใช้งานได้บนแอป Android (Chrono-v1.5.apk)', 'amber');
+      const ver = window.ChronoV16?.APP_VERSION ? `v${window.ChronoV16.APP_VERSION}` : 'v2.0';
+      core.showToast(`เข้าสู่ระบบด้วย Google ใช้งานได้บนแอป Android (Chrono ${ver})`, 'amber');
       return;
     }
     if (driveSyncBusy) return;

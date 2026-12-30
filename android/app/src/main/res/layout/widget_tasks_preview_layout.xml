@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="@drawable/widget_prev_bg"
+    android:padding="12dp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:src="@mipmap/ic_launcher_round"
+            android:contentDescription="Chrono" />
+        <TextView
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FAF8F3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="งานที่ต้องทำ" />
+        <TextView
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:textColor="#F6C467"
+            android:background="@drawable/widget_prev_pill"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="3 ค้าง" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <TextView
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#F6C467"
+            android:gravity="center"
+            android:background="@drawable/widget_prev_pill"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:text="+" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_prev_card_live"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="5dp">
+        <ImageView
+            android:background="@drawable/widget_prev_circle_amber"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:contentDescription="" />
+        <TextView
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="#FAF8F3"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="แบบฝึกหัด AI ชุดที่ 3" />
+        <TextView
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:textColor="#F6C467"
+            android:background="@drawable/widget_prev_pill"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="วันนี้ 23:59" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_prev_card"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="5dp">
+        <ImageView
+            android:background="@drawable/widget_prev_circle_muted"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:contentDescription="" />
+        <TextView
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="#F1EEE8"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="สรุปบทความ Anti-corruption" />
+        <TextView
+            android:textSize="9sp"
+            android:textColor="#CFCBC2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="พรุ่งนี้ 18:00" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_prev_card"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <ImageView
+            android:background="@drawable/widget_prev_circle_muted"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:contentDescription="" />
+        <TextView
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="#F1EEE8"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="เตรียมสไลด์ Local Politics" />
+        <TextView
+            android:textSize="9sp"
+            android:textColor="#B8B3A8"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="อีก 2 วัน" />
+    </LinearLayout>
+</LinearLayout>

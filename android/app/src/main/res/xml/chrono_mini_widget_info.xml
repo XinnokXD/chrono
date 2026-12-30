@@ -6,6 +6,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_mini_next"
     android:previewImage="@drawable/widget_mini_preview"
+    android:previewLayout="@layout/widget_mini_preview_layout"
     android:resizeMode="vertical|horizontal"
     android:minResizeWidth="110dp"
     android:minResizeHeight="100dp"

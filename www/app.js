@@ -3369,16 +3369,18 @@
       try {
         await ensureNativeNotifChannel();
         const fireAt = new Date(Date.now() + 3000);
+        const ver = window.ChronoV16?.APP_VERSION ? `v${window.ChronoV16.APP_VERSION}` : 'v2.0';
+        const accentHex = window.ChronoV20?.getWidgetThemePayload?.()?.accent || '#f5b74c';
         await plugin.schedule({
           notifications: [
             {
               id: 999001,
-              title: '🔔 ทดสอบการแจ้งเตือน Chrono v1.8 สำเร็จ!',
+              title: `🔔 ทดสอบการแจ้งเตือน Chrono ${ver} สำเร็จ!`,
               body: 'ลองกดปุ่ม "✓ ทำเสร็จแล้ว" หรือ "⏰ เลื่อน 10 นาที" ด้านล่างได้เลย',
               channelId: NOTIF_CHANNEL_ID,
               actionTypeId: ACTION_TYPE_TASK,
               smallIcon: 'ic_stat_chrono',
-              iconColor: '#06b6d4',
+              iconColor: accentHex,
               schedule: { at: fireAt, allowWhileIdle: true },
               extra: { tab: 'today', taskTitle: 'ทดสอบการแจ้งเตือน Chrono' },
             },
@@ -3392,10 +3394,11 @@
       return;
     }
 
+    const webVer = window.ChronoV16?.APP_VERSION ? `v${window.ChronoV16.APP_VERSION}` : 'v2.0';
     showToast('จะส่งการแจ้งเตือนในอีก 3 วินาที...', 'cyan');
     setTimeout(() => {
       fireWebNotification(
-        '🔔 ทดสอบการแจ้งเตือน Chrono v1.8 สำเร็จ!',
+        `🔔 ทดสอบการแจ้งเตือน Chrono ${webVer} สำเร็จ!`,
         'ระบบแจ้งเตือนตารางเรียน งาน และวันสอบพร้อมใช้งานแล้ว',
         'today'
       );

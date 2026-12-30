@@ -8,7 +8,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.0.0-beta.11';
+  const APP_VERSION = '2.0.0-beta.12';
   const RELEASES_API = 'https://api.github.com/repos/XinnokXD/chrono/releases/latest';
   const RELEASES_PAGE = 'https://github.com/XinnokXD/chrono/releases/latest';
   const ONBOARDING_KEY = 'chrono_onboarding_done_v1';
@@ -260,8 +260,16 @@
     });
   }
 
+  function syncVersionBadges() {
+    const shortLabel = `v${APP_VERSION.replace(/^(\d+\.\d+)\.0-/, '$1 ')}`;
+    document.querySelectorAll('[data-chrono-version]').forEach((el) => {
+      el.textContent = el.dataset.chronoVersion === 'upper' ? `CHRONO ${shortLabel}` : shortLabel;
+    });
+  }
+
   function init() {
     if (!C()) return;
+    syncVersionBadges();
     bindV16Events();
     const cached = loadUpdateCache();
     if (cached) renderUpdateUI(cached);

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="@drawable/widget_prev_bg"
+    android:padding="12dp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:textColor="#F6C467"
+            android:background="@drawable/widget_prev_pill"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="● กำลังเรียน" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <TextView
+            android:textSize="12sp"
+            android:textColor="#CFCBC2"
+            android:gravity="center"
+            android:background="@drawable/widget_prev_chip"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:text="↻" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <ImageView
+            android:background="#F5B74C"
+            android:layout_width="4dp"
+            android:layout_height="46dp"
+            android:contentDescription="" />
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp">
+            <TextView
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="#F6C467"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="204111" />
+            <TextView
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#FAF8F3"
+                android:singleLine="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AI เบื้องต้น" />
+            <TextView
+                android:textSize="10sp"
+                android:textColor="#C9C4B8"
+                android:singleLine="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="เหลืออีก 24 นาที" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_prev_card"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:textSize="9.5sp"
+            android:textColor="#ECE9E1"
+            android:fontFamily="monospace"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:singleLine="true"
+            android:text="09:00–10:30" />
+        <TextView
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:textColor="#F6C467"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="CSB201" />
+    </LinearLayout>
+</LinearLayout>
