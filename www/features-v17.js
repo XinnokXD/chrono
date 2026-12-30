@@ -2465,23 +2465,20 @@
     const filename = `chrono-qr-${(active?.name || 'term').replace(/[^\wก-๙-]+/g, '-')}.png`;
 
     if (core.isNativeAndroid()) {
-      const fs = window.Capacitor?.Plugins?.Filesystem;
-      const share = window.Capacitor?.Plugins?.Share;
-      if (fs && share) {
+      const media = window.Capacitor?.Plugins?.ChronoMedia;
+      if (media && typeof media.saveImageToGallery === 'function') {
         try {
-          const saved = await fs.writeFile({
-            path: filename,
-            data: dataUrl.split(',')[1],
-            directory: 'CACHE',
+          const saved = await media.saveImageToGallery({
+            base64: dataUrl.split(',')[1],
+            filename,
+            album: 'Chrono',
           });
-          await share.share({
-            title: `ตารางเรียน Chrono เทอม ${active?.name || ''}`,
-            text: `นำเข้าตารางเรียนในแอป Chrono`,
-            url: saved.uri,
-          });
+          core.showToast(`บันทึกรูป QR ลงคลังรูปภาพแล้ว (${saved?.displayPath || 'Pictures/Chrono'})`, 'emerald');
           return;
         } catch (err) {
-          console.warn('[Chrono v1.7] Native QR share fallback:', err);
+          console.warn('[Chrono] Native QR gallery save failed:', err);
+          core.showToast('บันทึกรูป QR ไม่สำเร็จ กรุณาลองอีกครั้ง', 'rose');
+          return;
         }
       }
     }

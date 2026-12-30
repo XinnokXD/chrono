@@ -319,6 +319,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChronoWidgetPlugin.class);
         registerPlugin(ChronoGoogleDrivePlugin.class);
         registerPlugin(ChronoFocusPlugin.class);
+        registerPlugin(ChronoMediaPlugin.class);
         super.onCreate(bundle);
         setupEdgeToEdge();
         configureWebViewChrome();

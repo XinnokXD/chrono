@@ -115,7 +115,7 @@ html[data-v20='1'] .bottom-nav-safe {
   padding-bottom: calc(var(--safe-bottom, 0px) + 6px) !important;
 }
 html[data-v20='1'] .pb-nav-safe {
-  padding-bottom: calc(102px + var(--safe-bottom, 0px)) !important;
+  padding-bottom: calc(126px + var(--safe-bottom, 0px)) !important;
 }
 
 /* Hide legacy floating FAB everywhere — each tab has its own clean header action */
@@ -2371,12 +2371,95 @@ html[data-mode='light'] select.cyber-input {
   color: var(--muted);
 }
 
-/* Weekly Grid Block Theme Readability (Dark & Light) */
+/* Weekly Grid Theme-Aware Structure & Explicit Typography (5-day & 7-day, Dark & Light) */
+.v20-week-hline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.v20-week-hour {
+  font-size: 8.5px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.72;
+  flex-shrink: 0;
+  margin-top: -4px;
+  text-align: right;
+  padding-right: 4px;
+}
+.v20-week-hrule {
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.v20-week-col {
+  min-width: 0;
+  position: relative;
+  border-left: 1px solid var(--border);
+}
+.v20-week-col.is-today {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.v20-week-hdr {
+  min-width: 0;
+  text-align: center;
+  padding: 5px 2px;
+  margin: 0 1.5px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v20-week-hdr.accent-pill {
+  color: var(--accent);
+}
 .v20-week-block {
   z-index: 10;
+  left: 1.5px !important;
+  right: 1.5px !important;
   overflow: hidden;
-  padding: 3px 4px !important;
-  border-radius: 8px !important;
+  padding: 3px 3px !important;
+  border-radius: 7px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+}
+.v20-week-code {
+  font-size: 9px !important;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  color: var(--blk, var(--accent));
+}
+.v20-week-name {
+  font-size: 8.5px !important;
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  word-break: break-word;
+}
+.v20-week-room {
+  font-size: 7.5px !important;
+  line-height: 1.15;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
 }
 [data-col-count='7'] .v20-week-block {
   left: 1px !important;
@@ -2386,24 +2469,32 @@ html[data-mode='light'] select.cyber-input {
   border-radius: 6px !important;
 }
 [data-col-count='7'] .v20-week-code {
-  font-size: 8px !important;
-  letter-spacing: -0.04em;
+  font-size: 7.5px !important;
+  letter-spacing: -0.05em;
 }
 [data-col-count='7'] .v20-week-name {
-  font-size: 7.5px !important;
+  font-size: 7.2px !important;
+  line-height: 1.14;
 }
 [data-col-count='7'] .v20-week-room {
-  font-size: 7px !important;
+  font-size: 6.8px !important;
 }
-.v20-week-code {
-  color: var(--blk, var(--accent));
-}
-.v20-week-name {
-  color: var(--ink);
-  font-weight: 600;
-}
-.v20-week-room {
-  color: var(--muted);
+@media (max-width: 380px) {
+  .v17-semester-bar {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .v17-sem-pill,
+  .v17-chip-btn {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+  .v17-quick-actions {
+    gap: 4px;
+    min-width: 0;
+  }
 }
 html[data-mode='light'] .v20-week-code {
   color: color-mix(in srgb, var(--blk, var(--accent)) 68%, var(--ink));

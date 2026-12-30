@@ -998,9 +998,10 @@
 
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
+    const pxPerHour = Number(inner.dataset.pxPerHour) || 52;
     if (nowMin >= minHour * 60 && nowMin <= maxHour * 60) {
-      const topPx = ((nowMin - minHour * 60) / 60) * 48;
-      rel.querySelectorAll(':scope > div.pointer-events-none > span').forEach((sp) => {
+      const topPx = ((nowMin - minHour * 60) / 60) * pxPerHour;
+      rel.querySelectorAll(':scope > .v20-week-hline > span, :scope > div.pointer-events-none > span').forEach((sp) => {
         const rowTop = parseFloat(sp.parentElement?.style?.top) || 0;
         sp.style.opacity = Math.abs(rowTop - topPx) < 16 ? '0' : '1';
       });

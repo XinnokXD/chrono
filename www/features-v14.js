@@ -144,18 +144,19 @@
     if (maxHour <= minHour) maxHour = minHour + 8;
 
     const totalHours = maxHour - minHour;
-    const pxPerHour = 48;
+    const pxPerHour = 52;
     const totalHeight = totalHours * pxPerHour;
     const colCount = daysToRender.length;
-    const gridTemplate = `36px repeat(${colCount}, minmax(0, 1fr))`;
+    const timeRailW = 32;
+    const gridTemplate = `${timeRailW}px repeat(${colCount}, minmax(0, 1fr))`;
 
     let hourLinesHtml = '';
     for (let h = minHour; h <= maxHour; h++) {
       const top = (h - minHour) * pxPerHour;
       hourLinesHtml += `
-        <div class="absolute left-0 right-0 flex items-start pointer-events-none" style="top:${top}px;">
-          <span class="font-mono-num text-[9px] text-zinc-500 shrink-0 -mt-1.5 text-right pr-1.5" style="width:36px;">${core.pad2(h)}:00</span>
-          <div class="flex-1 border-t border-white/[0.06]"></div>
+        <div class="v20-week-hline" style="top:${top}px;">
+          <span class="v20-week-hour font-mono-num" style="width:${timeRailW}px;">${core.pad2(h)}:00</span>
+          <div class="v20-week-hrule"></div>
         </div>
       `;
     }
@@ -169,7 +170,7 @@
             const startMin = core.timeToMinutes(cls.startTime);
             const endMin = core.timeToMinutes(cls.endTime);
             const topPx = Math.max(0, ((startMin - minHour * 60) / 60) * pxPerHour);
-            const heightPx = Math.max(28, ((endMin - startMin) / 60) * pxPerHour - 2);
+            const heightPx = Math.max(30, ((endMin - startMin) / 60) * pxPerHour - 2);
             const accent = cls.color || '#06b6d4';
 
             return `
@@ -177,19 +178,19 @@
                 type="button"
                 data-open-course-hub="${core.escapeHtml(cls.code)}"
                 class="weekly-grid-block v20-week-block text-left border"
-                style="top:${topPx}px; height:${heightPx}px; --blk:${accent}; background:${core.hexToRgba(accent, 0.2)}; border-color:${core.hexToRgba(accent, 0.55)}; border-left: 3px solid ${accent};"
+                style="top:${topPx}px; height:${heightPx}px; --blk:${accent}; background:${core.hexToRgba(accent, 0.2)}; border-color:${core.hexToRgba(accent, 0.55)}; border-left: 2.5px solid ${accent};"
                 title="${core.escapeHtml(cls.code)} ${core.escapeHtml(cls.name)} (${cls.startTime}–${cls.endTime})"
               >
-                <div class="v20-week-code font-mono-num text-[9.5px] font-bold leading-tight truncate">${core.escapeHtml(cls.code)}</div>
-                ${heightPx >= 42 ? `<div class="v20-week-name text-[8.5px] leading-tight truncate mt-0.5">${core.escapeHtml(cls.name)}</div>` : ''}
-                ${heightPx >= 58 && cls.room ? `<div class="v20-week-room text-[8px] truncate mt-0.5">${core.escapeHtml(cls.room)}</div>` : ''}
+                <div class="v20-week-code font-mono-num">${core.escapeHtml(cls.code)}</div>
+                ${heightPx >= 42 ? `<div class="v20-week-name">${core.escapeHtml(cls.name)}</div>` : ''}
+                ${heightPx >= 64 && cls.room ? `<div class="v20-week-room">${core.escapeHtml(cls.room)}</div>` : ''}
               </button>
             `;
           })
           .join('');
 
         return `
-          <div class="min-w-0 relative border-l border-white/[0.06] ${isToday ? 'bg-white/[0.03]' : ''}" style="height:${totalHeight}px;">
+          <div class="v20-week-col ${isToday ? 'is-today' : ''}" style="height:${totalHeight}px;">
             ${blocksHtml}
           </div>
         `;
@@ -200,7 +201,7 @@
       .map((d) => {
         const isToday = d.id === todayDay;
         return `
-          <div class="min-w-0 text-center py-1.5 mx-0.5 rounded-lg ${isToday ? 'accent-pill font-bold' : 'text-zinc-400 font-medium'} text-[11px] truncate">
+          <div class="v20-week-hdr ${isToday ? 'accent-pill font-bold' : 'font-medium'}">
             ${d.short}
           </div>
         `;
@@ -208,8 +209,8 @@
       .join('');
 
     container.innerHTML = `
-      <div class="v20-week-inner" data-col-count="${colCount}" style="width:100%; min-width:100%;">
-        <div class="pb-2" style="display:grid; grid-template-columns:${gridTemplate}; align-items:center;">
+      <div class="v20-week-inner" data-col-count="${colCount}" data-px-per-hour="${pxPerHour}" style="width:100%; min-width:100%;">
+        <div class="pb-1.5" style="display:grid; grid-template-columns:${gridTemplate}; align-items:center;">
           <span></span>${headerHtml}
         </div>
         <div class="relative" style="height:${totalHeight + 10}px;">
@@ -296,7 +297,8 @@
     ctx.closePath();
   }
 
-  async function exportTimetablePNG() {
+  async function exportTimetablePNG(opts = {}) {
+    const shareMode = Boolean(opts && opts.share);
     const core = C();
     if (!core) return;
     const allClasses = core.appState.data.classes || [];
@@ -305,8 +307,16 @@
       return;
     }
 
+    const v20Theme = window.ChronoV20?.getWidgetThemePayload?.();
     const themeKey = core.appState.data.theme || 'cyan';
-    const palette = THEMES[themeKey] || THEMES.cyan;
+    const legacy = THEMES[themeKey] || THEMES.cyan;
+    const isDark = v20Theme ? Boolean(v20Theme.dark) : true;
+    const bgCol = v20Theme?.bg || legacy.bg;
+    const paperCol = v20Theme?.paper || (themeKey === 'amoled' ? '#070709' : '#14141a');
+    const inkCol = v20Theme?.ink || (isDark ? '#fafafa' : '#142032');
+    const mutedCol = v20Theme?.muted || (isDark ? '#a1a1aa' : '#536278');
+    const accentCol = v20Theme?.accent || legacy.bright;
+    const lineCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,32,50,0.1)';
 
     const W = 1080;
     const H = 1920;
@@ -315,38 +325,44 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = palette.bg;
+    ctx.fillStyle = bgCol;
     ctx.fillRect(0, 0, W, H);
 
-    if (themeKey !== 'amoled') {
+    if (themeKey !== 'black' && themeKey !== 'amoled') {
       const g1 = ctx.createRadialGradient(160, 180, 10, 160, 180, 560);
-      g1.addColorStop(0, core.hexToRgba(palette.accent, 0.22));
+      g1.addColorStop(0, core.hexToRgba(accentCol, isDark ? 0.22 : 0.16));
       g1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g1;
       ctx.fillRect(0, 0, W, H);
 
       const g2 = ctx.createRadialGradient(920, 1620, 10, 920, 1620, 520);
-      g2.addColorStop(0, 'rgba(139,92,246,0.16)');
+      g2.addColorStop(0, core.hexToRgba(accentCol, isDark ? 0.14 : 0.1));
       g2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g2;
       ctx.fillRect(0, 0, W, H);
     }
 
-    ctx.fillStyle = palette.bright;
-    ctx.font = '700 26px "JetBrains Mono", monospace';
-    ctx.fillText('CHRONO • CLASS TIMETABLE', 64, 210);
+    const activeSem = (core.appState.data.semesters?.list || []).find(
+      (s) => s.id === core.appState.data.semesters?.activeId,
+    );
+    const semText = activeSem?.name ? ` • ${activeSem.name}` : '';
 
-    ctx.fillStyle = '#fafafa';
+    ctx.fillStyle = accentCol;
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillText(`CHRONO • CLASS TIMETABLE${semText}`, 64, 148);
+
+    ctx.fillStyle = inkCol;
     ctx.font = '700 54px "IBM Plex Sans Thai", sans-serif';
-    ctx.fillText('ตารางเรียนประจำสัปดาห์', 64, 278);
+    ctx.fillText('ตารางเรียนประจำสัปดาห์', 64, 218);
 
-    ctx.fillStyle = '#a1a1aa';
+    ctx.fillStyle = mutedCol;
     ctx.font = '500 24px "IBM Plex Sans Thai", sans-serif';
     const uniqCourses = core.getUniqueCourses();
-    ctx.fillText(`${uniqCourses.length} รายวิชา • ${allClasses.length} คาบต่อสัปดาห์`, 64, 322);
+    ctx.fillText(`${uniqCourses.length} รายวิชา • ${allClasses.length} คาบต่อสัปดาห์`, 64, 262);
 
     const hasWeekend = allClasses.some((c) => Number(c.day) === 0 || Number(c.day) === 6);
-    const days = hasWeekend ? core.DAYS : core.DAYS.slice(0, 5);
+    const showAll7 = v14State.showWeekendGrid !== null ? v14State.showWeekendGrid : hasWeekend;
+    const days = showAll7 ? core.DAYS : core.DAYS.slice(0, 5);
 
     let minHour = 8;
     let maxHour = 18;
@@ -356,46 +372,46 @@
     });
 
     const gridX = 132;
-    const gridY = 415;
+    const gridY = 368;
     const gridW = W - gridX - 54;
-    const gridH = 1120;
+    const gridH = 1170;
     const colW = gridW / days.length;
     const totalHours = Math.max(6, maxHour - minHour);
     const hourH = gridH / totalHours;
 
-    drawRoundedRect(ctx, 48, 358, W - 96, gridH + 88, 32);
-    ctx.fillStyle = themeKey === 'amoled' ? '#070709' : 'rgba(20,20,26,0.85)';
+    drawRoundedRect(ctx, 48, 306, W - 96, gridH + 92, 32);
+    ctx.fillStyle = paperCol;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = lineCol;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     days.forEach((d, idx) => {
       const cx = gridX + idx * colW + colW / 2;
-      ctx.fillStyle = '#e4e4e7';
+      ctx.fillStyle = inkCol;
       ctx.font = '700 26px "IBM Plex Sans Thai", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(d.short, cx, 400);
+      ctx.fillText(d.short, cx, 352);
     });
     ctx.textAlign = 'left';
 
     for (let h = minHour; h <= maxHour; h++) {
       const y = gridY + (h - minHour) * hourH;
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.strokeStyle = lineCol;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(gridX, y);
       ctx.lineTo(gridX + gridW, y);
       ctx.stroke();
 
-      ctx.fillStyle = '#71717a';
+      ctx.fillStyle = mutedCol;
       ctx.font = '600 20px "JetBrains Mono", monospace';
       ctx.fillText(`${core.pad2(h)}:00`, 62, y + 7);
     }
 
     for (let i = 0; i <= days.length; i++) {
       const x = gridX + i * colW;
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = lineCol;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(x, gridY);
@@ -403,109 +419,196 @@
       ctx.stroke();
     }
 
+    const wrapLine = (text, maxW, font) => {
+      ctx.font = font;
+      const str = String(text || '');
+      if (ctx.measureText(str).width <= maxW) return [str];
+      const words = str.split(/\s+/);
+      const lines = [];
+      let cur = '';
+      const pushLong = (token) => {
+        if (ctx.measureText(token).width <= maxW) {
+          cur = token;
+          return;
+        }
+        const hIdx = token.indexOf('-');
+        if (hIdx > 0 && hIdx < token.length - 1) {
+          const head = token.slice(0, hIdx + 1);
+          const tail = token.slice(hIdx + 1);
+          if (ctx.measureText(head).width <= maxW) {
+            lines.push(head);
+            if (lines.length < 2) {
+              if (ctx.measureText(tail).width <= maxW) cur = tail;
+              else pushLong(tail);
+            }
+            return;
+          }
+        }
+        let chunk = '';
+        for (const ch of token) {
+          const t = chunk + ch;
+          if (chunk && ctx.measureText(t).width > maxW) {
+            lines.push(chunk);
+            chunk = ch;
+            if (lines.length >= 2) break;
+          } else {
+            chunk = t;
+          }
+        }
+        if (lines.length < 2) cur = chunk;
+      };
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(test).width <= maxW) cur = test;
+        else {
+          if (cur) lines.push(cur);
+          cur = '';
+          if (lines.length >= 2) break;
+          pushLong(w);
+        }
+      }
+      if (cur && lines.length < 2) lines.push(cur);
+      return lines.slice(0, 2);
+    };
+
     days.forEach((d, colIdx) => {
       core.getClassesForDay(d.id).forEach((cls) => {
         const sMin = core.timeToMinutes(cls.startTime);
         const eMin = core.timeToMinutes(cls.endTime);
-        const bx = gridX + colIdx * colW + 6;
+        const bx = gridX + colIdx * colW + 5;
         const by = gridY + ((sMin - minHour * 60) / 60) * hourH + 3;
-        const bw = colW - 12;
-        const bh = Math.max(46, ((eMin - sMin) / 60) * hourH - 6);
-        const accent = cls.color || '#06b6d4';
+        const bw = colW - 10;
+        const bh = Math.max(48, ((eMin - sMin) / 60) * hourH - 6);
+        const blkColor = cls.color || accentCol;
 
         drawRoundedRect(ctx, bx, by, bw, bh, 16);
-        ctx.fillStyle = core.hexToRgba(accent, 0.24);
+        ctx.fillStyle = core.hexToRgba(blkColor, isDark ? 0.22 : 0.14);
         ctx.fill();
-        ctx.strokeStyle = core.hexToRgba(accent, 0.72);
+        ctx.strokeStyle = core.hexToRgba(blkColor, isDark ? 0.72 : 0.55);
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        drawRoundedRect(ctx, bx + 2, by + 8, 7, bh - 16, 4);
-        ctx.fillStyle = accent;
+        drawRoundedRect(ctx, bx + 2, by + 8, 6, bh - 16, 4);
+        ctx.fillStyle = blkColor;
         ctx.fill();
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(bx + 14, by + 6, bw - 20, bh - 12);
+        ctx.rect(bx + 12, by + 6, bw - 16, bh - 12);
         ctx.clip();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 23px "JetBrains Mono", monospace';
-        ctx.fillText(cls.code, bx + 16, by + 32);
+        ctx.fillStyle = isDark ? '#ffffff' : inkCol;
+        ctx.font = days.length === 7 ? '700 18px "JetBrains Mono", monospace' : '700 22px "JetBrains Mono", monospace';
+        ctx.fillText(cls.code, bx + 14, by + 30);
 
+        let curY = by + 56;
         if (bh >= 72) {
-          ctx.fillStyle = '#e4e4e7';
-          ctx.font = '600 19px "IBM Plex Sans Thai", sans-serif';
-          ctx.fillText(cls.name, bx + 16, by + 60);
+          ctx.fillStyle = isDark ? '#e4e4e7' : inkCol;
+          const nameFont = days.length === 7 ? '600 15px "IBM Plex Sans Thai", sans-serif' : '600 18px "IBM Plex Sans Thai", sans-serif';
+          const nameLines = wrapLine(cls.name, bw - 22, nameFont);
+          ctx.font = nameFont;
+          nameLines.forEach((ln) => {
+            ctx.fillText(ln, bx + 14, curY);
+            curY += days.length === 7 ? 19 : 22;
+          });
         }
-        if (bh >= 102) {
-          ctx.fillStyle = '#a1a1aa';
-          ctx.font = '500 17px "JetBrains Mono", "IBM Plex Sans Thai", sans-serif';
-          ctx.fillText(`${cls.startTime}–${cls.endTime}`, bx + 16, by + 88);
+        if (bh >= 106 && curY + 14 <= by + bh - 6) {
+          ctx.fillStyle = mutedCol;
+          ctx.font = days.length === 7 ? '500 13px "JetBrains Mono", monospace' : '500 16px "JetBrains Mono", monospace';
+          ctx.fillText(`${cls.startTime}–${cls.endTime}`, bx + 14, curY + 2);
+          curY += 22;
         }
-        if (bh >= 130 && cls.room) {
-          ctx.fillStyle = '#d4d4d8';
-          ctx.font = '500 17px "IBM Plex Sans Thai", sans-serif';
-          ctx.fillText(cls.room, bx + 16, by + 114);
+        if (bh >= 134 && cls.room && curY + 12 <= by + bh - 4) {
+          ctx.fillStyle = isDark ? '#d4d4d8' : mutedCol;
+          ctx.font = days.length === 7 ? '500 13px "IBM Plex Sans Thai", sans-serif' : '500 16px "IBM Plex Sans Thai", sans-serif';
+          ctx.fillText(cls.room, bx + 14, curY + 2);
         }
         ctx.restore();
       });
     });
 
-    let legY = 1620;
-    ctx.fillStyle = '#a1a1aa';
+    let legY = 1618;
+    ctx.fillStyle = mutedCol;
     ctx.font = '600 22px "IBM Plex Sans Thai", sans-serif';
     ctx.fillText('รายวิชาทั้งหมด', 64, legY);
-    legY += 40;
+    legY += 42;
 
     uniqCourses.slice(0, 8).forEach((course, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
       const lx = 64 + col * 490;
       const ly = legY + row * 48;
-      ctx.fillStyle = course.color || palette.accent;
+      ctx.fillStyle = course.color || accentCol;
       ctx.beginPath();
       ctx.arc(lx + 10, ly - 7, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#f4f4f5';
+      ctx.fillStyle = inkCol;
       ctx.font = '700 22px "JetBrains Mono", monospace';
       ctx.fillText(course.code, lx + 28, ly);
+      const codeW = ctx.measureText(course.code).width;
 
-      ctx.fillStyle = '#a1a1aa';
+      ctx.fillStyle = mutedCol;
       ctx.font = '500 21px "IBM Plex Sans Thai", sans-serif';
-      const shortName = course.name.length > 20 ? course.name.slice(0, 20) + '…' : course.name;
-      ctx.fillText(shortName, lx + 135, ly);
+      const shortName = course.name.length > 26 ? course.name.slice(0, 26) + '…' : course.name;
+      ctx.fillText(shortName, lx + Math.max(138, 28 + codeW + 16), ly);
     });
 
-    ctx.fillStyle = '#52525b';
+    const verLabel = window.ChronoV16?.APP_VERSION ? `v${window.ChronoV16.APP_VERSION}` : 'v2.0';
+    ctx.fillStyle = mutedCol;
     ctx.font = '600 20px "JetBrains Mono", monospace';
-    ctx.fillText('GENERATED BY CHRONO v1.8', 64, H - 54);
+    ctx.fillText(`GENERATED BY CHRONO ${verLabel.toUpperCase()}`, 64, H - 54);
 
-    const filename = `chrono-timetable-${new Date().toISOString().slice(0, 10)}.png`;
+    const filename = `chrono-timetable-${new Date().toISOString().slice(0, 10)}-${Date.now().toString().slice(-4)}.png`;
     const dataUrl = canvas.toDataURL('image/png');
     const base64Data = dataUrl.split(',')[1];
 
     if (core.isNativeAndroid()) {
-      const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
-      const sharePlugin = window.Capacitor?.Plugins?.Share;
-      if (fsPlugin && sharePlugin) {
+      // Explicit Share mode (secondary share button)
+      if (shareMode) {
+        const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
+        const sharePlugin = window.Capacitor?.Plugins?.Share;
+        if (fsPlugin && sharePlugin) {
+          try {
+            const writeRes = await fsPlugin.writeFile({
+              path: filename,
+              data: base64Data,
+              directory: 'CACHE',
+            });
+            await sharePlugin.share({
+              title: 'ตารางเรียน Chrono',
+              text: 'ตารางเรียนประจำสัปดาห์จาก Chrono',
+              url: writeRes.uri,
+              dialogTitle: 'แชร์ภาพตารางเรียน',
+            });
+          } catch (err) {
+            const msg = String(err?.message || err || '').toLowerCase();
+            if (!msg.includes('cancel')) {
+              console.warn('[Chrono] Native PNG share failed:', err);
+              core.showToast('แชร์ภาพไม่สำเร็จ กรุณาลองอีกครั้ง', 'rose');
+            }
+          }
+          return;
+        }
+        core.showToast('อุปกรณ์นี้ไม่รองรับหน้าต่างแชร์', 'amber');
+        return;
+      }
+
+      // Direct Save-to-Gallery mode (primary button -> Pictures/Chrono/)
+      const mediaPlugin = window.Capacitor?.Plugins?.ChronoMedia;
+      if (mediaPlugin && typeof mediaPlugin.saveImageToGallery === 'function') {
         try {
-          const writeRes = await fsPlugin.writeFile({
-            path: filename,
-            data: base64Data,
-            directory: 'CACHE',
+          const saved = await mediaPlugin.saveImageToGallery({
+            base64: base64Data,
+            filename,
+            album: 'Chrono',
           });
-          await sharePlugin.share({
-            title: 'ตารางเรียน Chrono',
-            text: 'ตารางเรียนประจำสัปดาห์จาก Chrono',
-            url: writeRes.uri,
-            dialogTitle: 'บันทึกหรือแชร์ภาพตารางเรียน',
-          });
-          core.showToast('สร้างภาพตารางเรียน PNG พร้อมแชร์/บันทึกแล้ว!', 'emerald');
+          core.showToast(`บันทึกลงคลังรูปภาพแล้ว (${saved?.displayPath || 'Pictures/Chrono'})`, 'emerald');
           return;
         } catch (err) {
-          console.warn('[Chrono v1.4] Native PNG share fallback:', err);
+          console.warn('[Chrono] Native Gallery save failed:', err);
+          core.showToast('บันทึกรูปไม่สำเร็จ กรุณาลองอีกครั้ง', 'rose');
+          return;
         }
       }
     }
@@ -1457,9 +1560,10 @@
       renderWeeklyGrid();
     });
 
-    // PNG Export
-    core.$('#btn-export-png')?.addEventListener('click', exportTimetablePNG);
-    core.$('#btn-export-png-weekly')?.addEventListener('click', exportTimetablePNG);
+    // PNG Export (direct save to device gallery; secondary button for share sheet)
+    core.$('#btn-export-png')?.addEventListener('click', () => exportTimetablePNG({ share: false }));
+    core.$('#btn-export-png-weekly')?.addEventListener('click', () => exportTimetablePNG({ share: false }));
+    core.$('#btn-share-png-weekly')?.addEventListener('click', () => exportTimetablePNG({ share: true }));
 
     // Real-time Conflict Detection on class form
     ['#class-start', '#class-end'].forEach((sel) => {
