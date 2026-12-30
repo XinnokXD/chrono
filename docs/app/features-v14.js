@@ -1159,12 +1159,15 @@
   let driveSyncBusy = false;
 
   function getGoogleDrivePlugin() {
-    return window.Capacitor?.Plugins?.ChronoGoogleDrive || null;
+    if (C()?.isNativeAndroid?.() && window.Capacitor?.Plugins?.ChronoGoogleDrive) {
+      return window.Capacitor.Plugins.ChronoGoogleDrive;
+    }
+    return window.ChronoWebDrive || null;
   }
 
   function isNativeGoogleDriveAvailable() {
     const p = getGoogleDrivePlugin();
-    return Boolean(C()?.isNativeAndroid?.() && p && typeof p.signIn === 'function');
+    return Boolean(p && typeof p.signIn === 'function');
   }
 
   function ensureDriveSyncConfig() {
@@ -1274,7 +1277,7 @@
       const cfg = ensureDriveSyncConfig();
       if (!cfg || !st) return;
       if (st.connected && st.email) {
-        cfg.provider = 'native_google';
+        cfg.provider = C()?.isNativeAndroid?.() ? 'native_google' : 'web_google';
         cfg.email = st.email;
         cfg.name = st.name || cfg.name || '';
         cfg.picture = st.picture || cfg.picture || '';
@@ -1308,13 +1311,50 @@
     );
   }
 
+  function applyGoogleSignInResult(res) {
+    const core = C();
+    const cfg = ensureDriveSyncConfig();
+    if (!core || !cfg) return;
+    if (!res || !res.ok) {
+      if (res?.redirected) return;
+      core.showToast(res?.error || 'เชื่อมต่อ Google ไม่สำเร็จ', res?.cancelled ? 'amber' : 'rose');
+      return;
+    }
+
+    cfg.provider = core.isNativeAndroid?.() ? 'native_google' : 'web_google';
+    cfg.email = res.email || '';
+    cfg.name = res.name || '';
+    cfg.picture = res.picture || '';
+    cfg.autoSync = true;
+    if (res.remoteFile?.updatedAt) {
+      cfg.lastSyncedAt = res.remoteFile.updatedAt;
+    }
+    core.saveState(false);
+    renderDriveSyncUI();
+    core.closeModal?.('modal-onboarding');
+
+    if (res.remoteFile?.exists) {
+      const whenStr = formatSyncTimestamp(res.remoteFile.updatedAt);
+      core.showConfirm({
+        title: 'พบข้อมูลสำรองบน Google Drive',
+        message: `บัญชี ${cfg.email} มีไฟล์สำรองข้อมูลอยู่แล้ว${whenStr ? ` (อัปเดต ${whenStr})` : ''} ต้องการกู้คืนข้อมูลลงเครื่องนี้เลยไหม?`,
+        confirmText: 'กู้คืนข้อมูล',
+        confirmTone: 'cyan',
+        onConfirm: () => pullBackupFromDrive(true),
+      });
+    } else {
+      core.showToast(`เชื่อมต่อ ${cfg.email} สำเร็จ! กำลังสำรองข้อมูลครั้งแรก...`, 'emerald');
+      setTimeout(() => pushBackupToDrive(true, true), 400);
+    }
+  }
+
   async function handleGoogleSignIn() {
     const core = C();
     const cfg = ensureDriveSyncConfig();
     if (!core || !cfg) return;
 
     if (!isNativeGoogleDriveAvailable()) {
-      core.showToast('ซิงก์ Google Drive บนเว็บกำลังรอเปิดใช้งาน — ใช้ไฟล์สำรอง JSON หรือแอป Android ได้ก่อนครับ', 'amber');
+      core.showToast('ซิงก์ Google Drive ยังไม่พร้อมใช้งานบนอุปกรณ์นี้', 'amber');
       return;
     }
     if (driveSyncBusy) return;
@@ -1327,35 +1367,8 @@
 
     try {
       const res = await getGoogleDrivePlugin().signIn();
-      if (!res || !res.ok) {
-        core.showToast(res?.error || 'เชื่อมต่อ Google ไม่สำเร็จ', 'rose');
-        return;
-      }
-
-      cfg.provider = 'native_google';
-      cfg.email = res.email || '';
-      cfg.name = res.name || '';
-      cfg.picture = res.picture || '';
-      cfg.autoSync = true;
-      if (res.remoteFile?.updatedAt) {
-        cfg.lastSyncedAt = res.remoteFile.updatedAt;
-      }
-      core.saveState(false);
-      renderDriveSyncUI();
-
-      if (res.remoteFile?.exists) {
-        const whenStr = formatSyncTimestamp(res.remoteFile.updatedAt);
-        core.showConfirm({
-          title: 'พบข้อมูลสำรองบน Google Drive',
-          message: `บัญชี ${cfg.email} มีไฟล์สำรองข้อมูลอยู่แล้ว${whenStr ? ` (อัปเดต ${whenStr})` : ''} ต้องการกู้คืนข้อมูลลงเครื่องนี้เลยไหม?`,
-          confirmText: 'กู้คืนข้อมูล',
-          confirmTone: 'cyan',
-          onConfirm: () => pullBackupFromDrive(true),
-        });
-      } else {
-        core.showToast(`เชื่อมต่อ ${cfg.email} สำเร็จ! กำลังสำรองข้อมูลครั้งแรก...`, 'emerald');
-        setTimeout(() => pushBackupToDrive(true, true), 400);
-      }
+      if (res?.redirected) return;
+      applyGoogleSignInResult(res);
     } catch (err) {
       console.warn('[Chrono v1.5] Google signIn error:', err);
       core.showToast('เกิดข้อผิดพลาดระหว่างเข้าสู่ระบบ Google', 'rose');
@@ -1396,7 +1409,13 @@
       });
       if (!res || !res.ok) {
         if (res?.needsReauth && !silent) {
-          core.showToast('สิทธิ์ Google หมดอายุ กรุณากดเชื่อมต่อใหม่อีกครั้ง', 'amber');
+          core.showConfirm({
+            title: 'สิทธิ์ Google หมดอายุ',
+            message: 'กรุณายืนยันการเชื่อมต่อบัญชี Google อีกครั้งเพื่อสำรองข้อมูลขึ้น Drive',
+            confirmText: 'เชื่อมต่อใหม่',
+            confirmTone: 'cyan',
+            onConfirm: () => handleGoogleSignIn(),
+          });
         } else if (!silent) {
           core.showToast(res?.error || 'สำรองขึ้น Google Drive ไม่สำเร็จ', 'rose');
         }
@@ -1443,7 +1462,13 @@
       const res = await getGoogleDrivePlugin().downloadBackup({ interactive: true });
       if (!res || !res.ok) {
         if (res?.needsReauth) {
-          core.showToast('สิทธิ์ Google หมดอายุ กรุณากดเชื่อมต่อใหม่อีกครั้ง', 'amber');
+          core.showConfirm({
+            title: 'สิทธิ์ Google หมดอายุ',
+            message: 'กรุณายืนยันการเชื่อมต่อบัญชี Google อีกครั้งเพื่อดึงข้อมูลสำรองจาก Drive',
+            confirmText: 'เชื่อมต่อใหม่',
+            confirmTone: 'cyan',
+            onConfirm: () => handleGoogleSignIn(),
+          });
         } else {
           core.showToast(res?.error || 'ดึงข้อมูลจาก Google Drive ไม่สำเร็จ', 'rose');
         }
@@ -1720,6 +1745,7 @@
     exportTimetablePNG,
     openDriveSyncModal,
     handleGoogleSignIn,
+    handleWebDriveRedirectResult: applyGoogleSignInResult,
     pushBackupToDrive,
     pullBackupFromDrive,
     scheduleDriveAutoSync,
