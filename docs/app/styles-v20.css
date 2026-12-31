@@ -49,6 +49,8 @@
   --surface-alpha: 74%;
   --glow-level: 0.6;
   --theme-fade: 540ms cubic-bezier(0.4, 0, 0.6, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --slide: 250ms;
   --response: 140ms;
   --arrive: 400ms;
@@ -1006,10 +1008,11 @@ html[data-mode='dark'] .v20-class-card {
 }
 .v20-apply-bar {
   position: sticky;
-  bottom: -1px;
-  padding: 12px 0 4px;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 0 10px;
   margin-top: 12px;
-  background: linear-gradient(transparent, var(--paper) 22%);
+  background: linear-gradient(transparent, var(--paper) 20%, var(--paper));
 }
 .v20-primary-btn {
   width: 100%;
@@ -2196,6 +2199,274 @@ html[data-mode='light'] select.cyber-input {
     radial-gradient(circle at 86% 85%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 58%),
     linear-gradient(145deg, var(--sky1), var(--veil));
 }
+.v20-whero-mock {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  min-height: 112px;
+  margin-bottom: 8px;
+  background: var(--veil);
+  border: 1px solid color-mix(in srgb, var(--skyaccent) 22%, transparent);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+}
+.v20-whero-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.v20-whero-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.v20-whero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--veil) 0%, var(--veil) 40%, color-mix(in srgb, var(--veil) 58%, transparent) 58%, transparent 74%);
+  transition: background 180ms ease;
+}
+.v20-whero-mock[data-hstyle='frosted'] .v20-whero-scrim {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--veil) 80%, transparent) 0%, color-mix(in srgb, var(--veil) 72%, transparent) 38%, color-mix(in srgb, var(--veil) 32%, transparent) 58%, transparent 76%);
+}
+.v20-whero-mock[data-hstyle='full'] .v20-whero-scrim {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--veil) 48%, transparent) 0%, color-mix(in srgb, var(--veil) 24%, transparent) 44%, transparent 70%);
+}
+.v20-whero-body {
+  position: relative;
+  z-index: 2;
+  padding: 11px 12px;
+  max-width: 68%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.v20-whero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--status-bg);
+  color: var(--skyaccent);
+  font-size: 9px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.v20-whero-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--flag);
+  flex-shrink: 0;
+}
+.v20-whero-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--skyink);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v20-whero-meta {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--skyink) 86%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v20-whero-cd {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--skyaccent);
+  font-variant-numeric: tabular-nums;
+}
+.v20-whero-tag {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 2;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(9, 13, 41, 0.56);
+  color: #f0f5ff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.v20-whero-mock.is-target,
+.v20-whs-mock.is-target {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.v20-whs-mock {
+  border-radius: 18px;
+  padding: 6px;
+  margin-bottom: 8px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  contain: layout style;
+}
+.v20-whero-mock[data-preview-slot] {
+  cursor: pointer;
+  contain: layout style;
+}
+.v20-whero-mock.v20-whero-compact {
+  min-height: 74px;
+  margin-bottom: 6px;
+  border-radius: 13px;
+}
+.v20-whero-mock.v20-whero-compact .v20-whero-body {
+  padding: 8px 10px;
+}
+.v20-whero-mock.v20-whero-compact .v20-whero-title {
+  font-size: 11.5px;
+}
+.v20-whs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v20-whs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 10px;
+  color: var(--ink);
+}
+.v20-whs-bar {
+  width: 3px;
+  height: 16px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.v20-whs-time {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.v20-whs-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.v20-whs-code {
+  font-size: 9px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.v20-wscene-card {
+  padding: 10px 11px;
+  border-radius: 16px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.v20-wscene-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--tray);
+  border: 1px solid var(--border);
+}
+.v20-wscene-tabs button {
+  min-height: 32px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: background-color var(--response, 140ms) var(--ease-out), color var(--response, 140ms) var(--ease-out), transform var(--response, 140ms) var(--ease-out);
+}
+.v20-wscene-tabs button[aria-selected='true'] {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 2px 6px rgba(10, 20, 40, 0.14);
+}
+.v20-wscene-tabs button:active {
+  transform: scale(0.97);
+}
+.v20-wscene-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px;
+  scrollbar-width: none;
+}
+.v20-wscene-chips::-webkit-scrollbar {
+  display: none;
+}
+.v20-wscene-chip {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: background-color var(--response, 140ms) var(--ease-out), color var(--response, 140ms) var(--ease-out), border-color var(--response, 140ms) var(--ease-out), transform var(--response, 140ms) var(--ease-out);
+}
+.v20-wscene-chip[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+.v20-wscene-chip:active {
+  transform: scale(0.96);
+}
+.v20-wrain-picker {
+  display: inline-flex;
+  gap: 4px;
+}
+.v20-wrain-picker button {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: background-color var(--response, 140ms) var(--ease-out), color var(--response, 140ms) var(--ease-out), border-color var(--response, 140ms) var(--ease-out);
+}
+.v20-wrain-picker button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+.v20-wpin-banner {
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  border: 1px solid color-mix(in srgb, var(--ok, #34d399) 45%, transparent);
+  background: color-mix(in srgb, var(--ok, #34d399) 14%, var(--paper));
+  color: var(--ok, #34d399);
+}
+.v20-wpin-banner[data-tone='info'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--paper));
+  color: var(--accent);
+}
 .v20-wstage-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2208,7 +2479,8 @@ html[data-mode='light'] select.cyber-input {
   border: 1px solid var(--border);
   color: var(--ink);
   box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.28);
-  transition: background 180ms ease, backdrop-filter 180ms ease, border-color 180ms ease;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  contain: layout style;
 }
 .v20-widget-stage[data-wstyle='frosted'] .v20-wmock {
   background: color-mix(in srgb, var(--paper) 82%, transparent);
@@ -2320,19 +2592,61 @@ html[data-mode='light'] select.cyber-input {
 }
 
 .v20-wpin-btn {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border-radius: 13px;
+  gap: 3px;
+  min-height: 52px;
+  padding: 8px 9px;
+  border-radius: 14px;
   font-size: 11.5px;
   font-weight: 700;
   background: var(--soft);
   border: 1px solid var(--border);
   color: var(--ink);
-  transition: transform var(--response, 140ms) ease, filter var(--response, 140ms) ease;
+  transition: transform var(--response, 140ms) var(--ease-out), opacity var(--response, 140ms) var(--ease-out), border-color var(--response, 140ms) var(--ease-out);
+}
+.v20-wpin-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+}
+.v20-wpin-status {
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.25;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+.v20-wpin-btn.is-accent .v20-wpin-status {
+  background: var(--button);
+  color: #ffffff;
+}
+.v20-wpin-status.is-placed {
+  background: color-mix(in srgb, var(--ok, #34d399) 22%, rgba(0, 0, 0, 0.25)) !important;
+  color: #86efac !important;
+  border: 1px solid color-mix(in srgb, var(--ok, #34d399) 45%, transparent);
+}
+html[data-mode='light'] .v20-wpin-status.is-placed {
+  background: rgba(5, 150, 105, 0.14) !important;
+  color: #047857 !important;
+}
+.v20-wpin-btn.is-placed {
+  border-color: color-mix(in srgb, var(--ok, #34d399) 42%, var(--border));
+}
+.v20-wpin-btn.is-pin-locked {
+  opacity: 0.58;
+  pointer-events: none;
+}
+.v20-wpin-btn.is-pin-busy {
+  opacity: 0.88;
 }
 .v20-wpin-btn:active {
   transform: scale(0.96);
@@ -3257,3 +3571,285 @@ html[data-mode='light'] .pwa-guide-native-btn {
     transform: none;
   }
 }
+
+/* ============================================================================
+ * 120Hz FRAMERATE OPTIMIZATION & MOTION-CURVE PARITY (v2.0 beta.14)
+ * - Eliminate stacked backdrop-filter GPU passes in Standard mode & modal overlays
+ * - Pause background SVG scene loops while any modal/sheet is open
+ * - Unify button/tab/modal durations & curves to shared --response / --slide / --ease-* tokens
+ * - Ensure #modal-confirm always renders above #modal-v20-studio
+ * ============================================================================ */
+html[data-v20='1'] .noise-overlay {
+  display: none !important;
+}
+
+html[data-v20='1'][data-glass='off'] :is(.glass-card, .glass-hero, .glass-nav, .v20-hero-status) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-v20='1'] .modal-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity var(--slide, 220ms) var(--ease-out), visibility var(--slide, 220ms) !important;
+}
+
+html[data-v20='1'] .modal-sheet,
+html[data-v20='1'] .pwa-guide-sheet {
+  transition: transform var(--slide, 250ms) var(--ease-drawer) !important;
+}
+
+html[data-v20='1'] .modal-sheet.is-dragging {
+  transition: none !important;
+}
+
+#modal-confirm {
+  z-index: 70 !important;
+}
+
+/* Pause decorative SVG & pulse loops while any sheet covers the screen */
+html.v20-modal-open :is(.campus *, .v20-hero .v20-dot, .live-dot, .progress-fill::after) {
+  animation-play-state: paused !important;
+}
+
+/* Unify interactive button, card, and tab curves across the entire app */
+html[data-v20='1'] .view-panel {
+  animation: viewFadeV18 var(--response, 140ms) var(--ease-out) forwards;
+}
+
+html[data-v20='1'] :is(
+  .v20-hero,
+  .v20-class-card,
+  .v20-modes button,
+  .v20-primary-btn,
+  .v20-palettes button,
+  .v20-preference,
+  .glass-nav .nav-btn
+) {
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--response, 140ms);
+}
+
+html[data-v20='1'] :is(.v20-class-card, .v20-pref-group, .v20-hero) {
+  contain: layout style;
+}
+
+/* ============================================================================
+ * 2-LAYER SCENE STAGE + HYBRID GPU/CANVAS RAIN ENGINE (v2.0 beta.14)
+ * - Layer order inside .v20-scene-stage: bg SVG (0) < rain FX (1) < fg SVG + veil (2)
+ * - Single horizontal mask on .v20-scene-stage prevents any alpha bleed over foreground
+ * - Exact integer tile shift (-96px, +320px) -> 0 jump, 100% seamless loop
+ * - Pauses behind modals & off-tab, plays live inside Studio previews
+ * ============================================================================ */
+.v20-scene-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  isolation: isolate;
+}
+.v20-hero[data-situation] .v20-scene-stage {
+  mask-image: linear-gradient(90deg, transparent 40%, rgba(0, 0, 0, 0.42) 58%, #000 74%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 40%, rgba(0, 0, 0, 0.42) 58%, #000 74%);
+}
+[data-large='yes'] .v20-hero[data-situation] .v20-scene-stage {
+  mask-image: linear-gradient(90deg, transparent 42%, rgba(0, 0, 0, 0.25) 66%, #000 88%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 42%, rgba(0, 0, 0, 0.25) 66%, #000 88%);
+}
+.v20-skin .v20-scene-stage {
+  left: auto;
+  right: 0;
+  width: 78%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent 4%, #000 32%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 32%);
+}
+.v20-theme-scene .v20-scene-stage {
+  left: auto;
+  right: 0;
+  width: 76%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent 2%, #000 32%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 32%);
+}
+
+.v20-scene-stage > .campus {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+.v20-scene-stage > .campus.is-bg {
+  z-index: 0;
+}
+.v20-scene-stage > .v20-rain-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+.v20-scene-stage > .campus.is-fg {
+  z-index: 2;
+}
+
+.v20-hero[data-rain-fx='on'] svg.campus .showers {
+  opacity: 0 !important;
+  animation: none !important;
+}
+/* In rainroom cinematic mode, replace static SVG glass dots with live translucent teardrops */
+.v20-hero[data-rain-fx='on'][data-rain-style='cinematic'] .campus.is-fg .rain-glass-dots {
+  opacity: 0;
+}
+/* In seamless mode, keep rainroom's static glass dots subtle behind lamp/cat */
+.v20-hero[data-rain-fx='on'][data-rain-style='seamless'] .campus.is-fg .rain-glass-dots {
+  opacity: 0.45;
+}
+
+.v20-rain-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.v20-rain-tile {
+  position: absolute;
+  top: -320px;
+  right: -96px;
+  bottom: -320px;
+  left: -96px;
+  background-repeat: repeat;
+  background-size: 96px 320px;
+  will-change: transform;
+  animation: v20RainSeamless 1.5s linear infinite;
+}
+.v20-rain-tile.is-far {
+  opacity: 0.52;
+  animation-duration: 1.7s;
+}
+.v20-rain-fx[data-rain-style='cinematic'] .v20-rain-tile.is-far {
+  opacity: 0.28;
+  animation-duration: 1.95s;
+}
+.v20-rain-tile.is-mid {
+  opacity: 0.72;
+  animation-duration: 1.12s;
+}
+.v20-rain-tile.is-near {
+  opacity: 0.86;
+  animation-duration: 0.76s;
+}
+.v20-rain-fx[data-rain-intensity='light'] .v20-rain-tile.is-far {
+  opacity: 0.34;
+  animation-duration: 2.05s;
+}
+.v20-rain-fx[data-rain-intensity='light'] .v20-rain-tile.is-mid {
+  opacity: 0.5;
+  animation-duration: 1.42s;
+}
+.v20-rain-fx[data-rain-intensity='heavy'] .v20-rain-tile.is-far {
+  opacity: 0.64;
+  animation-duration: 1.2s;
+}
+.v20-rain-fx[data-rain-intensity='heavy'] .v20-rain-tile.is-mid {
+  opacity: 0.86;
+  animation-duration: 0.84s;
+}
+.v20-rain-fx[data-rain-intensity='heavy'] .v20-rain-tile.is-near {
+  opacity: 0.96;
+  animation-duration: 0.56s;
+}
+html[data-mode='light']:not([data-sky='night']) .v20-rain-tile,
+.v20-hero[data-theme='light']:not([data-sky='night']) .v20-rain-tile {
+  filter: brightness(0.45) contrast(1.25);
+}
+.v20-hero[data-theme='dark'] .v20-rain-tile,
+.v20-hero[data-sky='night'] .v20-rain-tile {
+  filter: none;
+}
+
+@keyframes v20RainSeamless {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-96px, 320px, 0); }
+}
+
+.v20-rain-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Pause background & off-tab rain tiles, keep active Studio preview alive */
+.view-panel:not(.active) .v20-rain-tile,
+html.v20-modal-open .v20-rain-tile {
+  animation-play-state: paused !important;
+}
+html.v20-modal-open #v20-scene-preview .v20-rain-tile,
+html.v20-modal-open #v20-theme-preview .v20-rain-tile {
+  animation-play-state: running !important;
+}
+
+/* Scene Studio Rain Options */
+.v20-rain-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-top: 4px;
+  border-radius: 15px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.v20-rain-opt-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v20-rain-opt-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.v20-rain-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--tray);
+  border: 1px solid var(--border);
+}
+.v20-rain-seg.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.v20-rain-seg button {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: background-color var(--response, 140ms) var(--ease-out), color var(--response, 140ms) var(--ease-out), transform var(--response, 140ms) var(--ease-out);
+}
+.v20-rain-seg button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 2px 6px rgba(10, 20, 40, 0.14);
+}
+.v20-rain-seg button:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .v20-rain-tile {
+    animation: none !important;
+  }
+}
+
+

@@ -91,12 +91,31 @@
     glass: 'กระจกใส (Glass)',
   };
 
+  const HERO_WIDGET_STYLES = {
+    card: 'ทึบแบบในแอป',
+    frosted: 'โปร่งแสง',
+    full: 'โชว์ฉากเต็ม',
+  };
+
+  const RAIN_STYLES = {
+    seamless: 'เนียนเบา (120Hz)',
+    cinematic: 'สมจริง (ละอองน้ำ)',
+  };
+
+  const RAIN_INTENSITIES = {
+    light: 'เบา',
+    medium: 'กลาง',
+    heavy: 'หนัก',
+  };
+
   const DEFAULT_PREFS = {
     palette: 'cyan',
     accentColor: 'auto', // 'auto' = follow base theme, or any key in ACCENTS (independent of wallpaper scenes!)
     mode: 'dark',
     scene: 'rainroom',
     rain: false,
+    rainStyle: 'cinematic', // 'seamless' (Option A GPU) | 'cinematic' (Option C+A Canvas+GPU)
+    rainIntensity: 'medium', // 'light' | 'medium' | 'heavy'
     font: 'plex',
     fontSize: '100',
     surface: 'standard', // Default OFF (Standard solid) as requested
@@ -104,6 +123,11 @@
     glow: 60,
     speed: 'normal',
     widgetStyle: 'solid', // 'solid' | 'frosted' | 'glass'
+    heroWidgetStyle: 'card', // 'card' | 'frosted' | 'full'
+    heroScene: 'app', // 'app' | key in SCENES
+    heroRain: 'app', // 'app' | 'on' | 'off'
+    heroScheduleScene: 'app', // 'app' | key in SCENES
+    heroScheduleRain: 'app', // 'app' | 'on' | 'off'
     homeOrder: ['hero', 'classes', 'summary', 'exams', 'gap', 'tasks'],
     hidden: [],
     fold: true,
@@ -113,6 +137,11 @@
 
   let prefs = { ...DEFAULT_PREFS };
   let lastWidgetTheme = null;
+  let lastHeroSceneKey = '';
+  let heroSceneSyncTimer = null;
+  let heroSceneSyncInFlight = false;
+  let activeWidgetSceneTarget = 'hero';
+  let rainControllers = new Map();
   let isPatchingHero = false;
   let isPatchingMini = false;
   let activeTransition = null;
@@ -192,6 +221,8 @@
     if (!['light', 'dark', 'system'].includes(out.mode)) out.mode = 'dark';
     out.scene = validKey(SCENES, out.scene, 'rainroom');
     out.rain = Boolean(out.rain);
+    out.rainStyle = validKey(RAIN_STYLES, out.rainStyle, 'cinematic');
+    out.rainIntensity = validKey(RAIN_INTENSITIES, out.rainIntensity, 'medium');
     out.font = validKey(FONTS, out.font, 'plex');
     out.fontSize = String(validKey(FONT_SIZES, String(out.fontSize), '100'));
     out.surface = validKey(SURFACES, out.surface, 'standard');
@@ -199,6 +230,11 @@
     out.glow = clamp(out.glow, 0, 100, 60);
     out.speed = validKey(SPEEDS, out.speed, 'normal');
     out.widgetStyle = validKey(WIDGET_STYLES, out.widgetStyle, 'solid');
+    out.heroWidgetStyle = validKey(HERO_WIDGET_STYLES, out.heroWidgetStyle, 'card');
+    out.heroScene = out.heroScene === 'app' ? 'app' : validKey(SCENES, out.heroScene, 'app');
+    out.heroRain = ['app', 'on', 'off'].includes(out.heroRain) ? out.heroRain : 'app';
+    out.heroScheduleScene = out.heroScheduleScene === 'app' ? 'app' : validKey(SCENES, out.heroScheduleScene, 'app');
+    out.heroScheduleRain = ['app', 'on', 'off'].includes(out.heroScheduleRain) ? out.heroScheduleRain : 'app';
     out.fold = out.fold !== false;
     out.bufferMin = clamp(out.bufferMin, 0, 30, 10);
     out.weekZoom = [1, 1.25, 1.5].includes(Number(out.weekZoom)) ? Number(out.weekZoom) : 1;
@@ -309,16 +345,684 @@
   /* --------------------------------------------------------------------------
    * SVG SCENE RENDERER (Uses Lab v0.5.1 window.campus with ID namespacing)
    * -------------------------------------------------------------------------- */
+  function namespaceSvgIds(svg, prefix) {
+    if (!prefix || !svg) return svg;
+    return svg
+      .replace(/\bid="([^"]+)"/g, `id="${prefix}-$1"`)
+      .replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`)
+      .replace(/href="#([^"]+)"/g, `href="#${prefix}-$1"`);
+  }
+
   function buildSceneSvg(sceneId, rain, prefix = '') {
     if (typeof window.campus !== 'function') return '';
-    let svg = window.campus(sceneId || 'rainroom', Boolean(rain));
-    if (prefix) {
-      svg = svg
-        .replace(/\bid="([^"]+)"/g, `id="${prefix}-$1"`)
-        .replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`)
-        .replace(/href="#([^"]+)"/g, `href="#${prefix}-$1"`);
+    return namespaceSvgIds(window.campus(sceneId || 'rainroom', Boolean(rain)), prefix);
+  }
+
+  function buildSceneStageHtml(sceneId, rain, prefix = '') {
+    const id = sceneId || 'rainroom';
+    if (typeof window.campusLayers === 'function') {
+      const layers = window.campusLayers(id);
+      const bg = namespaceSvgIds(layers.bg, prefix ? `${prefix}b` : 'hb');
+      const fg = namespaceSvgIds(layers.fg, prefix ? `${prefix}f` : 'hf');
+      return `<div class="v20-scene-stage" data-stage-scene="${id}">${bg}${fg}</div>`;
     }
-    return svg;
+    return `<div class="v20-scene-stage" data-stage-scene="${id}">${buildSceneSvg(id, rain, prefix)}</div>`;
+  }
+
+  /* --------------------------------------------------------------------------
+   * HYBRID RAIN ENGINE (Option A: Seamless GPU Tile + Option C: Canvas 2D)
+   * - Mounted INSIDE .v20-scene-stage between .campus.is-bg (0) and .campus.is-fg (2)
+   *   so walls, window frames, awnings, lamps, desks, cat, books & left veil occlude rain 100%
+   * - Uses exact preserveAspectRatio="xMaxYMax slice" SVG(420x210)->px mapping at any card height
+   * - Option B physics: zero ripples indoors & on hills/bushes; ripples ONLY on real visible water (city/coast)
+   * - Smart battery guard: pauses when hidden, off-tab, reduced-motion, or behind modals
+   * -------------------------------------------------------------------------- */
+  const SCENE_RAIN_BOUNDS = {
+    rainroom: { x0: 178, y0: 0, x1: 420, y1: 149 },
+    library: { x0: 278, y0: 20, x1: 378, y1: 158 },
+    desk: { x0: 253, y0: 0, x1: 420, y1: 146 },
+    cafe: { x0: 185, y0: 24, x1: 420, y1: 139 },
+  };
+
+  const INDOOR_GLASS_BOUNDS = {
+    rainroom: { x0: 234, y0: 8, x1: 404, y1: 140 },
+    library: { x0: 285, y0: 32, x1: 371, y1: 142 },
+    desk: { x0: 259, y0: 8, x1: 414, y1: 130 },
+    cafe: { x0: 248, y0: 34, x1: 412, y1: 120 },
+  };
+
+  // Option B: Ripples strictly on visibly exposed water surfaces (never indoors, never on hills/bushes/text)
+  const WATER_RIPPLE_ZONES = {
+    city: { x0: 236, y0: 174, x1: 414, y1: 206, maxRx: 4.1, flat: 0.23 },
+    coast: { x0: 318, y0: 148, x1: 415, y1: 165, maxRx: 2.9, flat: 0.21 },
+  };
+
+  function getSvgMetrics(w, h) {
+    const scale = Math.max(w / 420, h / 210);
+    return {
+      scale,
+      ox: w - 420 * scale,
+      oy: h - 210 * scale,
+    };
+  }
+
+  function svgRectToPx(rect, w, h) {
+    const { scale, ox, oy } = getSvgMetrics(w, h);
+    const left = Math.max(0, Math.min(w, ox + rect.x0 * scale));
+    const top = Math.max(0, Math.min(h, oy + rect.y0 * scale));
+    const right = Math.max(left, Math.min(w, ox + rect.x1 * scale));
+    const bottom = Math.max(top, Math.min(h, oy + rect.y1 * scale));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function makeRainTileUri(seed, count, len, strokeW, alphaMin, alphaMax) {
+    const W = 96;
+    const H = 320;
+    const dx = -0.3 * len;
+    let lines = '';
+    for (let i = 0; i < count; i++) {
+      const rx = ((i * 53 + seed * 37) % W);
+      const ry = ((i * 97 + seed * 71) % H);
+      const op = (alphaMin + ((i * 29 + seed * 11) % 100) / 100 * (alphaMax - alphaMin)).toFixed(2);
+      // Tile across all 9 neighbor offsets only when needed so wrap is 100% seamless
+      for (const ox of [-W, 0, W]) {
+        for (const oy of [-H, 0, H]) {
+          const x1 = rx + ox;
+          const y1 = ry + oy;
+          const x2 = x1 + dx;
+          const y2 = y1 + len;
+          if (x2 >= -2 && x1 <= W + 2 && y2 >= -2 && y1 <= H + 2) {
+            lines += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-opacity="${op}"/>`;
+          }
+        }
+      }
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g stroke="#eaf8ff" stroke-width="${strokeW}" stroke-linecap="round">${lines}</g></svg>`;
+    return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  }
+
+  let cachedRainTiles = null;
+  function getRainTiles() {
+    if (cachedRainTiles) return cachedRainTiles;
+    cachedRainTiles = {
+      far: makeRainTileUri(1, 14, 10, 0.9, 0.16, 0.32),
+      mid: makeRainTileUri(2, 13, 15, 1.15, 0.26, 0.48),
+      near: makeRainTileUri(3, 9, 21, 1.4, 0.34, 0.62),
+    };
+    return cachedRainTiles;
+  }
+
+  function unmountRainLayer(hostEl, slotKey = 'hero') {
+    const prev = rainControllers.get(slotKey);
+    if (prev) {
+      prev.stop();
+      rainControllers.delete(slotKey);
+    }
+    if (hostEl) {
+      hostEl.querySelectorAll('.v20-rain-fx').forEach((n) => n.remove());
+      hostEl.removeAttribute('data-rain-fx');
+      hostEl.removeAttribute('data-rain-style');
+    }
+  }
+
+  function mountRainLayer(hostEl, options = {}) {
+    const slotKey = options.slotKey || 'hero';
+    const sceneId = options.sceneId || prefs.scene;
+    const enabled = Boolean(options.enabled);
+    const rainStyle = validKey(RAIN_STYLES, options.rainStyle || prefs.rainStyle, 'cinematic');
+    const intensity = validKey(RAIN_INTENSITIES, options.intensity || prefs.rainIntensity, 'medium');
+    const isPreview = Boolean(options.isPreview);
+
+    unmountRainLayer(hostEl, slotKey);
+    if (!hostEl || !enabled) return;
+
+    const stageEl = hostEl.querySelector('.v20-scene-stage') || hostEl;
+    const fgSvg = stageEl.querySelector('.campus.is-fg');
+
+    const tiles = getRainTiles();
+    const fx = document.createElement('div');
+    fx.className = 'v20-rain-fx';
+    fx.dataset.rainStyle = rainStyle;
+    fx.dataset.rainIntensity = intensity;
+    fx.dataset.rainScene = sceneId;
+    if (isPreview) fx.dataset.rainPreview = '1';
+
+    // Seamless GPU parallax backdrop layers (Option A)
+    const farEl = document.createElement('div');
+    farEl.className = 'v20-rain-tile is-far';
+    farEl.style.backgroundImage = tiles.far;
+    fx.appendChild(farEl);
+
+    if (rainStyle === 'seamless') {
+      const midEl = document.createElement('div');
+      midEl.className = 'v20-rain-tile is-mid';
+      midEl.style.backgroundImage = tiles.mid;
+      fx.appendChild(midEl);
+
+      if (intensity !== 'light') {
+        const nearEl = document.createElement('div');
+        nearEl.className = 'v20-rain-tile is-near';
+        nearEl.style.backgroundImage = tiles.near;
+        fx.appendChild(nearEl);
+      }
+    }
+
+    hostEl.dataset.rainFx = 'on';
+    hostEl.dataset.rainStyle = rainStyle;
+    if (fgSvg && fgSvg.parentElement === stageEl) {
+      stageEl.insertBefore(fx, fgSvg);
+    } else {
+      stageEl.appendChild(fx);
+    }
+
+    const svgClipSpec = SCENE_RAIN_BOUNDS[sceneId] || null;
+    const glassSpec = INDOOR_GLASS_BOUNDS[sceneId] || null;
+    const waterSpec = WATER_RIPPLE_ZONES[sceneId] || null;
+
+    let width = 360;
+    let height = 192;
+    let rainBoundsPx = { left: 0, top: 0, right: width, bottom: height, width, height };
+    let glassBoundsPx = null;
+    let waterBoundsPx = null;
+
+    const applyStageClip = () => {
+      const rect = stageEl.getBoundingClientRect();
+      width = Math.max(120, Math.round(rect.width || 360));
+      height = Math.max(80, Math.round(rect.height || 192));
+      if (svgClipSpec) {
+        rainBoundsPx = svgRectToPx(svgClipSpec, width, height);
+        const clipVal = `inset(${rainBoundsPx.top.toFixed(1)}px ${(width - rainBoundsPx.right).toFixed(1)}px ${(height - rainBoundsPx.bottom).toFixed(1)}px ${rainBoundsPx.left.toFixed(1)}px)`;
+        fx.style.clipPath = clipVal;
+        fx.style.webkitClipPath = clipVal;
+      } else {
+        rainBoundsPx = { left: 0, top: 0, right: width, bottom: height, width, height };
+        fx.style.clipPath = '';
+        fx.style.webkitClipPath = '';
+      }
+      glassBoundsPx = glassSpec ? svgRectToPx(glassSpec, width, height) : null;
+      waterBoundsPx = waterSpec ? svgRectToPx(waterSpec, width, height) : null;
+    };
+
+    applyStageClip();
+
+    let ro = null;
+    if (rainStyle !== 'cinematic') {
+      if (svgClipSpec && typeof ResizeObserver === 'function') {
+        ro = new ResizeObserver(() => applyStageClip());
+        ro.observe(stageEl);
+        rainControllers.set(slotKey, {
+          stop: () => {
+            ro?.disconnect();
+            ro = null;
+          },
+        });
+      }
+      return;
+    }
+
+    // Cinematic Canvas 2D foreground layer (Option C built atop Option A's far seamless plane)
+    const canvas = document.createElement('canvas');
+    canvas.className = 'v20-rain-canvas';
+    fx.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let stopped = false;
+    let lastTs = 0;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    const densityMap = {
+      light: { drops: 22, beads: 5 },
+      medium: { drops: 36, beads: 8 },
+      heavy: { drops: 58, beads: 11 },
+    };
+    const cfg = densityMap[intensity] || densityMap.medium;
+    const slope = -0.28;
+
+    const drops = [];
+    const ripples = [];
+    const beads = [];
+
+    const resize = () => {
+      applyStageClip();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = Math.round(width * dpr);
+      const ch = Math.round(height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const spawnDrop = (randomY = false) => {
+      const z = Math.random(); // 0 = distant, 1 = near
+      const speedMult = intensity === 'heavy' ? 1.25 : intensity === 'light' ? 0.85 : 1.0;
+      const vy = (235 + z * 235) * speedMult;
+      const len = 10 + z * 19;
+      const minX = rainBoundsPx.left;
+      const spanX = Math.max(40, rainBoundsPx.width) + 56;
+      const startY = rainBoundsPx.top - len - Math.random() * 44;
+      const endY = rainBoundsPx.bottom + len;
+      const willRipple = Boolean(waterBoundsPx && z > 0.35 && Math.random() < 0.55);
+      const targetWaterY =
+        willRipple && waterBoundsPx
+          ? waterBoundsPx.top + Math.random() * Math.max(2, waterBoundsPx.height)
+          : endY;
+      return {
+        x: minX + Math.random() * spanX,
+        y: randomY ? rainBoundsPx.top + Math.random() * Math.max(20, rainBoundsPx.height) : startY,
+        vy,
+        len,
+        z,
+        alpha: 0.2 + z * 0.42,
+        w: 0.8 + z * 0.78,
+        targetWaterY,
+        rippled: false,
+      };
+    };
+
+    const spawnBead = (randomY = true) => {
+      const box = glassBoundsPx || rainBoundsPx;
+      const padX = Math.min(8, box.width * 0.08);
+      const x = box.left + padX + Math.random() * Math.max(10, box.width - padX * 2);
+      const y = randomY
+        ? box.top + Math.random() * Math.max(12, box.height - 8)
+        : box.top + 3 + Math.random() * 10;
+      return {
+        x,
+        y,
+        r: 0.65 + Math.random() * 0.85,
+        speed: 3.5 + Math.random() * 9.5,
+        pause: 0.3 + Math.random() * 2.4,
+        alpha: 0.12 + Math.random() * 0.14,
+        trail: 0,
+      };
+    };
+
+    resize();
+    for (let i = 0; i < cfg.drops; i++) drops.push(spawnDrop(true));
+    if (glassBoundsPx) {
+      for (let i = 0; i < cfg.beads; i++) beads.push(spawnBead(true));
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(() => {
+        if (!stopped) resize();
+      });
+      ro.observe(stageEl);
+    }
+
+    const shouldPause = () => {
+      if (stopped || !canvas.isConnected) return true;
+      if (document.hidden) return true;
+      if (document.documentElement.dataset.motion === 'off') return true;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+      if (!isPreview) {
+        if (document.documentElement.classList.contains('v20-modal-open')) return true;
+        const activeTab = document.querySelector('.view-panel.active')?.id;
+        if (slotKey === 'skin-preview') {
+          if (activeTab && activeTab !== 'view-settings') return true;
+        } else if (activeTab && activeTab !== 'view-today') {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const isDarkRainSurface = () => {
+      if (hostEl.dataset.theme) {
+        return hostEl.dataset.theme === 'dark' || hostEl.dataset.sky === 'night';
+      }
+      const root = document.documentElement;
+      return root.dataset.mode !== 'light' || root.dataset.sky === 'night';
+    };
+
+    const drawStaticFrame = () => {
+      ctx.clearRect(0, 0, width, height);
+      const baseRgb = isDarkRainSurface() ? '234,248,255' : '96,134,172';
+      ctx.lineCap = 'round';
+      for (const d of drops) {
+        const dx = d.len * slope;
+        const grad = ctx.createLinearGradient(d.x - dx, d.y - d.len, d.x, d.y);
+        grad.addColorStop(0, `rgba(${baseRgb},0)`);
+        grad.addColorStop(1, `rgba(${baseRgb},${d.alpha.toFixed(2)})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = d.w;
+        ctx.beginPath();
+        ctx.moveTo(d.x - dx, d.y - d.len);
+        ctx.lineTo(d.x, d.y);
+        ctx.stroke();
+      }
+    };
+
+    const step = (ts) => {
+      if (stopped) return;
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (shouldPause()) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      if (
+        stageEl.clientWidth > 0 &&
+        (Math.abs(stageEl.clientWidth - width) > 1 || Math.abs(stageEl.clientHeight - height) > 1)
+      ) {
+        resize();
+      }
+
+      const baseRgb = isDarkRainSurface() ? '234,248,255' : '96,134,172';
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Delicate sliding glass condensation teardrops (indoor window panes only, occluded by fg SVG)
+      if (glassBoundsPx && beads.length) {
+        for (const b of beads) {
+          if (b.pause > 0) {
+            b.pause -= dt;
+            b.trail = Math.max(0, b.trail - dt * 10);
+          } else {
+            b.y += b.speed * dt;
+            b.trail = Math.min(7, b.trail + dt * 14);
+            if (Math.random() < dt * 0.45) b.pause = 0.5 + Math.random() * 1.6;
+          }
+          if (b.y > glassBoundsPx.bottom - 3 || b.x < glassBoundsPx.left || b.x > glassBoundsPx.right) {
+            Object.assign(b, spawnBead(false));
+          }
+          // Hairline damp streak behind sliding droplet
+          if (b.trail > 0.8) {
+            const tg = ctx.createLinearGradient(b.x, b.y - b.trail, b.x, b.y);
+            tg.addColorStop(0, `rgba(${baseRgb},0)`);
+            tg.addColorStop(1, `rgba(${baseRgb},${(b.alpha * 0.42).toFixed(2)})`);
+            ctx.strokeStyle = tg;
+            ctx.lineWidth = Math.max(0.55, b.r * 0.72);
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y - b.trail);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+          // Translucent vertical teardrop bead
+          ctx.fillStyle = `rgba(${baseRgb},${b.alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(b.x, b.y, b.r, b.r * 1.38, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Tiny glass specular glint
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.42, b.alpha * 1.35).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(b.x - b.r * 0.25, b.y - b.r * 0.35, Math.max(0.35, b.r * 0.32), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 2. Tapered parallax raindrops
+      ctx.lineCap = 'round';
+      const maxDropY = rainBoundsPx.bottom + 12;
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        d.y += d.vy * dt;
+        d.x += d.vy * slope * dt;
+
+        const dx = d.len * slope;
+        const grad = ctx.createLinearGradient(d.x - dx, d.y - d.len, d.x, d.y);
+        grad.addColorStop(0, `rgba(${baseRgb},0)`);
+        grad.addColorStop(0.65, `rgba(${baseRgb},${(d.alpha * 0.55).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(${baseRgb},${d.alpha.toFixed(2)})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = d.w;
+        ctx.beginPath();
+        ctx.moveTo(d.x - dx, d.y - d.len);
+        ctx.lineTo(d.x, d.y);
+        ctx.stroke();
+
+        // Option B: Water-surface ripples strictly inside visible water band (city & coast only)
+        if (
+          waterBoundsPx &&
+          waterSpec &&
+          !d.rippled &&
+          d.y >= d.targetWaterY &&
+          d.x >= waterBoundsPx.left &&
+          d.x <= waterBoundsPx.right &&
+          d.y >= waterBoundsPx.top &&
+          d.y <= waterBoundsPx.bottom
+        ) {
+          d.rippled = true;
+          if (ripples.length < 14) {
+            ripples.push({
+              x: d.x,
+              y: d.targetWaterY,
+              life: 0,
+              maxLife: 0.28 + Math.random() * 0.16,
+              r: 1.2 + d.z * (waterSpec.maxRx - 1.2),
+              flat: waterSpec.flat,
+              alpha: 0.16 + d.z * 0.15,
+            });
+          }
+          drops[i] = spawnDrop(false);
+          continue;
+        }
+
+        if (d.y >= maxDropY) {
+          drops[i] = spawnDrop(false);
+        }
+      }
+
+      // 3. Soft perspective water-surface ripples (city bay / coast sea only)
+      if (ripples.length) {
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.life += dt;
+          if (rp.life >= rp.maxLife) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const p = rp.life / rp.maxLife;
+          const a = (1 - p) * rp.alpha;
+          ctx.strokeStyle = `rgba(${baseRgb},${a.toFixed(2)})`;
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          const rx = rp.r * (0.4 + p * 1.35);
+          const ry = Math.max(0.55, rx * rp.flat);
+          ctx.ellipse(rp.x, rp.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    const reduced =
+      document.documentElement.dataset.motion === 'off' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      drawStaticFrame();
+    } else {
+      rafId = requestAnimationFrame(step);
+    }
+
+    rainControllers.set(slotKey, {
+      stop: () => {
+        stopped = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        ro?.disconnect();
+        ro = null;
+      },
+    });
+  }
+
+  function resolveWidgetScene(slot) {
+    const isSched = slot === 'hero_schedule';
+    const scPref = isSched ? prefs.heroScheduleScene : prefs.heroScene;
+    const rnPref = isSched ? prefs.heroScheduleRain : prefs.heroRain;
+    const sceneId = scPref && scPref !== 'app' && SCENES[scPref] ? scPref : prefs.scene;
+    const rainOn = rnPref === 'on' ? true : rnPref === 'off' ? false : Boolean(prefs.rain);
+    return { sceneId, rainOn };
+  }
+
+  function serializeCampusSvgForCanvas(liveSvg, hostEl) {
+    if (!liveSvg) return '';
+    const clone = liveSvg.cloneNode(true);
+    const hostStyle = getComputedStyle(hostEl || document.documentElement);
+    const svgStyle = getComputedStyle(liveSvg);
+    const varNames = ['sky1', 'sky2', 'sky3', 'veil', 'window', 'birds', 'cloud', 'city-glow', 'night'];
+    const vars = {};
+    for (const name of varNames) {
+      vars[name] = (svgStyle.getPropertyValue(`--${name}`) || hostStyle.getPropertyValue(`--${name}`) || '').trim();
+    }
+    if (!vars['city-glow']) vars['city-glow'] = '#ffbf85';
+
+    // Copy computed CSS visual states (filters, display, opacity, clip-path, window overrides)
+    const selectors = [
+      '.moon', '.sun', '.grounds', '.city-view', '.room-view', '.coast-view',
+      '.spring-view', '.rain-view', '.cafe-view', '.tower', '.birds', '.blossoms',
+      '.petals', '.clouds', '.showers', '.long-shadow', '.tower > path[stroke]',
+      "[fill='var(--window)']",
+    ];
+    for (const sel of selectors) {
+      const origNodes = liveSvg.querySelectorAll(sel);
+      const cloneNodes = clone.querySelectorAll(sel);
+      origNodes.forEach((orig, idx) => {
+        const target = cloneNodes[idx];
+        if (!target) return;
+        const cs = getComputedStyle(orig);
+        const parts = [];
+        if (cs.display === 'none') parts.push('display:none');
+        if (cs.opacity && cs.opacity !== '1') parts.push(`opacity:${cs.opacity}`);
+        if (cs.filter && cs.filter !== 'none') parts.push(`filter:${cs.filter}`);
+        if (cs.clipPath && cs.clipPath !== 'none') parts.push(`clip-path:${cs.clipPath}`);
+        if (sel.includes('tower') || sel.includes('--window')) {
+          if (cs.fill && cs.fill !== 'none' && !cs.fill.includes('url(')) parts.push(`fill:${cs.fill}`);
+          if (cs.stroke && cs.stroke !== 'none') parts.push(`stroke:${cs.stroke}`);
+          if (cs.strokeWidth) parts.push(`stroke-width:${cs.strokeWidth}`);
+        }
+        if (parts.length) {
+          const prev = target.getAttribute('style') || '';
+          target.setAttribute('style', `${prev}${prev ? ';' : ''}${parts.join(';')}`);
+        }
+      });
+    }
+
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', '960');
+    clone.setAttribute('height', '480');
+    clone.setAttribute('viewBox', '0 0 420 210');
+    clone.setAttribute('preserveAspectRatio', 'xMaxYMax slice');
+
+    let xml = new XMLSerializer().serializeToString(clone);
+    xml = xml.replace(/var\(--([a-zA-Z0-9-]+)(?:,\s*([^)]+))?\)/g, (_, key, fallback) => {
+      const val = vars[key] || (fallback ? fallback.trim() : '');
+      return val || '#000000';
+    });
+    return { xml, veil: vars.veil || lastWidgetTheme?.veil || '#101b40' };
+  }
+
+  async function renderSceneToPngDataUrl(sceneId, rainOn, now = new Date()) {
+    if (typeof window.campus !== 'function') return '';
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:960px;height:480px;pointer-events:none;visibility:hidden;contain:strict;';
+    let pal = null;
+    if (window.Themes?.palette) {
+      pal = window.Themes.palette(prefs.palette, now, prefs.mode, isSystemDark(), Boolean(rainOn));
+      host.dataset.rain = rainOn ? 'on' : 'off';
+      host.dataset.sky = pal.stage;
+      host.dataset.palette = prefs.palette;
+      host.dataset.theme = pal.dark ? 'dark' : 'light';
+      for (const [k, val] of Object.entries(pal.v)) {
+        host.style.setProperty(`--${k}`, val);
+      }
+    }
+    host.innerHTML = buildSceneSvg(sceneId, rainOn, `wsnap_${sceneId}`);
+    const svg = host.querySelector('svg.campus');
+    if (!svg) return '';
+    svg.dataset.campus = prefs.palette;
+    svg.style.width = '960px';
+    svg.style.height = '480px';
+    document.body.appendChild(host);
+    try {
+      window.Themes?.hands?.(host, now);
+      const serialized = serializeCampusSvgForCanvas(svg, host);
+      if (!serialized || !serialized.xml) return '';
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 960;
+            canvas.height = 480;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve('');
+            ctx.fillStyle = serialized.veil || '#101b40';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/png'));
+          } catch {
+            resolve('');
+          }
+        };
+        img.onerror = () => resolve('');
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized.xml)}`;
+      });
+    } finally {
+      host.remove();
+    }
+  }
+
+  function scheduleHeroSceneSync(force = false) {
+    if (heroSceneSyncTimer) clearTimeout(heroSceneSyncTimer);
+    heroSceneSyncTimer = setTimeout(() => {
+      heroSceneSyncTimer = null;
+      captureAndSyncHeroScene(force);
+    }, force ? 60 : 280);
+  }
+
+  async function captureAndSyncHeroScene(force = false) {
+    const plugin = window.Capacitor?.Plugins?.ChronoWidget;
+    if (!plugin || typeof plugin.saveHeroSceneImage !== 'function') return false;
+    if (heroSceneSyncInFlight) return false;
+    const now = new Date();
+    const stage = document.documentElement.dataset.sky || 'night';
+    const heroCfg = resolveWidgetScene('hero');
+    const schedCfg = resolveWidgetScene('hero_schedule');
+    const sameScene = heroCfg.sceneId === schedCfg.sceneId && heroCfg.rainOn === schedCfg.rainOn;
+    const key = [
+      prefs.palette,
+      prefs.mode,
+      stage,
+      lastWidgetTheme?.dark ? '1' : '0',
+      `${heroCfg.sceneId}:${heroCfg.rainOn ? 1 : 0}`,
+      `${schedCfg.sceneId}:${schedCfg.rainOn ? 1 : 0}`,
+    ].join('|');
+    if (!force && key === lastHeroSceneKey) return false;
+
+    heroSceneSyncInFlight = true;
+    try {
+      if (sameScene) {
+        const dataUrl = await renderSceneToPngDataUrl(heroCfg.sceneId, heroCfg.rainOn, now);
+        if (!dataUrl || !dataUrl.startsWith('data:image/png;base64,')) return false;
+        await plugin.saveHeroSceneImage({ dataUrl, slot: 'both', sceneKey: key });
+      } else {
+        const [heroUrl, schedUrl] = await Promise.all([
+          renderSceneToPngDataUrl(heroCfg.sceneId, heroCfg.rainOn, now),
+          renderSceneToPngDataUrl(schedCfg.sceneId, schedCfg.rainOn, now),
+        ]);
+        if (heroUrl && heroUrl.startsWith('data:image/png;base64,')) {
+          await plugin.saveHeroSceneImage({ dataUrl: heroUrl, slot: 'hero', sceneKey: key });
+        }
+        if (schedUrl && schedUrl.startsWith('data:image/png;base64,')) {
+          await plugin.saveHeroSceneImage({ dataUrl: schedUrl, slot: 'hero_schedule', sceneKey: key });
+        }
+      }
+      lastHeroSceneKey = key;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      heroSceneSyncInFlight = false;
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -425,7 +1129,18 @@
     root.dataset.speed = prefs.speed;
     root.dataset.motion = prefs.speed === 'off' ? 'off' : 'on';
 
-    // Store resolved palette for native Android Home Screen Widgets (v2.0 Parity)
+    // Store resolved palette for native Android Home Screen Widgets (v2.0 Parity + Scene Hero)
+    const rootCss = getComputedStyle(root);
+    const resolvedVeil = v.veil || rootCss.getPropertyValue('--veil').trim() || (dark ? '#101b40' : '#ffebce');
+    const resolvedSkyInk = v.skyink || rootCss.getPropertyValue('--skyink').trim() || (dark ? '#ffffff' : v.ink);
+    const resolvedSkyAccent = (customAccent && !dark && p?.stage !== 'night')
+      ? v.accent
+      : (v.skyaccent || rootCss.getPropertyValue('--skyaccent').trim() || (dark ? '#f0f5ff' : v.accent));
+    const resolvedStatusBg = v['status-bg'] || rootCss.getPropertyValue('--status-bg').trim() || (dark ? '#090d2966' : '#ffffffcf');
+    const resolvedFlag = customAccent
+      ? (dark ? v.accent : v.button)
+      : (v.flag || rootCss.getPropertyValue('--flag').trim() || (dark ? '#8df7de' : v.button));
+
     lastWidgetTheme = {
       bg: v.bg,
       paper: v.paper,
@@ -437,6 +1152,14 @@
       palette: prefs.palette,
       accentColor: prefs.accentColor,
       widgetStyle: prefs.widgetStyle || 'solid',
+      heroWidgetStyle: prefs.heroWidgetStyle || 'card',
+      veil: resolvedVeil,
+      skyink: resolvedSkyInk,
+      skyaccent: resolvedSkyAccent,
+      statusBg: resolvedStatusBg,
+      flag: resolvedFlag,
+      scene: prefs.scene || 'rainroom',
+      rain: Boolean(prefs.rain),
     };
 
     // Meta theme color + Native Edge-to-Edge icons & launch background (0ms cold-start flash!)
@@ -466,6 +1189,7 @@
     renderSettingsSummary(p?.name);
     renderLabHero(now);
     renderWidgetPreview();
+    scheduleHeroSceneSync(Boolean(persist));
   }
 
   /**
@@ -589,13 +1313,14 @@
 
     const status = core.computeLiveClassStatus(now);
     const esc = core.escapeHtml;
-    const svg = buildSceneSvg(prefs.scene, prefs.rain, '');
 
     let situation = 'free';
     let badgeText = 'ไม่มีคาบเรียนวันนี้';
     let title = 'พักผ่อนได้เต็มที่';
     let detailsHtml = '';
     let countdownHtml = '';
+    let countdownText = '';
+    let livePercent = null;
     let meterHtml = '';
     let actionAttr = 'data-v20-hero-action="schedule"';
 
@@ -604,6 +1329,8 @@
       situation = 'live';
       badgeText = 'กำลังเรียนอยู่ตอนนี้';
       title = cls.name || cls.code;
+      countdownText = formatHMS(remainingSec);
+      livePercent = percent;
       detailsHtml = `
         <span class="v20-hero-detail font-mono-num">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -614,7 +1341,7 @@
       countdownHtml = `
         <div class="v20-hero-countdown">
           <span>เหลือ</span>
-          <span id="hero-countdown">${formatHMS(remainingSec)}</span>
+          <span id="hero-countdown">${countdownText}</span>
           <span id="hero-progress-pct" style="opacity:0.8;">· ${Math.round(percent)}%</span>
         </div>
       `;
@@ -629,6 +1356,7 @@
       situation = 'next';
       badgeText = 'คาบถัดไปวันนี้';
       title = cls.name || cls.code;
+      countdownText = formatHMS(remainingSec);
       detailsHtml = `
         <span class="v20-hero-detail font-mono-num">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -639,7 +1367,7 @@
       countdownHtml = `
         <div class="v20-hero-countdown">
           <span>เริ่มใน</span>
-          <span id="hero-countdown">${formatHMS(remainingSec)}</span>
+          <span id="hero-countdown">${countdownText}</span>
         </div>
       `;
       actionAttr = `data-open-course-hub="${esc(cls.code)}"`;
@@ -652,6 +1380,7 @@
       situation = todayClasses.length > 0 ? 'done' : 'free';
       badgeText = todayClasses.length > 0 ? 'จบทุกคาบวันนี้แล้ว' : 'ไม่มีคาบเรียนวันนี้';
       title = cls.name || cls.code;
+      countdownText = formatWithDays(remainingSec);
       detailsHtml = `
         <span class="v20-hero-detail">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -662,7 +1391,7 @@
       countdownHtml = `
         <div class="v20-hero-countdown">
           <span>คาบถัดไปใน</span>
-          <span id="hero-countdown">${formatWithDays(remainingSec)}</span>
+          <span id="hero-countdown">${countdownText}</span>
         </div>
       `;
       actionAttr = `data-open-course-hub="${esc(cls.code)}"`;
@@ -675,6 +1404,41 @@
       actionAttr = 'data-v20-hero-action="add-class"';
     }
 
+    const heroSig = [
+      situation,
+      badgeText,
+      title,
+      detailsHtml,
+      actionAttr,
+      prefs.scene,
+      prefs.rain ? 1 : 0,
+      prefs.rainStyle || 'cinematic',
+      prefs.rainIntensity || 'medium',
+      prefs.palette,
+      prefs.mode,
+      document.documentElement.dataset.sky || '',
+      isSystemDark() ? 1 : 0,
+    ].join('|');
+
+    const existingHero = container.querySelector('.v20-hero');
+    if (existingHero && existingHero.dataset.v20Sig === heroSig) {
+      if (countdownText) {
+        const cdEl = existingHero.querySelector('#hero-countdown');
+        if (cdEl && cdEl.textContent !== countdownText) cdEl.textContent = countdownText;
+      }
+      if (livePercent !== null) {
+        const pctEl = existingHero.querySelector('#hero-progress-pct');
+        const nextPct = `· ${Math.round(livePercent)}%`;
+        if (pctEl && pctEl.textContent !== nextPct) pctEl.textContent = nextPct;
+        const barEl = existingHero.querySelector('#hero-progress-bar');
+        const nextW = `${livePercent.toFixed(1)}%`;
+        if (barEl && barEl.style.width !== nextW) barEl.style.width = nextW;
+      }
+      if (window.Themes?.hands) window.Themes.hands(existingHero, now);
+      return;
+    }
+
+    const stageHtml = buildSceneStageHtml(prefs.scene, prefs.rain, 'hero');
     isPatchingHero = true;
     try {
       container.innerHTML = `
@@ -686,13 +1450,22 @@
             ${countdownHtml}
             ${meterHtml}
           </div>
-          ${svg}
+          ${stageHtml}
         </article>
       `;
       const heroEl = container.querySelector('.v20-hero');
+      if (heroEl) heroEl.dataset.v20Sig = heroSig;
       if (heroEl && window.Themes?.hands) {
         window.Themes.hands(heroEl, now);
       }
+      mountRainLayer(heroEl, {
+        slotKey: 'hero',
+        sceneId: prefs.scene,
+        enabled: Boolean(prefs.rain),
+        rainStyle: prefs.rainStyle,
+        intensity: prefs.rainIntensity,
+        isPreview: false,
+      });
       heroEl?.addEventListener('click', (e) => {
         const act = heroEl.dataset.v20HeroAction;
         if (act === 'add-class') {
@@ -1027,6 +1800,34 @@
   /* --------------------------------------------------------------------------
    * SETTINGS SCREEN SUMMARY & SKIN BANNER SYNC
    * -------------------------------------------------------------------------- */
+  function renderWidgetSceneControls() {
+    const chipsEl = document.getElementById('v20-widget-scene-chips');
+    const summaryEl = document.getElementById('v20-wscene-summary');
+    const isSched = activeWidgetSceneTarget === 'hero_schedule';
+    const curScene = isSched ? prefs.heroScheduleScene : prefs.heroScene;
+    const curRain = isSched ? prefs.heroScheduleRain : prefs.heroRain;
+
+    document.querySelectorAll('[data-v20-wscene-target]').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.v20WsceneTarget === activeWidgetSceneTarget));
+    });
+    document.querySelectorAll('[data-v20-wrain]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.v20Wrain === curRain));
+    });
+    if (summaryEl) {
+      const scLabel = curScene === 'app' ? `ตามในแอป (${SCENES[prefs.scene] || ''})` : (SCENES[curScene] || curScene);
+      const rnLabel = curRain === 'on' ? ' · เปิดฝน' : curRain === 'off' ? ' · ปิดฝน' : '';
+      summaryEl.textContent = `${scLabel}${rnLabel}`;
+    }
+    if (!chipsEl) return;
+    const entries = [['app', 'ตามในแอป'], ...Object.entries(SCENES)];
+    chipsEl.innerHTML = entries
+      .map(
+        ([id, label]) =>
+          `<button type="button" class="v20-wscene-chip" data-v20-wscene="${id}" aria-pressed="${String(id === curScene)}">${label}</button>`
+      )
+      .join('');
+  }
+
   function renderWidgetPreview() {
     const el = document.getElementById('widget-live-mini-preview');
     const styleVal = document.getElementById('v20-widget-style-val');
@@ -1034,13 +1835,19 @@
     document.querySelectorAll('[data-v20-wstyle]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.v20Wstyle === prefs.widgetStyle));
     });
+    const heroStyleVal = document.getElementById('v20-hero-widget-style-val');
+    if (heroStyleVal) heroStyleVal.textContent = HERO_WIDGET_STYLES[prefs.heroWidgetStyle] || HERO_WIDGET_STYLES.card;
+    document.querySelectorAll('[data-v20-hstyle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.v20Hstyle === prefs.heroWidgetStyle));
+    });
+    renderWidgetSceneControls();
     if (!el) return;
 
     const core = C();
     const esc = core?.escapeHtml || ((s) => String(s ?? ''));
     const now = new Date();
     const status = core?.computeLiveClassStatus ? core.computeLiveClassStatus(now) : { mode: 'empty' };
-    const tasks = (core?.appState?.data?.tasks || []).filter((t) => !t.completed);
+    const todayClasses = core?.getClassesForDay ? core.getClassesForDay(now.getDay()) : [];
     const exams = (core?.appState?.data?.exams || [])
       .map((ex) => {
         const dt = new Date(ex.dateTime);
@@ -1060,6 +1867,37 @@
         ? '✓ คาบถัดไป'
         : '✓ วันว่าง';
     const miniColor = status.cls?.color || lastWidgetTheme?.accent || '#4adcf0';
+    const heroTime = status.cls ? `${status.cls.startTime} – ${status.cls.endTime} · ${status.cls.code}` : 'เปิดเพื่อจัดการตารางเรียน';
+    const heroRoom = status.cls?.room || '';
+    const heroCd =
+      status.mode === 'live'
+        ? `เหลือ ${formatHMS(status.remainingSec || 0)}`
+        : status.mode === 'next-today'
+        ? `เริ่มใน ${formatHMS(status.remainingSec || 0)}`
+        : status.mode === 'next-day'
+        ? `ถัดไป ${status.offsetDays === 1 ? 'พรุ่งนี้' : status.dayInfo?.short || ''} ${status.cls?.startTime || ''}`
+        : 'พักผ่อนได้เต็มที่';
+
+    const heroCfg = resolveWidgetScene('hero');
+    const schedCfg = resolveWidgetScene('hero_schedule');
+    const heroSvg = buildSceneSvg(heroCfg.sceneId, heroCfg.rainOn, 'wprev_h');
+    const schedSvg = buildSceneSvg(schedCfg.sceneId, schedCfg.rainOn, 'wprev_hs');
+
+    const schedRowsSource = todayClasses.length > 0 ? todayClasses.slice(0, 2) : status.cls ? [status.cls] : [];
+    const schedRowsHtml = schedRowsSource.length > 0
+      ? schedRowsSource
+          .map(
+            (c) => `
+              <div class="v20-whs-row">
+                <span class="v20-whs-bar" style="background:${esc(c.color || miniColor)};"></span>
+                <span class="v20-whs-time font-mono-num">${esc(c.startTime)}</span>
+                <span class="v20-whs-name truncate">${esc(c.name || c.code)}</span>
+                <span class="v20-whs-code font-mono-num">${esc(c.code || '')}</span>
+              </div>
+            `,
+          )
+          .join('')
+      : `<div class="v20-wmock-sub" style="padding:2px 4px;">ไม่มีคาบเรียนวันนี้ • แตะเพื่อดูวันอื่น</div>`;
 
     let examBadge = 'วันสอบ';
     let examNum = '—';
@@ -1076,7 +1914,35 @@
     }
 
     el.dataset.wstyle = prefs.widgetStyle || 'solid';
+    el.dataset.hstyle = prefs.heroWidgetStyle || 'card';
     el.innerHTML = `
+      <div class="v20-whero-mock ${activeWidgetSceneTarget === 'hero' ? 'is-target' : ''}" data-hstyle="${esc(prefs.heroWidgetStyle || 'card')}" data-preview-slot="hero">
+        <span class="v20-whero-art" data-rain="${heroCfg.rainOn ? 'on' : 'off'}">${heroSvg}</span>
+        <span class="v20-whero-scrim"></span>
+        <div class="v20-whero-body">
+          <span class="v20-whero-pill"><i></i>${miniPill.replace(/^[●◷✓]\s*/, '')}</span>
+          <div class="v20-whero-title">${esc(miniName)}</div>
+          <div class="v20-whero-meta">${esc(heroTime)}</div>
+          ${heroRoom ? `<div class="v20-whero-meta">${esc(heroRoom)}</div>` : ''}
+          <div class="v20-whero-cd">${esc(heroCd)}</div>
+        </div>
+        <span class="v20-whero-tag">การ์ดฉาก 4×2</span>
+      </div>
+
+      <div class="v20-whs-mock ${activeWidgetSceneTarget === 'hero_schedule' ? 'is-target' : ''}" data-preview-slot="hero_schedule">
+        <div class="v20-whero-mock v20-whero-compact" data-hstyle="${esc(prefs.heroWidgetStyle || 'card')}">
+          <span class="v20-whero-art" data-rain="${schedCfg.rainOn ? 'on' : 'off'}">${schedSvg}</span>
+          <span class="v20-whero-scrim"></span>
+          <div class="v20-whero-body">
+            <span class="v20-whero-pill"><i></i>${miniPill.replace(/^[●◷✓]\s*/, '')}</span>
+            <div class="v20-whero-title">${esc(miniName)}</div>
+            <div class="v20-whero-meta">${esc(heroCd)}</div>
+          </div>
+          <span class="v20-whero-tag">ตารางฉาก 4×3</span>
+        </div>
+        <div class="v20-whs-rows">${schedRowsHtml}</div>
+      </div>
+
       <div class="v20-wstage-grid">
         <div class="v20-wmock">
           <div class="v20-wmock-top">
@@ -1104,27 +1970,10 @@
           <div class="v20-wmock-sub">${esc(examTitle)}</div>
         </div>
       </div>
-
-      <div class="v20-wmock v20-wmock-wide">
-        <div class="v20-wmock-top">
-          <span class="v20-wmock-title" style="font-size:11px;">เช็กลิสต์งานด่วน</span>
-          <span class="v20-wmock-pill">${tasks.length} ค้าง · 4×2</span>
-        </div>
-        <div class="v20-wmock-tasks">
-          ${
-            tasks.length > 0
-              ? tasks
-                  .slice(0, 2)
-                  .map(
-                    (t) =>
-                      `<div class="v20-wmock-task-row"><span class="v20-wmock-chk"></span><span class="truncate">${esc(t.title)}</span></div>`,
-                  )
-                  .join('')
-              : `<div class="v20-wmock-sub" style="color:var(--ok);">✓ เคลียร์งานครบหมดแล้ว</div>`
-          }
-        </div>
-      </div>
     `;
+    el.querySelectorAll('svg.campus').forEach((svg) => {
+      svg.dataset.campus = prefs.palette;
+    });
   }
 
   function renderSettingsSummary(themeDisplayName) {
@@ -1143,7 +1992,29 @@
 
     const skinArt = document.getElementById('v20-skin-art');
     if (skinArt) {
-      skinArt.innerHTML = buildSceneSvg(prefs.scene, prefs.rain, 'skin');
+      const skinCard = skinArt.closest('.v20-hero') || skinArt;
+      const skinSig = [
+        prefs.scene,
+        prefs.rain ? 1 : 0,
+        prefs.rainStyle || 'cinematic',
+        prefs.rainIntensity || 'medium',
+        prefs.palette,
+        prefs.mode,
+        document.documentElement.dataset.sky || '',
+        isSystemDark() ? 1 : 0,
+      ].join('|');
+      if (skinArt.dataset.v20Sig !== skinSig) {
+        skinArt.dataset.v20Sig = skinSig;
+        skinArt.innerHTML = buildSceneStageHtml(prefs.scene, prefs.rain, 'skin');
+        mountRainLayer(skinCard, {
+          slotKey: 'skin-preview',
+          sceneId: prefs.scene,
+          enabled: Boolean(prefs.rain),
+          rainStyle: prefs.rainStyle,
+          intensity: prefs.rainIntensity,
+          isPreview: false,
+        });
+      }
       if (window.Themes?.hands) window.Themes.hands(skinArt, new Date());
     }
 
@@ -1157,7 +2028,7 @@
     };
 
     const shortWStyle = prefs.widgetStyle === 'glass' ? 'กระจกใส' : prefs.widgetStyle === 'frosted' ? 'โปร่งแสง' : 'ทึบ';
-    setTxt('v20-val-widgets', `4 แบบ · ${shortWStyle}`);
+    setTxt('v20-val-widgets', `6 แบบ · ${shortWStyle}`);
     setTxt('v20-val-scene', SCENES[prefs.scene] + (prefs.rain ? ' · ฝนตก' : ''));
     setTxt('v20-val-type', prefs.fontSize === 'system' ? 'ตามระบบ' : `${FONT_SIZES[prefs.fontSize]} · ${prefs.fontSize}%`);
     setTxt('v20-val-surface', SURFACES[prefs.surface]);
@@ -1198,6 +2069,8 @@
     const bodyEl = document.getElementById('v20-studio-body');
     if (!titleEl || !bodyEl) return;
 
+    unmountRainLayer(document.getElementById('v20-scene-preview'), 'scene-preview');
+    unmountRainLayer(document.getElementById('v20-theme-preview'), 'theme-preview');
     unmountDockIfNeeded();
     titleEl.textContent = title;
     bodyEl.innerHTML = '';
@@ -1283,7 +2156,7 @@
             </span>
             <b id="v20-theme-preview-name">${presets[studioDraft.palette]?.[0] || ''}</b>
           </div>
-          ${buildSceneSvg(prefs.scene, prefs.rain, 'tprev')}
+          ${buildSceneStageHtml(prefs.scene, prefs.rain, 'tprev')}
         </div>
 
         <div class="v20-studio-accent-box">
@@ -1332,6 +2205,16 @@
         if (accLbl) accLbl.textContent = custom ? `สี ${custom.name}` : 'สีตามธีม';
         if (applyBtn) applyBtn.style.background = activeBtn;
         window.Themes.hands(box, new Date());
+        if (!box.querySelector('.v20-rain-fx') && prefs.rain) {
+          mountRainLayer(box, {
+            slotKey: 'theme-preview',
+            sceneId: prefs.scene,
+            enabled: Boolean(prefs.rain),
+            rainStyle: prefs.rainStyle,
+            intensity: prefs.rainIntensity,
+            isPreview: true,
+          });
+        }
       }
 
       document.querySelectorAll('[data-draft-accent]').forEach((b) => {
@@ -1368,15 +2251,21 @@
       const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       prefs.palette = studioDraft.palette;
       prefs.accentColor = studioDraft.accentColor;
+      unmountRainLayer(document.getElementById('v20-theme-preview'), 'theme-preview');
       closeStudioModal();
       setTimeout(() => applyAppearance({ persist: true, origin, hapticFeedback: true }), 40);
     });
   }
 
-  // 2. Scene Studio (All 9 SVG Scenes + Rain Switch)
+  // 2. Scene Studio (All 9 SVG Scenes + Rain Switch + Style & Intensity)
   function openSceneStudio() {
     activeStudio = 'scene';
-    studioDraft = { scene: prefs.scene, rain: prefs.rain };
+    studioDraft = {
+      scene: prefs.scene,
+      rain: prefs.rain,
+      rainStyle: prefs.rainStyle || 'cinematic',
+      rainIntensity: prefs.rainIntensity || 'medium',
+    };
 
     const rows = Object.entries(SCENES)
       .map(
@@ -1399,11 +2288,28 @@
           </div>
           <span id="v20-scene-preview-svg" class="v20-skin-art"></span>
         </div>
-        <div class="v20-scene-list">${rows}</div>
         <button type="button" id="v20-draft-rain" class="v20-toggle-row" role="switch" aria-checked="${studioDraft.rain}">
-          <span><i data-lucide="cloud-rain" class="w-5 h-5" style="color:var(--accent);"></i> ฝนตกปรอยๆ บนฉาก</span>
+          <span><i data-lucide="cloud-rain" class="w-5 h-5" style="color:var(--accent);"></i> ฝนตกในฉาก</span>
           <span class="v20-toggle-pill"></span>
         </button>
+        <div id="v20-rain-options" class="v20-rain-opts ${studioDraft.rain ? '' : 'hidden'}">
+          <div class="v20-rain-opt-row">
+            <span class="v20-rain-opt-label">รูปแบบฝน</span>
+            <div class="v20-rain-seg" role="group" aria-label="รูปแบบฝน">
+              <button type="button" data-pick-rain-style="cinematic" aria-pressed="${studioDraft.rainStyle === 'cinematic'}">สมจริง (ละอองน้ำ)</button>
+              <button type="button" data-pick-rain-style="seamless" aria-pressed="${studioDraft.rainStyle === 'seamless'}">เนียนเบา (120Hz)</button>
+            </div>
+          </div>
+          <div class="v20-rain-opt-row">
+            <span class="v20-rain-opt-label">ความแรงฝน</span>
+            <div class="v20-rain-seg cols-3" role="group" aria-label="ความแรงฝน">
+              <button type="button" data-pick-rain-int="light" aria-pressed="${studioDraft.rainIntensity === 'light'}">เบา</button>
+              <button type="button" data-pick-rain-int="medium" aria-pressed="${studioDraft.rainIntensity === 'medium'}">กลาง</button>
+              <button type="button" data-pick-rain-int="heavy" aria-pressed="${studioDraft.rainIntensity === 'heavy'}">หนัก</button>
+            </div>
+          </div>
+        </div>
+        <div class="v20-scene-list">${rows}</div>
         <div class="v20-apply-bar">
           <button type="button" id="v20-apply-scene-btn" class="v20-primary-btn">ใช้ฉากนี้</button>
         </div>
@@ -1414,12 +2320,27 @@
       const box = document.getElementById('v20-scene-preview');
       const wrap = document.getElementById('v20-scene-preview-svg');
       const nm = document.getElementById('v20-scene-preview-name');
-      if (nm) nm.textContent = SCENES[studioDraft.scene] + (studioDraft.rain ? ' · ฝนตก' : '');
-      if (wrap) wrap.innerHTML = buildSceneSvg(studioDraft.scene, studioDraft.rain, 'sprev');
+      const optsBox = document.getElementById('v20-rain-options');
+      if (optsBox) optsBox.classList.toggle('hidden', !studioDraft.rain);
+      if (nm) {
+        const styleTag = studioDraft.rain
+          ? ` · ${studioDraft.rainStyle === 'cinematic' ? 'ฝนสมจริง' : 'ฝนเนียนเบา'}`
+          : '';
+        nm.textContent = SCENES[studioDraft.scene] + styleTag;
+      }
+      if (wrap) wrap.innerHTML = buildSceneStageHtml(studioDraft.scene, studioDraft.rain, 'sprev');
       if (box && window.Themes?.paint) {
         window.Themes.paint(box, prefs.palette, new Date(), prefs.mode, isSystemDark(), studioDraft.rain);
         window.Themes.hands(box, new Date());
       }
+      mountRainLayer(box, {
+        slotKey: 'scene-preview',
+        sceneId: studioDraft.scene,
+        enabled: studioDraft.rain,
+        rainStyle: studioDraft.rainStyle,
+        intensity: studioDraft.rainIntensity,
+        isPreview: true,
+      });
     };
     paintScene();
 
@@ -1441,9 +2362,34 @@
       paintScene();
     });
 
+    document.querySelectorAll('[data-pick-rain-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.rainStyle = btn.dataset.pickRainStyle;
+        document.querySelectorAll('[data-pick-rain-style]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickRainStyle === studioDraft.rainStyle)),
+        );
+        paintScene();
+      });
+    });
+
+    document.querySelectorAll('[data-pick-rain-int]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        haptic();
+        studioDraft.rainIntensity = btn.dataset.pickRainInt;
+        document.querySelectorAll('[data-pick-rain-int]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.pickRainInt === studioDraft.rainIntensity)),
+        );
+        paintScene();
+      });
+    });
+
     document.getElementById('v20-apply-scene-btn')?.addEventListener('click', () => {
       prefs.scene = studioDraft.scene;
       prefs.rain = studioDraft.rain;
+      prefs.rainStyle = studioDraft.rainStyle;
+      prefs.rainIntensity = studioDraft.rainIntensity;
+      unmountRainLayer(document.getElementById('v20-scene-preview'), 'scene-preview');
       closeStudioModal();
       applyAppearance({ persist: true, hapticFeedback: true });
     });
@@ -1881,8 +2827,9 @@
         openBufferSheet();
         break;
       case 'widgets':
-        openStudioModal('วิดเจ็ตหน้าโฮม (4 แบบ)', '#v20-dock-widgets');
+        openStudioModal('วิดเจ็ตหน้าโฮม (6 แบบ)', '#v20-dock-widgets');
         renderWidgetPreview();
+        C()?.renderWidgetSettingsUI?.();
         break;
       case 'notif':
         openStudioModal('การแจ้งเตือน', '#v20-dock-notif');
@@ -1930,6 +2877,82 @@
       C()?.syncAndroidWidget?.(false);
     });
 
+    // Hero Scene Widget Style Picker (Card / Frosted / Full)
+    document.getElementById('v20-hero-widget-style-picker')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-hstyle]');
+      if (!btn) return;
+      const nextStyle = btn.dataset.v20Hstyle;
+      if (!HERO_WIDGET_STYLES[nextStyle] || nextStyle === prefs.heroWidgetStyle) return;
+      haptic();
+      prefs.heroWidgetStyle = nextStyle;
+      savePrefs();
+      if (lastWidgetTheme) lastWidgetTheme.heroWidgetStyle = nextStyle;
+      renderWidgetPreview();
+      renderSettingsSummary();
+      C()?.syncAndroidWidget?.(false);
+    });
+
+    // Per-Widget Scene & Rain Pickers (Hero 4x2 & Hero Schedule 4x3)
+    document.getElementById('v20-wscene-target-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-wscene-target]');
+      if (!btn) return;
+      const next = btn.dataset.v20WsceneTarget;
+      if (!['hero', 'hero_schedule'].includes(next) || next === activeWidgetSceneTarget) return;
+      haptic();
+      activeWidgetSceneTarget = next;
+      renderWidgetPreview();
+    });
+
+    document.getElementById('widget-live-mini-preview')?.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-preview-slot]');
+      if (!card) return;
+      const slot = card.dataset.previewSlot;
+      if (slot && ['hero', 'hero_schedule'].includes(slot) && slot !== activeWidgetSceneTarget) {
+        haptic();
+        activeWidgetSceneTarget = slot;
+        renderWidgetPreview();
+      }
+    });
+
+    document.getElementById('v20-widget-scene-chips')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-wscene]');
+      if (!btn) return;
+      const val = btn.dataset.v20Wscene;
+      if (val !== 'app' && !SCENES[val]) return;
+      const key = activeWidgetSceneTarget === 'hero_schedule' ? 'heroScheduleScene' : 'heroScene';
+      if (prefs[key] === val) return;
+      haptic();
+      prefs[key] = val;
+      savePrefs();
+      renderWidgetPreview();
+      scheduleHeroSceneSync(true);
+    });
+
+    document.getElementById('v20-widget-rain-picker')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-v20-wrain]');
+      if (!btn) return;
+      const val = btn.dataset.v20Wrain;
+      if (!['app', 'on', 'off'].includes(val)) return;
+      const key = activeWidgetSceneTarget === 'hero_schedule' ? 'heroScheduleRain' : 'heroRain';
+      if (prefs[key] === val) return;
+      haptic();
+      prefs[key] = val;
+      savePrefs();
+      renderWidgetPreview();
+      scheduleHeroSceneSync(true);
+    });
+
+    // Global Modal-Open GPU Optimizer: pause background SVG scene animations while any modal/sheet is open
+    const syncModalOpenFlag = () => {
+      const anyOpen = Boolean(document.querySelector('.modal-overlay.open, .pwa-guide-overlay.open'));
+      document.documentElement.classList.toggle('v20-modal-open', anyOpen);
+    };
+    const modalClassObs = new MutationObserver(syncModalOpenFlag);
+    document.querySelectorAll('.modal-overlay').forEach((m) => {
+      modalClassObs.observe(m, { attributes: true, attributeFilter: ['class'] });
+    });
+    syncModalOpenFlag();
+
     // All Studio & Feature Settings triggers
     document.querySelectorAll('[data-v20-studio]').forEach((btn) => {
       btn.addEventListener('click', () => handleStudioOpen(btn.dataset.v20Studio));
@@ -1959,6 +2982,8 @@
         if (!studioModal.classList.contains('open')) {
           setTimeout(() => {
             if (!studioModal.classList.contains('open')) {
+              unmountRainLayer(document.getElementById('v20-scene-preview'), 'scene-preview');
+              unmountRainLayer(document.getElementById('v20-theme-preview'), 'theme-preview');
               unmountDockIfNeeded();
               renderSettingsSummary();
             }
@@ -2085,7 +3110,8 @@
       return true;
     },
     restorePrefs,
-    getWidgetThemePayload: () => (lastWidgetTheme ? { ...lastWidgetTheme, widgetStyle: prefs.widgetStyle || 'solid' } : null),
+    getWidgetThemePayload: () => (lastWidgetTheme ? { ...lastWidgetTheme, widgetStyle: prefs.widgetStyle || 'solid', heroWidgetStyle: prefs.heroWidgetStyle || 'card' } : null),
+    captureAndSyncHeroScene,
     renderWidgetPreview,
     renderHero: renderLabHero,
     renderTodayMini: renderLabTodayMini,

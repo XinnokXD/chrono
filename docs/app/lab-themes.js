@@ -369,10 +369,12 @@
     return p;
   }
   function hands(el, date) {
-    const art = el.querySelector('.campus');
-    if (!art) return;
+    const arts = el.querySelectorAll('.campus');
+    if (!arts.length) return;
     const theme = el.dataset.palette || document.documentElement.dataset.palette;
-    if (art.dataset.campus !== theme) art.dataset.campus = theme;
+    arts.forEach((art) => {
+      if (art.dataset.campus !== theme) art.dataset.campus = theme;
+    });
     const angle = (sel, deg) => el.querySelector(sel)?.setAttribute('transform', `rotate(${deg})`);
     angle('.hour-hand', date.getHours() * 30 + date.getMinutes() / 2);
     angle('.minute-hand', date.getMinutes() * 6 + date.getSeconds() / 10);

@@ -305,6 +305,50 @@ public class MainActivity extends BridgeActivity {
         ));
     }
 
+    public static void dispatchWidgetPinned(final String widgetType) {
+        final MainActivity act = sInstance;
+        if (act == null || act.getBridge() == null || act.getBridge().getWebView() == null) return;
+        final WebView webView = act.getBridge().getWebView();
+        final String safeType = widgetType == null ? "" : widgetType.replaceAll("[^a-zA-Z0-9_]", "");
+        webView.post(() -> webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('chronoWidgetPinned',{detail:{widgetType:'" + safeType + "'}}));",
+            null
+        ));
+    }
+
+    private void requestHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            android.view.Display display = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? getDisplay()
+                : getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            android.view.Display.Mode current = display.getMode();
+            if (current == null) return;
+            android.view.Display.Mode best = current;
+            android.view.Display.Mode[] modes = display.getSupportedModes();
+            if (modes != null) {
+                for (android.view.Display.Mode m : modes) {
+                    if (m.getPhysicalWidth() == current.getPhysicalWidth()
+                        && m.getPhysicalHeight() == current.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) {
+                        best = m;
+                    }
+                }
+            }
+            WindowManager.LayoutParams params = window.getAttributes();
+            if (params.preferredDisplayModeId != best.getModeId()
+                || Math.abs(params.preferredRefreshRate - best.getRefreshRate()) > 0.5f) {
+                params.preferredDisplayModeId = best.getModeId();
+                params.preferredRefreshRate = best.getRefreshRate();
+                window.setAttributes(params);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public void onCreate(Bundle bundle) {
         sInstance = this;
@@ -321,6 +365,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChronoFocusPlugin.class);
         registerPlugin(ChronoMediaPlugin.class);
         super.onCreate(bundle);
+        requestHighRefreshRate();
         setupEdgeToEdge();
         configureWebViewChrome();
         captureTabExtra(getIntent());
@@ -364,6 +409,7 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         sInstance = this;
         ChronoFocusService.notifyAppVisibility(this, true);
+        requestHighRefreshRate();
         configureWebViewChrome();
         dispatchPendingTab();
         notifyWebViewResumed();

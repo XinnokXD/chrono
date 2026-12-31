@@ -79,7 +79,9 @@ public class ChronoScheduleWidgetProvider extends AppWidgetProvider {
         return updateAllWidgets(context)
                 + ChronoMiniWidgetProvider.updateAllWidgets(context)
                 + ChronoTasksWidgetProvider.updateAllWidgets(context)
-                + ChronoExamWidgetProvider.updateAllWidgets(context);
+                + ChronoExamWidgetProvider.updateAllWidgets(context)
+                + ChronoHeroWidgetProvider.updateAllWidgets(context)
+                + ChronoHeroScheduleWidgetProvider.updateAllWidgets(context);
     }
 
     public static int updateAllWidgets(Context context) {

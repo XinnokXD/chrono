@@ -124,7 +124,7 @@
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: background-color var(--response, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), border-color var(--response, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), color var(--response, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), transform var(--response, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   text-align: center;
   white-space: nowrap;
 }

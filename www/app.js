@@ -3560,17 +3560,101 @@
 
     window.addEventListener('chronoAppResumed', () => {
       consumeNativeWidgetActions();
+      checkLastPinnedWidget();
+      renderWidgetSettingsUI();
+    });
+
+    window.addEventListener('chronoWidgetPinned', (ev) => {
+      const wt = ev?.detail?.widgetType || '';
+      if (wt) handleWidgetPinConfirmed(wt);
     });
 
     await recoverFromNativeBackupMirror();
     consumeNativeWidgetActions();
+    checkLastPinnedWidget();
   }
 
   /* --------------------------------------------------------------------------
-   * 15C. HOME SCREEN WIDGET BRIDGE (3 NATIVE ANDROID APPWIDGETS)
+   * 15C. HOME SCREEN WIDGET BRIDGE (6 NATIVE ANDROID APPWIDGETS)
    * -------------------------------------------------------------------------- */
+  const WIDGET_LABEL_MAP = {
+    hero: 'การ์ดฉากคาบถัดไป (4×2)',
+    hero_schedule: 'ตารางฉาก & คาบเรียน (4×3)',
+    schedule: 'ตารางเรียนวันนี้ (4×3)',
+    mini: 'วิชาถัดไป Mini (2×2)',
+    tasks: 'เช็กลิสต์งานด่วน (4×2)',
+    exam: 'นับถอยหลังวันสอบ (2×2)',
+  };
+
+  const WIDGET_COUNT_KEY = {
+    hero: 'heroCount',
+    hero_schedule: 'heroScheduleCount',
+    schedule: 'scheduleCount',
+    mini: 'miniCount',
+    tasks: 'tasksCount',
+    exam: 'examCount',
+  };
+
+  let widgetPinLockUntil = 0;
+  let widgetPinLockTimer = null;
+  let lastPinConfirmedAt = 0;
+  let pinBannerHideTimer = null;
+
   function getChronoWidgetPlugin() {
     return window.Capacitor?.Plugins?.ChronoWidget || null;
+  }
+
+  function setWidgetPinButtonsLocked(locked, activeType = '') {
+    $$('[data-pin-widget]').forEach((btn) => {
+      btn.disabled = Boolean(locked);
+      btn.classList.toggle('is-pin-busy', Boolean(locked && btn.dataset.pinWidget === activeType));
+      btn.classList.toggle('is-pin-locked', Boolean(locked));
+    });
+  }
+
+  function showWidgetPinBanner(message, isSuccess = true) {
+    const banner = $('#v20-widget-pin-banner');
+    const textEl = $('#v20-widget-pin-banner-text');
+    if (!banner || !textEl) return;
+    textEl.textContent = message;
+    banner.dataset.tone = isSuccess ? 'ok' : 'info';
+    banner.classList.remove('hidden');
+    if (pinBannerHideTimer) clearTimeout(pinBannerHideTimer);
+    pinBannerHideTimer = setTimeout(() => {
+      banner.classList.add('hidden');
+    }, 6500);
+  }
+
+  async function handleWidgetPinConfirmed(widgetType) {
+    const now = Date.now();
+    if (now - lastPinConfirmedAt < 1200) return;
+    lastPinConfirmedAt = now;
+    const type = WIDGET_LABEL_MAP[widgetType] ? widgetType : 'schedule';
+    const label = WIDGET_LABEL_MAP[type];
+    try { window.ChronoDevice?.feedback?.(); } catch {}
+    const plugin = getChronoWidgetPlugin();
+    let total = 0;
+    try {
+      if (plugin?.getWidgetStatus) {
+        const st = await plugin.getWidgetStatus();
+        total = Number(st?.installedCount || 0);
+      }
+    } catch {}
+    const totalSuffix = total > 0 ? ` (วางรวม ${total} จุด)` : '';
+    showWidgetPinBanner(`✓ เพิ่ม “${label}” ลงหน้าจอหลักแล้ว${totalSuffix}`, true);
+    showToast(`เพิ่ม “${label}” ลงหน้าจอหลักเรียบร้อยแล้ว!`, 'emerald');
+    renderWidgetSettingsUI();
+  }
+
+  async function checkLastPinnedWidget() {
+    const plugin = getChronoWidgetPlugin();
+    if (!isNativeAndroid() || !plugin || typeof plugin.consumeLastPinnedWidget !== 'function') return;
+    try {
+      const res = await plugin.consumeLastPinnedWidget();
+      if (res?.widgetType) {
+        handleWidgetPinConfirmed(res.widgetType);
+      }
+    } catch {}
   }
 
   async function syncAndroidWidget(showFeedback = false) {
@@ -3592,12 +3676,13 @@
           widgetTheme,
         }),
       });
+      await window.ChronoV20?.captureAndSyncHeroScene?.(Boolean(showFeedback));
       if (showFeedback) {
         const count = Number(res?.installedCount || 0);
         showToast(
           count > 0
-            ? `ซิงก์ธีมและข้อมูลวิดเจ็ตทั้ง ${count} จุดเรียบร้อยแล้ว`
-            : 'ซิงก์ข้อมูลเตรียมพร้อมสำหรับวิดเจ็ตทั้ง 4 แบบแล้ว',
+            ? `ซิงก์ธีม ฉาก และวิดเจ็ตทั้ง ${count} จุดเรียบร้อยแล้ว`
+            : 'ซิงก์ข้อมูลเตรียมพร้อมสำหรับวิดเจ็ตทั้ง 6 แบบแล้ว',
           'emerald'
         );
       }
@@ -3609,89 +3694,120 @@
     }
   }
 
-  async function pinAndroidWidget(widgetType = 'schedule') {
-    const type = ['schedule', 'mini', 'tasks', 'exam'].includes(widgetType) ? widgetType : 'schedule';
-    const labelMap = {
-      schedule: 'ตารางเรียนวันนี้ (4×3)',
-      mini: 'วิชาถัดไป Mini (2×2)',
-      tasks: 'เช็กลิสต์งานด่วน (4×2)',
-      exam: 'นับถอยหลังวันสอบ (2×2)',
-    };
+  async function executePinAndroidWidget(type, beforeTypeCount = 0) {
+    const label = WIDGET_LABEL_MAP[type] || 'วิดเจ็ต Chrono';
+    const countKey = WIDGET_COUNT_KEY[type] || 'scheduleCount';
     const plugin = getChronoWidgetPlugin();
-    if (!isNativeAndroid() || !plugin || typeof plugin.pinWidget !== 'function') {
-      showToast(`ติดตั้ง Chrono APK บน Android เพื่อวางวิดเจ็ต "${labelMap[type]}"`, 'cyan');
-      return;
-    }
+    if (!plugin || typeof plugin.pinWidget !== 'function') return;
+
+    const lockMs = 2600;
+    widgetPinLockUntil = Date.now() + lockMs;
+    setWidgetPinButtonsLocked(true, type);
+    if (widgetPinLockTimer) clearTimeout(widgetPinLockTimer);
+    widgetPinLockTimer = setTimeout(() => {
+      setWidgetPinButtonsLocked(false);
+    }, lockMs);
+
     try {
       await syncAndroidWidget(false);
+      const pinStartedAt = Date.now();
       const res = await plugin.pinWidget({ widgetType: type });
       if (res?.requested) {
-        showToast(`กำลังเปิดหน้าต่างเพิ่มวิดเจ็ต ${labelMap[type]}...`, 'emerald');
-        setTimeout(() => renderWidgetSettingsUI(), 1800);
+        showWidgetPinBanner(`ส่งคำขอเพิ่ม “${label}” ไปยังหน้าจอหลักแล้ว...`, false);
+        showToast(`กำลังเพิ่ม ${label} ลงหน้าจอหลัก...`, 'cyan');
+
+        // Fallback count-diff detection for launchers that drop silently without firing successCallback
+        const verifyPlaced = async () => {
+          if (lastPinConfirmedAt >= pinStartedAt) return;
+          try {
+            const st = await plugin.getWidgetStatus?.();
+            const afterCount = Number(st?.[countKey] || 0);
+            if (afterCount > beforeTypeCount) {
+              handleWidgetPinConfirmed(type);
+              return;
+            }
+          } catch {}
+          renderWidgetSettingsUI();
+        };
+        setTimeout(verifyPlaced, 1150);
+        setTimeout(verifyPlaced, 2400);
       } else {
+        setWidgetPinButtonsLocked(false);
+        widgetPinLockUntil = 0;
         showToast('Launcher ไม่รองรับการปักหมุดอัตโนมัติ กรุณากดค้างหน้าโฮม → วิดเจ็ต → Chrono', 'amber');
       }
     } catch (err) {
+      setWidgetPinButtonsLocked(false);
+      widgetPinLockUntil = 0;
       console.warn('[Chrono] pinWidget failed:', err);
       showToast('กรุณากดค้างที่ว่างบนหน้าจอหลัก → วิดเจ็ต → เลือก Chrono', 'amber');
     }
+  }
+
+  async function pinAndroidWidget(widgetType = 'schedule') {
+    const type = WIDGET_LABEL_MAP[widgetType] ? widgetType : 'schedule';
+    const label = WIDGET_LABEL_MAP[type];
+    if (Date.now() < widgetPinLockUntil) {
+      return;
+    }
+    const plugin = getChronoWidgetPlugin();
+    if (!isNativeAndroid() || !plugin || typeof plugin.pinWidget !== 'function') {
+      showToast(`ติดตั้ง Chrono APK บน Android เพื่อวางวิดเจ็ต "${label}"`, 'cyan');
+      return;
+    }
+
+    let existingCount = 0;
+    try {
+      if (typeof plugin.getWidgetStatus === 'function') {
+        const st = await plugin.getWidgetStatus();
+        existingCount = Number(st?.[WIDGET_COUNT_KEY[type]] || 0);
+      }
+    } catch {}
+
+    if (existingCount > 0) {
+      showConfirm({
+        title: 'มีวิดเจ็ตนี้บนหน้าโฮมแล้ว',
+        message: `คุณวาง “${label}” บนหน้าจอหลักอยู่แล้ว ×${existingCount} — ต้องการเพิ่มอีกอันไหม?`,
+        confirmText: 'เพิ่มอีกอัน',
+        confirmTone: 'cyan',
+        onConfirm: () => executePinAndroidWidget(type, existingCount),
+      });
+      return;
+    }
+
+    executePinAndroidWidget(type, existingCount);
+  }
+
+  function applyWidgetButtonBadges(statusObj) {
+    Object.entries(WIDGET_COUNT_KEY).forEach(([type, key]) => {
+      const n = Number(statusObj?.[key] || 0);
+      const btn = document.querySelector(`[data-pin-widget="${type}"]`);
+      const badge = document.querySelector(`[data-pin-status="${type}"]`);
+      if (btn) btn.classList.toggle('is-placed', n > 0);
+      if (badge) {
+        if (n > 0) {
+          badge.textContent = `วางแล้ว ×${n}`;
+          badge.classList.add('is-placed');
+          badge.classList.remove('hidden');
+        } else if (type === 'hero' || type === 'hero_schedule') {
+          badge.textContent = 'NEW';
+          badge.classList.remove('is-placed', 'hidden');
+        } else {
+          badge.textContent = '';
+          badge.classList.remove('is-placed');
+          badge.classList.add('hidden');
+        }
+      }
+    });
   }
 
   async function renderWidgetSettingsUI() {
     const previewEl = $('#widget-live-mini-preview');
     const badgeEl = $('#widget-status-badge');
     const descEl = $('#widget-status-desc');
-    const miniBadgeEl = $('#widget-mini-badge');
 
     if (previewEl && typeof window.ChronoV20?.renderWidgetPreview === 'function') {
       window.ChronoV20.renderWidgetPreview();
-    } else if (previewEl) {
-      const now = new Date();
-      const status = computeLiveClassStatus(now);
-      const pendingTasks = appState.data.tasks.filter((t) => !t.completed).slice(0, 2);
-      const miniTitle =
-        status.mode === 'live' || status.mode === 'next-today' || status.mode === 'next-day'
-          ? `${escapeHtml(status.cls.code)} • ${escapeHtml(status.cls.name)}`
-          : 'วันนี้ไม่มีคาบเรียน';
-      const miniSub =
-        status.mode === 'live'
-          ? `● กำลังเรียน • ${escapeHtml(status.cls.startTime)}–${escapeHtml(status.cls.endTime)}`
-          : status.mode === 'next-today'
-          ? `◷ ถัดไป ${escapeHtml(status.cls.startTime)}${status.cls.room ? ' • ' + escapeHtml(status.cls.room) : ''}`
-          : status.mode === 'next-day'
-          ? `ถัดไป ${status.offsetDays === 1 ? 'พรุ่งนี้' : escapeHtml(status.dayInfo.short)} ${escapeHtml(status.cls.startTime)}`
-          : 'พร้อมแสดงคาบถัดไป';
-      const miniColor = status.cls?.color || '#06b6d4';
-
-      previewEl.innerHTML = `
-        <div class="grid grid-cols-2 gap-2">
-          <!-- Mini 2x2 Widget Preview -->
-          <div class="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 relative overflow-hidden">
-            <span class="absolute left-0 top-2 bottom-2 w-1 rounded-r-full" style="background:${miniColor}"></span>
-            <div class="pl-2 space-y-1">
-              <div class="text-[9px] font-mono-num uppercase accent-text">MINI 2×2 • NEXT</div>
-              <div class="text-[11px] font-bold text-zinc-100 truncate">${miniTitle}</div>
-              <div class="text-[10px] text-zinc-400 truncate">${miniSub}</div>
-            </div>
-          </div>
-          <!-- Task Checklist Widget Preview -->
-          <div class="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono-num uppercase text-violet-300">TASKS 4×2</span>
-              <span class="text-[9px] font-mono-num text-zinc-400">${appState.data.tasks.filter((t) => !t.completed).length} ค้าง</span>
-            </div>
-            ${
-              pendingTasks.length
-                ? pendingTasks
-                    .map(
-                      (t) => `<div class="flex items-center gap-1.5 text-[10px] text-zinc-200 truncate"><span class="w-2.5 h-2.5 rounded border border-violet-400/70 shrink-0"></span><span class="truncate">${escapeHtml(t.title)}</span></div>`
-                    )
-                    .join('')
-                : '<div class="text-[10px] text-emerald-400">✓ เคลียร์งานครบแล้ว</div>'
-            }
-          </div>
-        </div>
-      `;
     }
 
     const plugin = getChronoWidgetPlugin();
@@ -3699,30 +3815,30 @@
       try {
         const st = await plugin.getWidgetStatus();
         const count = Number(st?.installedCount || 0);
-        const miniCount = Number(st?.miniCount || 0);
+        applyWidgetButtonBadges(st);
         if (badgeEl) {
           if (count > 0) {
             badgeEl.textContent = `ACTIVE ×${count}`;
             badgeEl.className = 'font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
           } else {
-            badgeEl.textContent = '4 WIDGETS';
+            badgeEl.textContent = '6 WIDGETS';
             badgeEl.className = 'font-mono-num text-[9px] px-1.5 py-0.5 rounded accent-pill border';
           }
-        }
-        if (miniBadgeEl) {
-          miniBadgeEl.textContent = miniCount > 0 ? `×${miniCount}` : 'NEW';
         }
         if (descEl) {
           descEl.textContent =
             count > 0
-              ? `ติดตั้งบนหน้าโฮมแล้ว ${count} จุด • ซิงก์ธีมและอัปเดตอัตโนมัติ`
-              : 'ซิงก์ธีม สีเน้น โหมดสว่าง/มืด และความโปร่งใสอัตโนมัติ';
+              ? `วางบนหน้าโฮมแล้ว ${count} จุด • ซิงก์ธีม ฉาก และข้อมูลอัตโนมัติ`
+              : 'ซิงก์ธีม สีเน้น ฉาก วอลเปเปอร์ และความโปร่งใสอัตโนมัติ';
         }
       } catch (err) {
         console.warn('[Chrono] getWidgetStatus error:', err);
       }
-    } else if (badgeEl) {
-      badgeEl.textContent = 'APK • 4 แบบ';
+    } else {
+      applyWidgetButtonBadges({});
+      if (badgeEl) {
+        badgeEl.textContent = 'APK • 6 แบบ';
+      }
     }
   }
 
@@ -4109,6 +4225,7 @@
       ensureNativeNotifChannel,
       syncAndroidWidget,
       pinAndroidWidget,
+      renderWidgetSettingsUI,
       syncNotifications,
       getOrderedSelectedDays,
       capturePerDaySlotValues,

@@ -13,4 +13,8 @@
     <string name="widget_tasks_label">Chrono • เช็กลิสต์งานด่วน</string>
     <string name="widget_exam_description">นับถอยหลังวันสอบกลางภาค/ปลายภาค พร้อมห้องสอบและเลขที่นั่งบนหน้าจอหลัก</string>
     <string name="widget_exam_label">Chrono • นับถอยหลังวันสอบ (2×2)</string>
+    <string name="widget_hero_description">การ์ดคาบถัดไปดีไซน์เหมือนในแอป เปลี่ยนฉาก วอลเปเปอร์ สีธีม และโหมดสว่าง/มืดตามอัตโนมัติ พร้อมนับถอยหลัง</string>
+    <string name="widget_hero_label">Chrono • การ์ดฉากคาบถัดไป (4×2)</string>
+    <string name="widget_hero_schedule_description">การ์ดฉากเหมือนในแอปด้านบน พร้อมตารางเรียนวันนี้แบบเลื่อนดูได้และงานด่วนด้านล่าง ซิงก์ธีมและฉากอัตโนมัติ</string>
+    <string name="widget_hero_schedule_label">Chrono • การ์ดฉาก &amp; ตารางเรียน (4×3)</string>
 </resources>

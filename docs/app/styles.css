@@ -236,24 +236,20 @@ html[data-theme="amoled"] .glass-sheet {
   }
 }
 
-/* Live Pulse Indicator */
+/* Live Pulse Indicator (GPU-composited transform + opacity, zero shadow repaint) */
 @keyframes livePulse {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.7);
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 1;
   }
-  70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 8px rgba(6, 182, 212, 0);
-  }
-  100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(6, 182, 212, 0);
+  50% {
+    transform: scale(1.22);
+    opacity: 0.55;
   }
 }
 
 .live-dot {
-  animation: livePulse 2s infinite;
+  animation: livePulse 2s ease-in-out infinite;
 }
 
 /* Hero Progress Bar Shimmer */
@@ -480,8 +476,8 @@ select.cyber-input {
   padding: 4px 5px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
-  backdrop-filter: blur(8px);
+  transition: transform var(--response, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  contain: layout style paint;
 }
 
 .weekly-grid-block:active {

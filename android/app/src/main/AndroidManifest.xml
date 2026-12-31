@@ -17,6 +17,7 @@
 
     <application
         android:allowBackup="true"
+        android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -121,6 +122,51 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/chrono_exam_widget_info" />
         </receiver>
+
+        <!-- Widget 5: Scene Hero Next Class 4x2 -->
+        <receiver
+            android:name=".ChronoHeroWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hero_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.chrono.study.widget.HERO_REFRESH" />
+                <action android:name="app.chrono.study.widget.HERO_TICK" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/chrono_hero_widget_info" />
+        </receiver>
+
+        <!-- Widget 6: Scene Hero & Schedule 4x3 -->
+        <receiver
+            android:name=".ChronoHeroScheduleWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hero_schedule_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.chrono.study.widget.HS_PREV_DAY" />
+                <action android:name="app.chrono.study.widget.HS_NEXT_DAY" />
+                <action android:name="app.chrono.study.widget.HS_TODAY" />
+                <action android:name="app.chrono.study.widget.HS_REFRESH" />
+                <action android:name="app.chrono.study.widget.HS_AUTO_TICK" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/chrono_hero_schedule_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ChronoWidgetPinReceiver"
+            android:exported="false" />
 
         <service
             android:name=".ChronoFocusService"

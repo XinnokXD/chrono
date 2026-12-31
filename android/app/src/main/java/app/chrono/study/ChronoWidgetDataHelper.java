@@ -3,9 +3,20 @@ package app.chrono.study;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Build;
 import android.widget.RemoteViews;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -20,6 +31,7 @@ import org.json.JSONObject;
 
 /* JADX INFO: loaded from: classes.dex */
 public final class ChronoWidgetDataHelper {
+    public static final String HERO_SCENE_FILE = "widget_hero_scene.png";
     public static final String KEY_OFFSET_DATE_PREFIX = "offset_date_";
     public static final String KEY_OFFSET_PREFIX = "offset_widget_";
     public static final String KEY_PENDING_DONE_TASKS = "pending_done_task_ids";
@@ -49,8 +61,12 @@ public final class ChronoWidgetDataHelper {
         public static final int MODE_NEXT_DAY = 2;
         public static final int MODE_WAIT_TODAY = 1;
         public long nextRefreshMillis;
+        public long targetMillis = 0L;
         public int mode = 3;
         public String statusPill = "✓ วันว่าง";
+        public String heroStatusLabel = "ไม่มีคาบเรียนวันนี้";
+        public String countdownPrefix = "";
+        public String dayLabel = "";
         public String code = "CHRONO";
         public String name = "ไม่มีคาบเรียน";
         public String countdown = "แตะเพื่อเพิ่มตารางเรียน";
@@ -112,18 +128,22 @@ public final class ChronoWidgetDataHelper {
                 int iMax3 = Math.max(1, classItem.endMinutes - i);
                 nextClassInfo.mode = 0;
                 nextClassInfo.statusPill = "● กำลังเรียน";
+                nextClassInfo.heroStatusLabel = "กำลังเรียนอยู่ตอนนี้";
+                nextClassInfo.countdownPrefix = "เหลือ";
                 nextClassInfo.code = classItem.code;
                 nextClassInfo.name = classItem.name;
                 nextClassInfo.countdown = "เหลือ " + formatShortMinutes(iMax3);
-                nextClassInfo.timeRange = classItem.startTime + "–" + classItem.endTime;
+                nextClassInfo.timeRange = classItem.startTime + " – " + classItem.endTime;
                 nextClassInfo.room = classItem.room;
                 nextClassInfo.color = classItem.color;
                 nextClassInfo.progressPercent = Math.max(2, Math.min(100, (iMax2 * 100) / iMax));
                 Calendar calendar2 = (Calendar) calendar.clone();
                 calendar2.set(11, classItem.endMinutes / 60);
                 calendar2.set(12, classItem.endMinutes % 60);
-                calendar2.set(13, 2);
-                nextClassInfo.nextRefreshMillis = Math.min(calendar2.getTimeInMillis(), jCurrentTimeMillis + 300000);
+                calendar2.set(13, 0);
+                calendar2.set(14, 0);
+                nextClassInfo.targetMillis = calendar2.getTimeInMillis();
+                nextClassInfo.nextRefreshMillis = Math.min(calendar2.getTimeInMillis() + 2000L, jCurrentTimeMillis + 300000);
                 return nextClassInfo;
             }
         }
@@ -132,17 +152,21 @@ public final class ChronoWidgetDataHelper {
                 int iMax4 = Math.max(1, classItem2.startMinutes - i);
                 nextClassInfo.mode = 1;
                 nextClassInfo.statusPill = "◷ คาบถัดไปวันนี้";
+                nextClassInfo.heroStatusLabel = "คาบถัดไปวันนี้";
+                nextClassInfo.countdownPrefix = "เริ่มใน";
                 nextClassInfo.code = classItem2.code;
                 nextClassInfo.name = classItem2.name;
                 nextClassInfo.countdown = "เริ่มใน " + formatShortMinutes(iMax4);
-                nextClassInfo.timeRange = classItem2.startTime + "–" + classItem2.endTime;
+                nextClassInfo.timeRange = classItem2.startTime + " – " + classItem2.endTime;
                 nextClassInfo.room = classItem2.room;
                 nextClassInfo.color = classItem2.color;
                 Calendar calendar3 = (Calendar) calendar.clone();
                 calendar3.set(11, classItem2.startMinutes / 60);
                 calendar3.set(12, classItem2.startMinutes % 60);
-                calendar3.set(13, 2);
-                nextClassInfo.nextRefreshMillis = Math.min(calendar3.getTimeInMillis(), jCurrentTimeMillis + (iMax4 <= 60 ? 300000L : 900000L));
+                calendar3.set(13, 0);
+                calendar3.set(14, 0);
+                nextClassInfo.targetMillis = calendar3.getTimeInMillis();
+                nextClassInfo.nextRefreshMillis = Math.min(calendar3.getTimeInMillis() + 2000L, jCurrentTimeMillis + (iMax4 <= 60 ? 300000L : 900000L));
                 return nextClassInfo;
             }
         }
@@ -155,16 +179,21 @@ public final class ChronoWidgetDataHelper {
                 String str = i2 == 1 ? "พรุ่งนี้" : THAI_DAYS_SHORT[i3];
                 nextClassInfo.mode = 2;
                 nextClassInfo.statusPill = classesForJsDay.isEmpty() ? "✓ วันว่าง • ถัดไป" : "✓ ครบแล้ว • ถัดไป";
+                nextClassInfo.heroStatusLabel = classesForJsDay.isEmpty() ? "ไม่มีคาบเรียนวันนี้" : "จบทุกคาบวันนี้แล้ว";
+                nextClassInfo.dayLabel = i2 == 1 ? "พรุ่งนี้" : THAI_DAYS_FULL[i3];
+                nextClassInfo.countdownPrefix = "";
                 nextClassInfo.code = classItem3.code;
                 nextClassInfo.name = classItem3.name;
                 nextClassInfo.countdown = str + " " + classItem3.startTime;
-                nextClassInfo.timeRange = classItem3.startTime + "–" + classItem3.endTime;
+                nextClassInfo.timeRange = classItem3.startTime + " – " + classItem3.endTime;
                 nextClassInfo.room = classItem3.room;
                 nextClassInfo.color = classItem3.color;
                 return nextClassInfo;
             }
             i2++;
         }
+        nextClassInfo.heroStatusLabel = "ไม่มีคาบเรียนวันนี้";
+        nextClassInfo.name = "พักผ่อนได้เต็มที่";
         return nextClassInfo;
     }
 
@@ -485,6 +514,12 @@ public final class ChronoWidgetDataHelper {
         public int accent = Color.parseColor("#4ADCF0");
         public int button = Color.parseColor("#007487");
         public String widgetStyle = "solid";
+        public String heroWidgetStyle = "card";
+        public int veil = Color.parseColor("#101B40");
+        public int skyink = Color.parseColor("#FFFFFF");
+        public int skyaccent = Color.parseColor("#F0F5FF");
+        public int statusBg = Color.argb(0x88, 0x09, 0x0D, 0x29);
+        public int flag = Color.parseColor("#FBBF24");
         public int rootArgb = Color.parseColor("#F50E202A");
 
         public int rowBgRes() {
@@ -539,22 +574,36 @@ public final class ChronoWidgetDataHelper {
                     t.muted = parseColorSafe(wt.optString("muted", ""), t.dark ? "#AEC9D5" : "#526482");
                     t.accent = parseColorSafe(wt.optString("accent", ""), t.dark ? "#4ADCF0" : "#006580");
                     t.button = parseColorSafe(wt.optString("button", ""), "#007487");
+                    t.veil = parseCssHexColorSafe(wt.optString("veil", ""), t.dark ? "#101B40" : "#FFEBCE");
+                    t.skyink = parseCssHexColorSafe(wt.optString("skyink", ""), t.dark ? "#FFFFFF" : "#17274A");
+                    t.skyaccent = parseCssHexColorSafe(wt.optString("skyaccent", ""), t.dark ? "#F0F5FF" : "#006580");
+                    t.statusBg = parseCssHexColorSafe(wt.optString("statusBg", ""), t.dark ? "#090D2988" : "#FFFFFFCF");
+                    t.flag = parseCssHexColorSafe(wt.optString("flag", ""), t.dark ? "#8DF7DE" : "#007487");
                     String st = wt.optString("widgetStyle", "solid");
                     if ("frosted".equals(st) || "glass".equals(st)) {
                         t.widgetStyle = st;
                     } else {
                         t.widgetStyle = "solid";
                     }
+                    String hst = wt.optString("heroWidgetStyle", "card");
+                    if ("frosted".equals(hst) || "full".equals(hst)) {
+                        t.heroWidgetStyle = hst;
+                    } else {
+                        t.heroWidgetStyle = "card";
+                    }
                 } else {
                     String legacy = root.optString("theme", "cyan");
                     if ("emerald".equals(legacy)) {
                         t.paper = Color.parseColor("#10271F");
+                        t.veil = Color.parseColor("#0D231C");
                         t.accent = Color.parseColor("#52E8AC");
                     } else if ("violet".equals(legacy)) {
                         t.paper = Color.parseColor("#20192F");
+                        t.veil = Color.parseColor("#1D1631");
                         t.accent = Color.parseColor("#D19AFF");
                     } else if ("amoled".equals(legacy) || "black".equals(legacy)) {
                         t.paper = Color.parseColor("#0B0C10");
+                        t.veil = Color.parseColor("#0E1320");
                         t.accent = Color.parseColor("#77DCF9");
                     }
                 }
@@ -795,6 +844,239 @@ public final class ChronoWidgetDataHelper {
 
     public static void saveStateJson(Context context, String str) {
         getPrefs(context).edit().putString(KEY_STATE_JSON, str).apply();
+    }
+
+    public static int parseCssHexColorSafe(String str, String fallback) {
+        if (str != null) {
+            String s = str.trim();
+            try {
+                if (s.startsWith("#")) {
+                    String hex = s.substring(1);
+                    if (hex.length() == 8) {
+                        int r = Integer.parseInt(hex.substring(0, 2), 16);
+                        int g = Integer.parseInt(hex.substring(2, 4), 16);
+                        int b = Integer.parseInt(hex.substring(4, 6), 16);
+                        int a = Integer.parseInt(hex.substring(6, 8), 16);
+                        return Color.argb(a, r, g, b);
+                    }
+                    if (hex.length() == 6) {
+                        return Color.parseColor(s);
+                    }
+                }
+                if (s.startsWith("rgb")) {
+                    int open = s.indexOf('(');
+                    int close = s.indexOf(')');
+                    if (open >= 0 && close > open) {
+                        String[] parts = s.substring(open + 1, close).split(",");
+                        if (parts.length >= 3) {
+                            int r = Math.max(0, Math.min(255, Integer.parseInt(parts[0].trim())));
+                            int g = Math.max(0, Math.min(255, Integer.parseInt(parts[1].trim())));
+                            int b = Math.max(0, Math.min(255, Integer.parseInt(parts[2].trim())));
+                            int a = 255;
+                            if (parts.length >= 4) {
+                                float af = Float.parseFloat(parts[3].trim());
+                                a = Math.max(0, Math.min(255, Math.round(af * 255f)));
+                            }
+                            return Color.argb(a, r, g, b);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return parseCssHexColorSafeFallback(fallback);
+    }
+
+    private static int parseCssHexColorSafeFallback(String fallback) {
+        if (fallback != null && fallback.startsWith("#") && fallback.length() == 9) {
+            int r = Integer.parseInt(fallback.substring(1, 3), 16);
+            int g = Integer.parseInt(fallback.substring(3, 5), 16);
+            int b = Integer.parseInt(fallback.substring(5, 7), 16);
+            int a = Integer.parseInt(fallback.substring(7, 9), 16);
+            return Color.argb(a, r, g, b);
+        }
+        return parseColorSafe(fallback, "#101B40");
+    }
+
+    public static final String HERO_SCHEDULE_SCENE_FILE = "widget_hero_schedule_scene.png";
+    public static final String KEY_LAST_PINNED_TYPE = "last_pinned_widget_type";
+    public static final String KEY_LAST_PINNED_TS = "last_pinned_widget_ts";
+
+    public static void recordLastPinnedWidget(Context context, String widgetType) {
+        if (context == null || widgetType == null) return;
+        getPrefs(context).edit()
+            .putString(KEY_LAST_PINNED_TYPE, widgetType)
+            .putLong(KEY_LAST_PINNED_TS, System.currentTimeMillis())
+            .apply();
+    }
+
+    public static String consumeLastPinnedWidget(Context context) {
+        if (context == null) return "";
+        SharedPreferences prefs = getPrefs(context);
+        String type = prefs.getString(KEY_LAST_PINNED_TYPE, "");
+        long ts = prefs.getLong(KEY_LAST_PINNED_TS, 0L);
+        if (type != null && !type.isEmpty()) {
+            prefs.edit().remove(KEY_LAST_PINNED_TYPE).remove(KEY_LAST_PINNED_TS).apply();
+            if (System.currentTimeMillis() - ts <= 60000L) {
+                return type;
+            }
+        }
+        return "";
+    }
+
+    public static boolean saveHeroScenePng(Context context, byte[] pngBytes) {
+        return saveHeroScenePng(context, "both", pngBytes);
+    }
+
+    public static boolean saveHeroScenePng(Context context, String slot, byte[] pngBytes) {
+        if (context == null || pngBytes == null || pngBytes.length < 100) return false;
+        String fileName = "hero_schedule".equals(slot) ? HERO_SCHEDULE_SCENE_FILE : HERO_SCENE_FILE;
+        File target = new File(context.getFilesDir(), fileName);
+        File tmp = new File(context.getFilesDir(), fileName + ".tmp");
+        try {
+            FileOutputStream fos = new FileOutputStream(tmp);
+            try {
+                fos.write(pngBytes);
+                fos.flush();
+            } finally {
+                fos.close();
+            }
+            if (target.exists()) target.delete();
+            boolean ok = tmp.renameTo(target);
+            if (ok && "both".equals(slot)) {
+                File sched = new File(context.getFilesDir(), HERO_SCHEDULE_SCENE_FILE);
+                if (sched.exists()) sched.delete();
+            }
+            return ok;
+        } catch (Exception ignored) {
+            if (tmp.exists()) tmp.delete();
+            return false;
+        }
+    }
+
+    public static Bitmap loadHeroSceneBitmap(Context context) {
+        return loadHeroSceneBitmap(context, "hero");
+    }
+
+    public static Bitmap loadHeroSceneBitmap(Context context, String slot) {
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        if ("hero_schedule".equals(slot)) {
+            try {
+                File sched = new File(context.getFilesDir(), HERO_SCHEDULE_SCENE_FILE);
+                if (sched.exists() && sched.length() > 100) {
+                    Bitmap bm = BitmapFactory.decodeFile(sched.getAbsolutePath(), opts);
+                    if (bm != null) return bm;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            File f = new File(context.getFilesDir(), HERO_SCENE_FILE);
+            if (f.exists() && f.length() > 100) {
+                Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+                if (bm != null) return bm;
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            return BitmapFactory.decodeResource(context.getResources(), R.drawable.widget_hero_default);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static Bitmap composeHeroCardBitmap(Context context, int outW, int outH, float cornerRadiusPx, WidgetTheme theme) {
+        return composeHeroCardBitmap(context, "hero", outW, outH, cornerRadiusPx, theme);
+    }
+
+    public static Bitmap composeHeroCardBitmap(Context context, String slot, int outW, int outH, float cornerRadiusPx, WidgetTheme theme) {
+        Bitmap out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        RectF bounds = new RectF(0f, 0f, outW, outH);
+        Path clip = new Path();
+        clip.addRoundRect(bounds, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(clip);
+
+        int vr = Color.red(theme.veil);
+        int vg = Color.green(theme.veil);
+        int vb = Color.blue(theme.veil);
+        String style = theme.heroWidgetStyle != null ? theme.heroWidgetStyle : "card";
+
+        // Base fill for 'card' (matches in-app hero) or slightly translucent for frosted/full
+        if ("frosted".equals(style)) {
+            canvas.drawColor(Color.argb(0xD8, vr, vg, vb));
+        } else {
+            canvas.drawColor(Color.argb(0xFF, vr, vg, vb));
+        }
+
+        // Draw right-aligned scene artwork (xMaxYMax slice)
+        Bitmap scene = loadHeroSceneBitmap(context, slot);
+        if (scene != null && scene.getWidth() > 0 && scene.getHeight() > 0) {
+            float scale = Math.max((float) outW / scene.getWidth(), (float) outH / scene.getHeight());
+            float drawW = scene.getWidth() * scale;
+            float drawH = scene.getHeight() * scale;
+            float left = outW - drawW;
+            float top = outH - drawH;
+            Rect src = new Rect(0, 0, scene.getWidth(), scene.getHeight());
+            RectF dst = new RectF(left, top, left + drawW, top + drawH);
+            Paint imgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(scene, src, dst, imgPaint);
+            scene.recycle();
+        }
+
+        // Directional scrim overlay matching the selected Hero Widget Style
+        Paint scrim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if ("full".equals(style)) {
+            scrim.setShader(new LinearGradient(
+                0f, 0f, outW, 0f,
+                new int[] {
+                    Color.argb(0x90, vr, vg, vb),
+                    Color.argb(0x52, vr, vg, vb),
+                    Color.argb(0x18, vr, vg, vb),
+                    Color.argb(0x00, vr, vg, vb)
+                },
+                new float[] { 0f, 0.34f, 0.60f, 0.78f },
+                Shader.TileMode.CLAMP
+            ));
+        } else if ("frosted".equals(style)) {
+            scrim.setShader(new LinearGradient(
+                0f, 0f, outW, 0f,
+                new int[] {
+                    Color.argb(0xD2, vr, vg, vb),
+                    Color.argb(0xC2, vr, vg, vb),
+                    Color.argb(0x58, vr, vg, vb),
+                    Color.argb(0x00, vr, vg, vb)
+                },
+                new float[] { 0f, 0.38f, 0.58f, 0.76f },
+                Shader.TileMode.CLAMP
+            ));
+        } else {
+            // Default 'card': pixel-accurate match to Chrono's in-app .v20-hero mask!
+            scrim.setShader(new LinearGradient(
+                0f, 0f, outW, 0f,
+                new int[] {
+                    Color.argb(0xFF, vr, vg, vb),
+                    Color.argb(0xFF, vr, vg, vb),
+                    Color.argb(0x94, vr, vg, vb),
+                    Color.argb(0x00, vr, vg, vb)
+                },
+                new float[] { 0f, 0.40f, 0.58f, 0.74f },
+                Shader.TileMode.CLAMP
+            ));
+        }
+        canvas.drawRect(bounds, scrim);
+        canvas.restore();
+
+        // Crisp subtle perimeter border matching in-app card
+        Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+        border.setStyle(Paint.Style.STROKE);
+        border.setStrokeWidth(Math.max(1.5f, outH * 0.008f));
+        border.setColor(Color.argb(0x3D, Color.red(theme.skyaccent), Color.green(theme.skyaccent), Color.blue(theme.skyaccent)));
+        float half = border.getStrokeWidth() / 2f;
+        canvas.drawRoundRect(new RectF(half, half, outW - half, outH - half), cornerRadiusPx - half, cornerRadiusPx - half, border);
+        return out;
     }
 
     public static void setWidgetDayOffset(Context context, int i, int i2) {
