@@ -863,7 +863,7 @@
     return { sceneId, rainOn };
   }
 
-  function serializeCampusSvgForCanvas(liveSvg, hostEl) {
+  function serializeCampusSvgForCanvas(liveSvg, hostEl, outW = 960, outH = 480) {
     if (!liveSvg) return '';
     const clone = liveSvg.cloneNode(true);
     const hostStyle = getComputedStyle(hostEl || document.documentElement);
@@ -907,8 +907,8 @@
     }
 
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', '960');
-    clone.setAttribute('height', '480');
+    clone.setAttribute('width', String(outW));
+    clone.setAttribute('height', String(outH));
     clone.setAttribute('viewBox', '0 0 420 210');
     clone.setAttribute('preserveAspectRatio', 'xMaxYMax slice');
 
@@ -917,7 +917,93 @@
       const val = vars[key] || (fallback ? fallback.trim() : '');
       return val || '#000000';
     });
-    return { xml, veil: vars.veil || lastWidgetTheme?.veil || '#101b40' };
+    return { xml, veil: vars.veil || lastWidgetTheme?.veil || '#101b40', sky1: vars.sky1, sky2: vars.sky2 };
+  }
+
+  async function renderHeroSceneCanvas(sceneId, width = 420, height = 210, options = {}) {
+    if (typeof window.campus !== 'function') return null;
+    const w = Math.max(120, Math.min(760, Math.round(width || 420)));
+    const h = Math.max(80, Math.min(480, Math.round(height || 210)));
+    const bgOnly = Boolean(options.bgOnly);
+    const applyHeroMask = Boolean(options.applyHeroMask);
+    const now = options.now || new Date();
+
+    const host = document.createElement('div');
+    host.style.cssText = `position:fixed;left:-9999px;top:-9999px;width:${w}px;height:${h}px;pointer-events:none;visibility:hidden;contain:strict;`;
+    if (window.Themes?.palette) {
+      const pal = window.Themes.palette(prefs.palette, now, prefs.mode, isSystemDark(), Boolean(prefs.rain));
+      host.dataset.rain = prefs.rain ? 'on' : 'off';
+      host.dataset.sky = pal.stage;
+      host.dataset.palette = prefs.palette;
+      host.dataset.theme = pal.dark ? 'dark' : 'light';
+      for (const [k, val] of Object.entries(pal.v)) {
+        host.style.setProperty(`--${k}`, val);
+      }
+    }
+    if (bgOnly && typeof window.campusLayers === 'function') {
+      const layers = window.campusLayers(sceneId || prefs.scene);
+      host.innerHTML = namespaceSvgIds(layers.bg, `hcap_${sceneId || 's'}`);
+    } else {
+      host.innerHTML = buildSceneSvg(sceneId || prefs.scene, false, `hcap_${sceneId || 's'}`);
+    }
+    const svg = host.querySelector('svg.campus');
+    if (!svg) return null;
+    svg.dataset.campus = prefs.palette;
+    svg.style.width = `${w}px`;
+    svg.style.height = `${h}px`;
+    document.body.appendChild(host);
+    try {
+      window.Themes?.hands?.(host, now);
+      const serialized = serializeCampusSvgForCanvas(svg, host, w, h);
+      if (!serialized || !serialized.xml) return null;
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(null);
+
+            ctx.fillStyle = serialized.veil || '#101b40';
+            ctx.fillRect(0, 0, w, h);
+
+            if (applyHeroMask) {
+              // Draw SVG to offscreen layer and apply exact Hero horizontal mask (40% -> 74%)
+              const tmp = document.createElement('canvas');
+              tmp.width = w;
+              tmp.height = h;
+              const tctx = tmp.getContext('2d');
+              if (tctx) {
+                tctx.drawImage(img, 0, 0, w, h);
+                tctx.globalCompositeOperation = 'destination-in';
+                const mask = tctx.createLinearGradient(0, 0, w, 0);
+                mask.addColorStop(0, 'rgba(0,0,0,0.06)');
+                mask.addColorStop(0.38, 'rgba(0,0,0,0.12)');
+                mask.addColorStop(0.58, 'rgba(0,0,0,0.52)');
+                mask.addColorStop(0.75, 'rgba(0,0,0,1)');
+                mask.addColorStop(1, 'rgba(0,0,0,1)');
+                tctx.fillStyle = mask;
+                tctx.fillRect(0, 0, w, h);
+                ctx.drawImage(tmp, 0, 0);
+              } else {
+                ctx.drawImage(img, 0, 0, w, h);
+              }
+            } else {
+              ctx.drawImage(img, 0, 0, w, h);
+            }
+            resolve(canvas);
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized.xml)}`;
+      });
+    } finally {
+      host.remove();
+    }
   }
 
   async function renderSceneToPngDataUrl(sceneId, rainOn, now = new Date()) {
@@ -1190,6 +1276,7 @@
     renderLabHero(now);
     renderWidgetPreview();
     scheduleHeroSceneSync(Boolean(persist));
+    window.ChronoGlassExp?.refreshBackdrop?.();
   }
 
   /**
@@ -1466,6 +1553,7 @@
         intensity: prefs.rainIntensity,
         isPreview: false,
       });
+      window.ChronoGlassExp?.syncHeroCard?.();
       heroEl?.addEventListener('click', (e) => {
         const act = heroEl.dataset.v20HeroAction;
         if (act === 'add-class') {
@@ -3112,6 +3200,9 @@
     restorePrefs,
     getWidgetThemePayload: () => (lastWidgetTheme ? { ...lastWidgetTheme, widgetStyle: prefs.widgetStyle || 'solid', heroWidgetStyle: prefs.heroWidgetStyle || 'card' } : null),
     captureAndSyncHeroScene,
+    renderHeroSceneCanvas,
+    svgRectToPx,
+    getSceneBounds: () => ({ rain: SCENE_RAIN_BOUNDS, glass: INDOOR_GLASS_BOUNDS }),
     renderWidgetPreview,
     renderHero: renderLabHero,
     renderTodayMini: renderLabTodayMini,

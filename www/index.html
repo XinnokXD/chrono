@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="./styles-v17.css" />
   <link rel="stylesheet" href="./styles-v18.css" />
   <link rel="stylesheet" href="./styles-v20.css" />
+  <link rel="stylesheet" href="./glass-exp.css" />
   <script src="./vendor/qrcode.js" defer></script>
   <script>
     (function () {
@@ -736,7 +737,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.14</span>
+          <span class="v20-version">Chrono · v2.0 beta.15</span>
         </header>
 
         <div class="v20-preferences">
@@ -788,6 +789,12 @@
                 <i data-lucide="droplets" class="w-5 h-5"></i>
                 <span>พื้นผิว</span>
                 <small id="v20-val-surface">Standard</small>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <button type="button" id="btn-open-glass-exp" class="v20-preference">
+                <i data-lucide="gem" class="w-5 h-5"></i>
+                <span class="whitespace-nowrap">Liquid Glass <em class="v20-exp-badge">LAB</em></span>
+                <small id="v20-val-glass-exp">ปิดอยู่</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
               <button type="button" class="v20-preference" data-v20-studio="motion">
@@ -849,7 +856,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.14</small>
+                <small id="v20-val-about">v2.0 beta.15</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1282,10 +1289,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.14</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.15</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดสอบ v2.0.0-beta.14 (Lab Engine)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดลอง v2.0.0-beta.15 (Glass Lab Experiment)</p>
                 </div>
               </div>
               <button
@@ -1935,7 +1942,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.14</span>
+          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.15</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ
@@ -2246,5 +2253,6 @@
   <script src="./lab-campus.js" defer></script>
   <script src="./lab-themes.js" defer></script>
   <script src="./features-v20.js" defer></script>
+  <script src="./glass-exp.js" defer></script>
 </body>
 </html>

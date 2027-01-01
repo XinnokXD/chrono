@@ -1,0 +1,671 @@
+/* ============================================================================
+ * CHRONO BETA 15 EXPERIMENT — ULTRA LIQUID GLASS UX/UI (ISOLATED MODULE)
+ * - 100% opt-in via html[data-glass-exp='on']; zero impact when disabled
+ * - Chromium / Android WebView gets real optical SVG SDF refraction + RGB dispersion
+ *   via html[data-glass-refract='chromium'] (never breaks Safari backdrop-filter)
+ * - Pairs with WebGL2 coalescing raindrops-on-glass background (#chrono-glass-exp-bg)
+ * ============================================================================ */
+
+/* Hidden SVG optical filter bank (zero layout impact) */
+#chrono-lg-svg-defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* Full-screen Ambient Refractive Backdrop + WebGL2 Raindrops Canvas (behind all UI) */
+#chrono-glass-exp-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+html[data-glass-exp='on'] #chrono-glass-exp-bg {
+  opacity: 1;
+}
+#chrono-glass-exp-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Subtle vignette & legibility wash so text over glass cards always stays effortless to read */
+#chrono-glass-exp-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 110% 85% at 50% 30%,
+    transparent 30%,
+    rgba(3, 8, 18, 0.34) 100%
+  );
+}
+html[data-mode='light'][data-glass-exp='on'] #chrono-glass-exp-bg::after {
+  background: radial-gradient(
+    ellipse 110% 85% at 50% 30%,
+    rgba(255, 255, 255, 0.08) 20%,
+    rgba(220, 232, 248, 0.24) 100%
+  );
+}
+
+/* Hide standard flat ambient backdrop while Beta 15 Glass Backdrop is active */
+html[data-glass-exp='on'] #ambient,
+html[data-glass-exp='on'] .ambient-backdrop {
+  opacity: 0 !important;
+}
+html[data-glass-exp='on'],
+html[data-glass-exp='on'] body {
+  background: transparent !important;
+}
+
+/* ============================================================================
+ * MATERIAL TOKENS (Dark & Light Adaptive Ultra-Crystal Glass)
+ * ============================================================================ */
+html[data-glass-exp='on'] {
+  --lg-surface: rgba(14, 22, 38, 0.42);
+  --lg-surface-strong: rgba(12, 19, 34, 0.56);
+  --lg-dock-bg: rgba(16, 24, 42, 0.24);
+  --lg-pill-bg: rgba(255, 255, 255, 0.14);
+  --lg-orb-bg: rgba(255, 255, 255, 0.14);
+  --lg-border-hi: rgba(255, 255, 255, 0.46);
+  --lg-border-lo: rgba(255, 255, 255, 0.14);
+  --lg-prism-a: rgba(108, 226, 255, 0.42);
+  --lg-prism-b: rgba(236, 134, 255, 0.34);
+  --lg-caustic: rgba(196, 240, 255, 0.22);
+  --lg-shadow-deep: 0 14px 36px -8px rgba(2, 6, 18, 0.52);
+  --lg-specular-card:
+    inset 0 1.25px 0 var(--lg-border-hi),
+    inset 0 -1px 0 var(--lg-border-lo),
+    inset 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset -1px 0 0 rgba(255, 255, 255, 0.10),
+    0 12px 32px -10px rgba(2, 8, 24, 0.46);
+  --lg-specular-chrome:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 1.5px 0 2px var(--lg-prism-a),
+    inset -1.5px 0 2px var(--lg-prism-b),
+    0 14px 38px -8px rgba(2, 8, 24, 0.56);
+  --lg-sheen: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.07) 26%,
+    transparent 52%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+}
+
+html[data-glass-exp='on'][data-mode='light'] {
+  --lg-surface: rgba(255, 255, 255, 0.48);
+  --lg-surface-strong: rgba(255, 255, 255, 0.64);
+  --lg-dock-bg: rgba(255, 255, 255, 0.30);
+  --lg-pill-bg: rgba(255, 255, 255, 0.48);
+  --lg-orb-bg: rgba(255, 255, 255, 0.38);
+  --lg-border-hi: rgba(255, 255, 255, 0.92);
+  --lg-border-lo: rgba(120, 154, 196, 0.26);
+  --lg-prism-a: rgba(56, 189, 248, 0.40);
+  --lg-prism-b: rgba(217, 70, 239, 0.30);
+  --lg-caustic: rgba(255, 255, 255, 0.62);
+  --lg-specular-card:
+    inset 0 1.5px 0 var(--lg-border-hi),
+    inset 0 -1px 0 var(--lg-border-lo),
+    inset 1px 0 0 rgba(255, 255, 255, 0.56),
+    inset -1px 0 0 rgba(255, 255, 255, 0.35),
+    0 12px 30px -10px rgba(24, 52, 92, 0.16);
+  --lg-specular-chrome:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 0 rgba(120, 154, 196, 0.32),
+    inset 1.5px 0 2px var(--lg-prism-a),
+    inset -1.5px 0 2px var(--lg-prism-b),
+    0 14px 36px -8px rgba(24, 52, 92, 0.22);
+  --lg-sheen: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.18) 28%,
+    transparent 54%,
+    rgba(255, 255, 255, 0.24) 100%
+  );
+}
+
+/* ============================================================================
+ * 1. FLOATING BOTTOM NAVIGATION DOCK + SLIDING CRYSTAL LENS CAPSULE
+ * ============================================================================ */
+html[data-glass-exp='on'] .glass-nav {
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  max-width: 456px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  transform: none !important;
+  bottom: calc(10px + var(--safe-bottom, 0px)) !important;
+  padding: 0 !important;
+  border-radius: 36px !important;
+  border: 0 !important;
+  background: var(--lg-sheen), var(--lg-dock-bg) !important;
+  box-shadow: var(--lg-specular-chrome) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.9) brightness(1.06) !important;
+  backdrop-filter: blur(18px) saturate(1.9) brightness(1.06) !important;
+}
+
+/* True Optical SVG SDF Refraction + Chromatic Dispersion on Chromium / Android WebView */
+html[data-glass-exp='on'][data-glass-refract='chromium'] .glass-nav {
+  backdrop-filter: url(#chrono-lg-dock) blur(3.5px) saturate(1.95) brightness(1.06) !important;
+}
+
+/* Sliding Active Tab Lens Pill (magnifies & bends underlying dock edge) */
+html[data-glass-exp='on'] .glass-nav .v17-nav-grid::before {
+  border-radius: 30px !important;
+  background:
+    radial-gradient(100% 85% at 50% -18%, rgba(255, 255, 255, 0.56), transparent 64%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.32), transparent 46%, rgba(255, 255, 255, 0.14)),
+    color-mix(in srgb, var(--accent) 18%, var(--lg-pill-bg)) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.24),
+    inset 1px 0 1.5px var(--lg-prism-a),
+    inset -1px 0 1.5px var(--lg-prism-b),
+    0 5px 16px -4px color-mix(in srgb, var(--accent) 34%, rgba(0, 0, 0, 0.26)) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.8) brightness(1.1) !important;
+  backdrop-filter: blur(10px) saturate(1.8) brightness(1.1) !important;
+  transition: transform 340ms cubic-bezier(0.22, 1.18, 0.36, 1) !important;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .glass-nav .v17-nav-grid::before {
+  backdrop-filter: url(#chrono-lg-pill) blur(1.2px) saturate(1.9) brightness(1.12) !important;
+}
+
+/* ============================================================================
+ * 2. SPHERICAL CRYSTAL ORB BUTTONS (+ FAB, Header Buttons)
+ * ============================================================================ */
+html[data-glass-exp='on'] #fab-add,
+html[data-glass-exp='on'] .v20-top-add {
+  border-radius: 999px !important;
+  border: 0 !important;
+  background:
+    radial-gradient(95% 75% at 32% 16%, rgba(255, 255, 255, 0.62), transparent 56%),
+    radial-gradient(85% 65% at 72% 88%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 62%),
+    color-mix(in srgb, var(--accent) 26%, var(--lg-orb-bg)) !important;
+  color: #ffffff !important;
+  box-shadow: var(--lg-specular-chrome) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(2) brightness(1.1) !important;
+  backdrop-filter: blur(12px) saturate(2) brightness(1.1) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 200ms ease !important;
+}
+html[data-glass-exp='on'][data-mode='light'] #fab-add,
+html[data-glass-exp='on'][data-mode='light'] .v20-top-add {
+  color: var(--ink) !important;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] #fab-add,
+html[data-glass-exp='on'][data-glass-refract='chromium'] .v20-top-add {
+  backdrop-filter: url(#chrono-lg-orb) blur(0.8px) saturate(2) brightness(1.12) !important;
+}
+html[data-glass-exp='on'] #fab-add:active,
+html[data-glass-exp='on'] .v20-top-add:active {
+  transform: scale(0.92) !important;
+}
+
+html[data-glass-exp='on'] .v20-top-icon-btn {
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--lg-sheen), var(--lg-orb-bg) !important;
+  box-shadow:
+    inset 0 1.25px 0 var(--lg-border-hi),
+    inset 0 -1px 0 var(--lg-border-lo),
+    0 6px 18px -6px rgba(2, 8, 24, 0.34) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.8) !important;
+  backdrop-filter: blur(12px) saturate(1.8) !important;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .v20-top-icon-btn {
+  backdrop-filter: url(#chrono-lg-orb) blur(1px) saturate(1.85) !important;
+}
+
+/* ============================================================================
+ * 3. LIQUID GLASS CARDS, MODE BAR, PILLS & TOGGLE LENS KNOBS
+ * ============================================================================ */
+html[data-glass-exp='on'] :is(
+  .glass-card,
+  .v20-pref-group,
+  .v20-accent-card,
+  .v20-class-card,
+  .v20-modes,
+  .v20-gap-strip,
+  .v20-day-finished,
+  .v20-rain-opts
+) {
+  border: 0 !important;
+  background: var(--lg-sheen), var(--lg-surface) !important;
+  box-shadow: var(--lg-specular-card) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.7) brightness(1.03) !important;
+  backdrop-filter: blur(14px) saturate(1.7) brightness(1.03) !important;
+}
+
+html[data-glass-exp='on'] .v20-class-card.is-live {
+  background:
+    linear-gradient(112deg, color-mix(in srgb, var(--tone, var(--accent)) 22%, transparent), transparent 58%),
+    var(--lg-sheen),
+    var(--lg-surface) !important;
+}
+
+/* Hero Card & Status Lens Pill */
+html[data-glass-exp='on'] .v20-hero {
+  border: 0 !important;
+  box-shadow: var(--lg-specular-chrome) !important;
+}
+html[data-glass-exp='on'] .v20-hero-status {
+  border: 0 !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.28), transparent 60%),
+    rgba(8, 16, 36, 0.34) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 12px rgba(2, 8, 24, 0.22) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.7) !important;
+  backdrop-filter: blur(10px) saturate(1.7) !important;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .v20-hero-status {
+  backdrop-filter: url(#chrono-lg-pill) blur(1.2px) saturate(1.8) !important;
+}
+html[data-glass-exp='on'][data-mode='light'] .v20-hero-status {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.38)) !important;
+}
+
+/* Segmented Mode Pill & Active Pill */
+html[data-glass-exp='on'] .v20-modes button[aria-pressed='true'],
+html[data-glass-exp='on'] .v20-rain-seg button[aria-pressed='true'] {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.36), transparent 60%),
+    color-mix(in srgb, var(--accent) 18%, var(--lg-pill-bg)) !important;
+  box-shadow:
+    inset 0 1.2px 0 var(--lg-border-hi),
+    inset 0 -1px 0 var(--lg-border-lo),
+    0 4px 12px -4px rgba(0, 0, 0, 0.24) !important;
+}
+
+/* Liquid Glass Switch Thumb (Apple iOS 26 style clear swelling droplet knob) */
+html[data-glass-exp='on'] .v20-toggle-pill {
+  border: 1px solid var(--lg-border-lo) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-glass-exp='on'] .v20-toggle-pill::after {
+  background:
+    radial-gradient(85% 75% at 35% 24%, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.52) 60%, rgba(220, 240, 255, 0.36)) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.16),
+    0 3px 10px rgba(2, 10, 26, 0.34) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1), width 180ms ease !important;
+}
+html[data-glass-exp='on'] .v20-toggle-row:active .v20-toggle-pill::after {
+  width: 28px !important;
+}
+
+/* ============================================================================
+ * 4. MODAL BOTTOM SHEETS (Thick Crystal Sheet with Luminous Top Lip)
+ * ============================================================================ */
+html[data-glass-exp='on'] .modal-sheet {
+  border: 0 !important;
+  background: var(--lg-sheen), var(--lg-surface-strong) !important;
+  box-shadow:
+    inset 0 1.5px 0 var(--lg-border-hi),
+    inset 1.5px 0 2px var(--lg-prism-a),
+    inset -1.5px 0 2px var(--lg-prism-b),
+    0 -14px 44px rgba(2, 8, 24, 0.48) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.85) brightness(1.04) !important;
+  backdrop-filter: blur(22px) saturate(1.85) brightness(1.04) !important;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .modal-sheet {
+  backdrop-filter: url(#chrono-lg-card) blur(16px) saturate(1.85) brightness(1.04) !important;
+}
+
+/* ============================================================================
+ * 5. SETTINGS ENTRY BADGE & BETA 15 GLASS LAB STUDIO UI
+ * ============================================================================ */
+.v20-exp-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.35);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.lg-lab-hero {
+  position: relative;
+  height: 148px;
+  border-radius: 22px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 22% 28%, #06b6d4 0%, transparent 50%),
+    radial-gradient(circle at 78% 72%, #ec4899 0%, transparent 52%),
+    radial-gradient(circle at 56% 24%, #8b5cf6 0%, transparent 48%),
+    linear-gradient(135deg, #081226 0%, #152548 52%, #1d1438 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+}
+.lg-lab-stripe {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  height: 28px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lg-lab-stripe.is-a {
+  top: 28px;
+  background: linear-gradient(90deg, #0ea5e9, #a855f7, #ec4899, #f59e0b, #22c55e);
+  transform: rotate(-4deg);
+  opacity: 0.92;
+}
+.lg-lab-stripe.is-b {
+  bottom: 24px;
+  background: linear-gradient(90deg, #22c55e, #06b6d4, #3b82f6, #ec4899);
+  transform: rotate(3deg);
+  opacity: 0.85;
+}
+.lg-lab-demo-pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 20px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0.16)),
+    rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.25),
+    inset 1.5px 0 2px rgba(108, 226, 255, 0.55),
+    inset -1.5px 0 2px rgba(236, 134, 255, 0.45),
+    0 12px 30px rgba(4, 10, 26, 0.42);
+  -webkit-backdrop-filter: blur(10px) saturate(1.9);
+  backdrop-filter: blur(10px) saturate(1.9);
+}
+html[data-glass-refract='chromium'] .lg-lab-demo-pill {
+  backdrop-filter: url(#chrono-lg-pill) blur(1px) saturate(2) brightness(1.08);
+}
+.lg-lab-demo-orb {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+  background:
+    radial-gradient(90% 70% at 32% 18%, rgba(255, 255, 255, 0.65), transparent 56%),
+    rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.26),
+    inset 1.5px 0 2px rgba(108, 226, 255, 0.55),
+    inset -1.5px 0 2px rgba(236, 134, 255, 0.45),
+    0 12px 28px rgba(4, 10, 26, 0.42);
+  -webkit-backdrop-filter: blur(8px) saturate(2);
+  backdrop-filter: blur(8px) saturate(2);
+}
+html[data-glass-refract='chromium'] .lg-lab-demo-orb {
+  backdrop-filter: url(#chrono-lg-orb) blur(0.6px) saturate(2) brightness(1.1);
+}
+.lg-lab-note {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+/* ============================================================================
+ * 6. HERO CARD DROPLETS (BETA 15 v3: FRONT-GLASS + SCENE-AWARE + RIM DRIP)
+ *    - Front-Glass: inside .v20-hero at z-index: 3 & 4 (ABOVE .v20-hero-text z:2!)
+ *    - Rim-Drip Canvas: inside #hero-card-container at z-index: 6 (overflows below Hero!)
+ *    - Scene-Aware Outdoor: inside .v20-hero at z-index: 1 (behind .v20-hero-text z:2)
+ *    - Scene-Aware Indoor: inside .v20-scene-stage before .campus.is-fg (z:1 < fg z:2)
+ * ============================================================================ */
+html[data-glass-exp='on'] #hero-card-container {
+  position: relative;
+  overflow: visible;
+}
+.chrono-hero-drop-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.chrono-hero-drop-layer.is-outdoor {
+  z-index: 1;
+}
+.chrono-hero-drop-layer.is-indoor {
+  z-index: 1;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+.chrono-hero-drop-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Hero Card Outermost Front-Glass Refraction (above Hero text & scene, clipped to card radius) */
+.chrono-hero-front-refract {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: strict;
+  background: transparent;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .v20-hero[data-hero-drops='front-static'] .chrono-hero-front-refract {
+  backdrop-filter: url(#chrono-hero-front-static);
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'] .v20-hero[data-hero-drops='front-live'] .chrono-hero-front-refract {
+  backdrop-filter: url(#chrono-hero-front-live);
+}
+.chrono-hero-front-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  display: block;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+/* Harmonize iOS / Web PWA Home Screen install bar with Ultra Liquid Glass */
+html[data-glass-exp='on'] #ios-a2hs-tip {
+  border: 0 !important;
+  background: var(--lg-sheen), var(--lg-surface-strong) !important;
+  box-shadow: var(--lg-specular-chrome) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.85) brightness(1.05) !important;
+  backdrop-filter: blur(18px) saturate(1.85) brightness(1.05) !important;
+}
+/* Hero Bottom-Rim Hanging Drops + Gravity Fall + Card-Edge Splash Canvas */
+.chrono-hero-drip-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 6;
+  pointer-events: none;
+  display: block;
+}
+/* Replace rainroom static SVG window dots when live Hero droplets are active on indoor window */
+.v20-hero[data-hero-drops='indoor'] .campus.is-fg .rain-glass-dots {
+  opacity: 0 !important;
+}
+
+/* ============================================================================
+ * 7. OUTER-SCREEN REAL DOM-REFRACTING DROPLETS (BETA 15 v2/v3 ULTRA LAB)
+ *    - Outermost glass plane above cards, Dock, & modals (pointer-events: none)
+ *    - Neutral rgb(128,128,128) keeps non-droplet pixels 100% razor sharp
+ * ============================================================================ */
+#chrono-screen-drop-refract {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  contain: strict;
+  background: transparent;
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'][data-screen-drops='static'] #chrono-screen-drop-refract {
+  backdrop-filter: url(#chrono-screen-drops-static);
+}
+html[data-glass-exp='on'][data-glass-refract='chromium'][data-screen-drops='live'] #chrono-screen-drop-refract {
+  backdrop-filter: url(#chrono-screen-drops-live);
+}
+#chrono-screen-drop-shade {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 96;
+  pointer-events: none;
+  display: block;
+}
+
+/* ============================================================================
+ * 8. BETA 15 v2 LAB STUDIO GROUPED SECTIONS & SMART STACKING TIP
+ * ============================================================================ */
+.lg-lab-group {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--soft) 84%, transparent);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lg-lab-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lg-lab-subdesc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-top: -2px;
+}
+.lg-lab-sub-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.lg-lab-group .v20-rain-seg.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lg-lab-stack:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#lg-exp-controls.hidden,
+#lg-exp-controls .hidden {
+  display: none !important;
+}
+.lg-lab-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.lg-lab-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.lg-lab-chip-btn:active {
+  transform: scale(0.95);
+}
+.lg-lab-tip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 11.2px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 11%, var(--soft));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+.lg-lab-tip-btn {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  white-space: nowrap;
+}
+
+/* Accessibility: always honor Reduce Transparency */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass-exp='on'] .glass-nav,
+  html[data-glass-exp='on'] .modal-sheet,
+  html[data-glass-exp='on'] :is(.glass-card, .v20-pref-group, .v20-class-card, .v20-modes) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--paper) !important;
+  }
+}

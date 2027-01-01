@@ -1,5 +1,5 @@
 /* Chrono v2.0 Offline-First Service Worker (Web / iOS PWA only; skipped inside native Android APK) */
-const CACHE_NAME = 'chrono-pwa-v2.0.0-beta.14';
+const CACHE_NAME = 'chrono-pwa-v2.0.0-beta.15-ios1';
 
 const CORE_ASSETS = [
   './',
@@ -18,10 +18,12 @@ const CORE_ASSETS = [
   './lab-campus.js',
   './lab-themes.js',
   './features-v20.js',
+  './glass-exp.js',
   './styles.css',
   './styles-v17.css',
   './styles-v18.css',
   './styles-v20.css',
+  './glass-exp.css',
   './vendor/tailwind.css',
   './vendor/lucide.min.js',
   './vendor/qrcode.js',
