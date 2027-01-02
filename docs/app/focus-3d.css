@@ -399,3 +399,78 @@ html[data-mode='light'] .f3d-chip {
 #focus-timer-card.is-3d-active .v17-timer-controls {
   margin-top: 0.25rem;
 }
+
+/* Segmented Pill Controls inside 3D Room Modal (Toast Mode & Random Pace) */
+.f3d-opt-block {
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: opacity 160ms ease;
+}
+
+html[data-mode='light'] .f3d-opt-block {
+  border-top-color: rgba(15, 23, 42, 0.09);
+}
+
+.f3d-opt-block.is-disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.f3d-opt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.38rem;
+}
+
+.f3d-opt-meta {
+  font-size: 10px;
+  color: var(--muted, #94a3b8);
+}
+
+.f3d-seg3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.28rem;
+  padding: 0.22rem;
+  border-radius: 0.78rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-mode='light'] .f3d-seg3 {
+  background: rgba(15, 23, 42, 0.055);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+.f3d-seg-btn {
+  padding: 0.42rem 0.25rem;
+  border-radius: 0.58rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #a1a1aa);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.f3d-seg-btn:active {
+  transform: scale(0.96);
+}
+
+.f3d-seg-btn.active {
+  background: var(--button, #0e7490);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.f3d-seg-btn small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 500;
+  opacity: 0.78;
+  margin-top: 1px;
+}

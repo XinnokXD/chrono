@@ -763,7 +763,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.16</span>
+          <span class="v20-version">Chrono · v2.0 beta.17</span>
         </header>
 
         <div class="v20-preferences">
@@ -882,7 +882,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.16</small>
+                <small id="v20-val-about">v2.0 beta.17</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1315,10 +1315,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.16</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.17</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดลอง v2.0.0-beta.16 (3D Focus Room + Glass Lab)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดลอง v2.0.0-beta.17 (3D Focus Room + Calm Pace)</p>
                 </div>
               </div>
               <button
@@ -1968,7 +1968,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.16</span>
+          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.17</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ
@@ -2270,7 +2270,7 @@
   </div>
 
   <!-- ========================================================================
-       MODAL: 3D FOCUS ROOM SELECTOR & GESTURES (v2.0 beta.16)
+       MODAL: 3D FOCUS ROOM SELECTOR & GESTURES (v2.0 beta.17)
        ======================================================================== -->
   <div id="modal-focus-3d-rooms" class="modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="f3d-rooms-title">
     <div class="modal-sheet glass-sheet f3d-sheet rounded-t-3xl bottom-nav-safe space-y-3.5">
@@ -2310,10 +2310,34 @@
 
       <div class="f3d-toggle-row">
         <div>
-          <div class="f3d-toggle-title">สุ่มท่าทางและบรรยากาศอัตโนมัติ</div>
-          <div class="f3d-toggle-sub">น้องแมวพลิกตัว/หาว และคนอ่านพลิกหน้า/จิบกาแฟเอง</div>
+          <div class="f3d-toggle-title">สุ่มท่าทางอัตโนมัติ</div>
+          <div class="f3d-toggle-sub">น้องแมวพลิกตัว/หาว และคนอ่านพลิกหน้า/จิบกาแฟ</div>
         </div>
         <input id="f3d-auto-anim-chk" type="checkbox" checked class="f3d-chk" />
+      </div>
+
+      <div id="f3d-pace-wrap" class="f3d-opt-block">
+        <div class="f3d-opt-head">
+          <span class="f3d-toggle-title">ความถี่การขยับสุ่ม</span>
+          <span class="f3d-opt-meta">เว้นจังหวะไม่ให้ขยับทับกัน</span>
+        </div>
+        <div class="f3d-seg3" role="group" aria-label="ความถี่การขยับสุ่ม">
+          <button type="button" class="f3d-seg-btn active" data-f3d-pace="calm">ผ่อนคลาย<small>25–60 วิ</small></button>
+          <button type="button" class="f3d-seg-btn" data-f3d-pace="balanced">กำลังดี<small>14–30 วิ</small></button>
+          <button type="button" class="f3d-seg-btn" data-f3d-pace="lively">คึกคัก<small>6–12 วิ</small></button>
+        </div>
+      </div>
+
+      <div class="f3d-opt-block">
+        <div class="f3d-opt-head">
+          <span class="f3d-toggle-title">ป้ายบอกชื่อท่าทาง</span>
+          <span class="f3d-opt-meta">ข้อความมุมบนซ้ายของฉาก</span>
+        </div>
+        <div class="f3d-seg3" role="group" aria-label="ป้ายบอกชื่อท่าทาง">
+          <button type="button" class="f3d-seg-btn" data-f3d-toast-mode="off">ปิด</button>
+          <button type="button" class="f3d-seg-btn active" data-f3d-toast-mode="tap">เฉพาะตอนแตะ</button>
+          <button type="button" class="f3d-seg-btn" data-f3d-toast-mode="all">แสดงตลอด</button>
+        </div>
       </div>
 
       <div class="space-y-2.5 pt-1">
@@ -2340,7 +2364,7 @@
   </div>
 
   <!-- ========================================================================
-       MODAL: TAP-TO-ZOOM 3D DESK CLOCK (v2.0 beta.16)
+       MODAL: TAP-TO-ZOOM 3D DESK CLOCK (v2.0 beta.17)
        ======================================================================== -->
   <div id="modal-focus-3d-clock" class="modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="f3d-zoom-clock-sub">
     <div class="modal-sheet glass-sheet f3d-clock-sheet space-y-3">

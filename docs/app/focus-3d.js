@@ -10,12 +10,16 @@
 
   const STORAGE_KEY = 'chrono_focus_3d_prefs';
   const VALID_ROOMS = ['midnight', 'minimal', 'rainy', 'library'];
+  const VALID_TOAST_MODES = ['off', 'tap', 'all'];
+  const VALID_PACES = ['calm', 'balanced', 'lively'];
 
   function loadPrefs() {
     const defaults = {
       viewMode: '3d', // '3d' | '2d'
       room: 'midnight',
       autoAnimate: true,
+      toastMode: 'tap', // 'off' | 'tap' | 'all'
+      randomPace: 'calm', // 'calm' | 'balanced' | 'lively'
       // Extensible future profile slots (kept backwards-compatible for v2.1+ customization)
       profile: {
         character: 'boy',
@@ -34,6 +38,8 @@
         viewMode: parsed.viewMode === '2d' ? '2d' : '3d',
         room: VALID_ROOMS.includes(parsed.room) ? parsed.room : 'midnight',
         autoAnimate: parsed.autoAnimate !== false,
+        toastMode: VALID_TOAST_MODES.includes(parsed.toastMode) ? parsed.toastMode : 'tap',
+        randomPace: VALID_PACES.includes(parsed.randomPace) ? parsed.randomPace : 'calm',
         profile: Object.assign({}, defaults.profile, parsed.profile || {}),
       };
     } catch (e) {
@@ -66,7 +72,16 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-  function showStageToast(msg) {
+  function hideStageToast() {
+    clearTimeout(toastTimer);
+    $('#f3d-toast')?.classList.remove('show');
+  }
+
+  function showStageToast(ev) {
+    const msg = typeof ev === 'string' ? ev : ev?.label;
+    const isManual = typeof ev === 'object' && ev !== null ? Boolean(ev.manual) : true;
+    if (prefs.toastMode === 'off') return;
+    if (prefs.toastMode === 'tap' && !isManual) return;
     const el = $('#f3d-toast');
     if (!el || !msg) return;
     el.textContent = msg;
@@ -161,6 +176,14 @@
     });
     const chk = $('#f3d-auto-anim-chk');
     if (chk) chk.checked = Boolean(prefs.autoAnimate);
+    $$('[data-f3d-toast-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.f3dToastMode === prefs.toastMode);
+    });
+    $$('[data-f3d-pace]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.f3dPace === prefs.randomPace);
+    });
+    const paceWrap = $('#f3d-pace-wrap');
+    if (paceWrap) paceWrap.classList.toggle('is-disabled', !prefs.autoAnimate);
   }
 
   function fallbackTo2D(toastMessage) {
@@ -193,7 +216,7 @@
         if (engine || webglFailed || prefs.viewMode !== '3d') return;
         try {
           engine = createFn(stageEl, {
-            onEvent: (ev) => showStageToast(ev?.label),
+            onEvent: (ev) => showStageToast(ev),
             onClockTap: () => openChronoModal('modal-focus-3d-clock'),
             onContextLost: () => {
               fallbackTo2D('WebGL ถูกพักโดยระบบ — สลับเป็นโหมด 2D ชั่วคราวแล้ว');
@@ -201,6 +224,7 @@
           });
           engine.setRoom(prefs.room);
           engine.setAutoAnimate(prefs.autoAnimate);
+          if (typeof engine.setRandomPace === 'function') engine.setRandomPace(prefs.randomPace);
           engine.setTimerState({
             timeStr: latestTimer.timeStr,
             running: latestTimer.running,
@@ -327,6 +351,29 @@
       prefs.autoAnimate = Boolean(e.target.checked);
       savePrefs();
       if (engine) engine.setAutoAnimate(prefs.autoAnimate);
+      syncRoomModalUI();
+    });
+
+    $$('[data-f3d-toast-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.f3dToastMode;
+        if (!VALID_TOAST_MODES.includes(mode)) return;
+        prefs.toastMode = mode;
+        savePrefs();
+        if (mode === 'off') hideStageToast();
+        syncRoomModalUI();
+      });
+    });
+
+    $$('[data-f3d-pace]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pace = btn.dataset.f3dPace;
+        if (!VALID_PACES.includes(pace)) return;
+        prefs.randomPace = pace;
+        savePrefs();
+        if (engine && typeof engine.setRandomPace === 'function') engine.setRandomPace(pace);
+        syncRoomModalUI();
+      });
     });
 
     $$('[data-f3d-cat]').forEach((btn) => {
