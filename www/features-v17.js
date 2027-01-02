@@ -1474,6 +1474,7 @@
       btn.classList.toggle('active', btn.dataset.focusSound === focusAudio.preset);
     });
     renderCloudPlaylistUI();
+    window.ChronoFocus3D?.syncTimer?.({ musicOn: Boolean(focusAudio.playing) });
   }
 
   function syncNativeFocusService(force = false) {
@@ -1605,6 +1606,14 @@
     if (todayEl) todayEl.textContent = `${todayMin} น.`;
     if (sessEl) sessEl.textContent = `${stats.totalSessions || 0}`;
     if (totalEl) totalEl.textContent = stats.totalMinutes >= 60 ? `${(stats.totalMinutes / 60).toFixed(1)} ชม.` : `${stats.totalMinutes || 0} น.`;
+
+    window.ChronoFocus3D?.syncTimer?.({
+      timeStr: `${core.pad2(mm)}:${core.pad2(ss)}`,
+      running: Boolean(t.running),
+      mode: t.mode,
+      musicOn: Boolean(focusAudio.playing),
+      subText: sub ? sub.textContent : '',
+    });
   }
 
   function completeCurrentTimerSession(autoCompleted = true) {

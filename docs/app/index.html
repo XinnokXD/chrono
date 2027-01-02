@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="./styles-v18.css" />
   <link rel="stylesheet" href="./styles-v20.css" />
   <link rel="stylesheet" href="./glass-exp.css" />
+  <link rel="stylesheet" href="./focus-3d.css" />
   <script src="./vendor/qrcode.js" defer></script>
   <script>
     (function () {
@@ -562,6 +563,30 @@
             <button type="button" data-focus-mode="long" class="v17-seg-btn">พักยาว</button>
           </div>
 
+          <!-- 2D Classic Ring vs 3D Study Room Switcher -->
+          <div class="f3d-view-switch" role="group" aria-label="เลือกรูปแบบหน้าจับเวลา">
+            <button type="button" data-focus-view="2d" class="f3d-view-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3ZM12 16v4M8 20h8"/></svg>
+              <span>2D ปกติ</span>
+            </button>
+            <button type="button" data-focus-view="3d" class="f3d-view-btn active">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 3 7.2v9.6l9 4.7 9-4.7V7.2ZM3 7.2 12 12l9-4.8M12 12v9.5"/></svg>
+              <span>3D ห้องอ่านหนังสือ</span>
+            </button>
+          </div>
+
+          <!-- Interactive 3D Focus Room Stage -->
+          <div id="focus-3d-stage" class="f3d-stage hidden">
+            <div id="f3d-loading" class="f3d-loading">
+              <div class="f3d-spinner"></div>
+              <span>กำลังจัดห้องอ่านหนังสือ 3D...</span>
+            </div>
+            <button type="button" id="btn-f3d-open-rooms" class="f3d-layers-fab" aria-label="เลือกห้องอ่านหนังสือและท่าทาง" title="เลือกห้องอ่านหนังสือและท่าทาง">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5ZM2.5 12.5 12 17.5l9.5-5M2.5 16.5 12 21.5l9.5-5"/></svg>
+            </button>
+            <div id="f3d-toast" class="f3d-toast" aria-live="polite"></div>
+          </div>
+
           <div id="focus-timer-wrap" class="v17-timer-wrap">
             <span id="focus-timer-aura" class="v20-timer-aura" aria-hidden="true"></span>
             <span id="focus-timer-ripple" class="v20-timer-ripple" aria-hidden="true"></span>
@@ -589,6 +614,7 @@
               <i data-lucide="skip-forward" class="w-4 h-4"></i>
             </button>
           </div>
+          <p id="f3d-hint" class="f3d-hint hidden">ลากเอียงมุมได้ · แตะแมว หูฟัง หนังสือ กาแฟ หรือนาฬิกา 25:00</p>
 
           <!-- Presets & Subject Picker -->
           <div class="grid grid-cols-3 gap-1.5 pt-1">
@@ -737,7 +763,7 @@
       <section id="view-settings" class="view-panel" aria-label="ตั้งค่าและสำรองข้อมูล">
         <header class="v20-pref-header">
           <h1>ตั้งค่า</h1>
-          <span class="v20-version">Chrono · v2.0 beta.15</span>
+          <span class="v20-version">Chrono · v2.0 beta.16</span>
         </header>
 
         <div class="v20-preferences">
@@ -856,7 +882,7 @@
               <button type="button" class="v20-preference" data-v20-studio="about">
                 <i data-lucide="sparkles" class="w-5 h-5"></i>
                 <span>อัปเดตและเกี่ยวกับแอป</span>
-                <small id="v20-val-about">v2.0 beta.15</small>
+                <small id="v20-val-about">v2.0 beta.16</small>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1289,10 +1315,10 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="text-base font-bold text-zinc-50 leading-none">Chrono</h3>
-                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.15</span>
+                    <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full accent-pill">v2.0 beta.16</span>
                     <span id="update-available-badge" class="hidden font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">มีอัปเดต</span>
                   </div>
-                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดลอง v2.0.0-beta.15 (Glass Lab Experiment)</p>
+                  <p id="update-check-status" class="text-xs text-zinc-400 truncate mt-1">เวอร์ชันทดลอง v2.0.0-beta.16 (3D Focus Room + Glass Lab)</p>
                 </div>
               </div>
               <button
@@ -1942,7 +1968,7 @@
       <div class="flex flex-col items-center text-center pt-1 space-y-2.5">
         <img src="./icon.svg" alt="Chrono" width="60" height="60" class="w-14 h-14 rounded-2xl border border-white/15 shadow-lg" />
         <div>
-          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.15</span>
+          <span data-chrono-version="upper" class="font-mono-num text-[10px] px-2 py-0.5 rounded-full accent-pill">CHRONO v2.0 beta.16</span>
           <h3 id="modal-onboarding-title" class="text-xl font-bold text-zinc-50 mt-2">ยินดีต้อนรับสู่ Chrono</h3>
           <p class="text-xs text-zinc-400 mt-1 max-w-[320px] leading-relaxed">
             จัดตารางเรียน งานการบ้าน สอบ โฟกัส คะแนนเก็บ และ GPA ครบจบในที่เดียว เลือกวิธีเริ่มต้นได้เลยครับ
@@ -2243,6 +2269,91 @@
     </div>
   </div>
 
+  <!-- ========================================================================
+       MODAL: 3D FOCUS ROOM SELECTOR & GESTURES (v2.0 beta.16)
+       ======================================================================== -->
+  <div id="modal-focus-3d-rooms" class="modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="f3d-rooms-title">
+    <div class="modal-sheet glass-sheet f3d-sheet rounded-t-3xl bottom-nav-safe space-y-3.5">
+      <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="f3d-rooms-title" class="text-base font-bold text-zinc-50">เลือกห้องอ่านหนังสือ 3D</h3>
+          <p class="f3d-sheet-sub">เปลี่ยนบรรยากาศได้ตลอดเวลาโดยไม่หยุดจับเวลา</p>
+        </div>
+        <button type="button" data-close-modal="modal-focus-3d-rooms" aria-label="ปิดหน้าต่าง" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-zinc-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="f3d-room-grid">
+        <button type="button" class="f3d-room-card is-selected" data-f3d-room="midnight">
+          <div class="f3d-room-thumb"><img data-f3d-thumb="midnight" alt="ห้องกลางคืน" /></div>
+          <div class="f3d-room-title">ห้องกลางคืน</div>
+          <div class="f3d-room-sub">ผนังคราม · ม่านส้ม · ดาวตก</div>
+        </button>
+        <button type="button" class="f3d-room-card" data-f3d-room="minimal">
+          <div class="f3d-room-thumb"><img data-f3d-thumb="minimal" alt="ห้องมินิมอล" /></div>
+          <div class="f3d-room-title">ห้องมินิมอล</div>
+          <div class="f3d-room-sub">แสงเช้า · เนินเขา · โทนคลีน</div>
+        </button>
+        <button type="button" class="f3d-room-card" data-f3d-room="rainy">
+          <div class="f3d-room-thumb"><img data-f3d-thumb="rainy" alt="กระท่อมฝน" /></div>
+          <div class="f3d-room-title">กระท่อมฝน</div>
+          <div class="f3d-room-sub">คานไม้ซุง · ป่าสน · ฝนตก 3D</div>
+        </button>
+        <button type="button" class="f3d-room-card" data-f3d-room="library">
+          <div class="f3d-room-thumb"><img data-f3d-thumb="library" alt="ห้องสมุด" /></div>
+          <div class="f3d-room-title">ห้องสมุด</div>
+          <div class="f3d-room-sub">ชั้นหนังสือคู่ · โคมไฟมรกต</div>
+        </button>
+      </div>
+
+      <div class="f3d-toggle-row">
+        <div>
+          <div class="f3d-toggle-title">สุ่มท่าทางและบรรยากาศอัตโนมัติ</div>
+          <div class="f3d-toggle-sub">น้องแมวพลิกตัว/หาว และคนอ่านพลิกหน้า/จิบกาแฟเอง</div>
+        </div>
+        <input id="f3d-auto-anim-chk" type="checkbox" checked class="f3d-chk" />
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <div>
+          <div class="f3d-sec-lbl text-amber-300">เล่นท่าน้องแมวส้ม</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="f3d-chip" data-f3d-cat="roll">พลิกตัวนอนตะแคง</button>
+            <button type="button" class="f3d-chip" data-f3d-cat="yawn">ลุกหาว</button>
+            <button type="button" class="f3d-chip" data-f3d-cat="lookUp">เงยหน้ามอง</button>
+          </div>
+        </div>
+        <div>
+          <div class="f3d-sec-lbl text-cyan-300">เล่นท่าคนอ่านหนังสือ</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="f3d-chip" data-f3d-student="flipPage">พลิกหน้าหนังสือ</button>
+            <button type="button" class="f3d-chip" data-f3d-student="sipCoffee">จิบกาแฟ</button>
+            <button type="button" class="f3d-chip" data-f3d-student="wear">ถอด/สวมหูฟัง</button>
+            <button type="button" class="f3d-chip" data-f3d-student="stretch">บิดขี้เกียจ</button>
+            <button type="button" class="f3d-chip" data-f3d-student="headphoneNod">ปรับหูฟัง</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: TAP-TO-ZOOM 3D DESK CLOCK (v2.0 beta.16)
+       ======================================================================== -->
+  <div id="modal-focus-3d-clock" class="modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="f3d-zoom-clock-sub">
+    <div class="modal-sheet glass-sheet f3d-clock-sheet space-y-3">
+      <div id="f3d-zoom-clock-sub" class="text-xs font-bold accent-text tracking-wide">โฟกัส • รอบ 0/4</div>
+      <div id="f3d-zoom-clock-val" class="f3d-zoom-time">25:00</div>
+      <p class="f3d-clock-note">แตะนาฬิกาบนโต๊ะในฉาก 3D ได้ทุกเมื่อเพื่อขยายดูเวลาชัดๆ</p>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button type="button" id="btn-f3d-zoom-toggle" class="py-2.5 px-3 rounded-xl accent-btn-primary text-xs font-bold active:scale-[0.98] transition">เริ่ม / ทำต่อ</button>
+        <button type="button" data-close-modal="modal-focus-3d-clock" class="py-2.5 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 text-zinc-100 text-xs font-semibold active:scale-[0.98] transition">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Application Core & Focused Features -->
   <script src="./pwa-web.js" defer></script>
   <script src="./app.js" defer></script>
@@ -2254,5 +2365,6 @@
   <script src="./lab-themes.js" defer></script>
   <script src="./features-v20.js" defer></script>
   <script src="./glass-exp.js" defer></script>
+  <script src="./focus-3d.js" defer></script>
 </body>
 </html>

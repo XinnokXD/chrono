@@ -1873,6 +1873,7 @@
     if (tabName === 'settings') renderSettingsView();
     window.ChronoV14?.onSwitchTab?.(tabName);
     window.ChronoV17?.onSwitchTab?.(tabName);
+    window.ChronoFocus3D?.onSwitchTab?.(tabName);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -1884,6 +1885,7 @@
     if (!modal) return;
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
+    window.ChronoFocus3D?.onModalChange?.();
   }
 
   function closeModal(modalId) {
@@ -1893,6 +1895,7 @@
     if (!$$('.modal-overlay.open').length) {
       document.body.style.overflow = '';
     }
+    window.ChronoFocus3D?.onModalChange?.();
   }
 
   function showConfirm({ title, message, confirmText = 'ยืนยัน', confirmTone = 'rose', onConfirm }) {

@@ -1,0 +1,401 @@
+/* ============================================================================
+ * Chrono 3D Focus Room Styles (v2.0.0-beta.16)
+ * Harmonized with Chrono Dark, Light, Accent Palettes & Ultra Liquid Glass Lab
+ * NOTE: Self-contained styles (never rely on arbitrary Tailwind classes not in vendor/tailwind.css)
+ * ============================================================================ */
+
+/* High-specificity hide overrides (beats .v17-timer-wrap { display: flex } & .f3d-loading { display: flex }) */
+#focus-timer-card.is-3d-active #focus-timer-wrap,
+#focus-timer-wrap.hidden,
+.f3d-stage.hidden,
+.f3d-loading.hidden,
+.f3d-hint.hidden {
+  display: none !important;
+}
+
+.f3d-view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+  padding: 0.26rem;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-mode='light'] .f3d-view-switch {
+  background: rgba(15, 23, 42, 0.055);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+.f3d-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  padding: 0.48rem 0.5rem;
+  border-radius: 0.66rem;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #a1a1aa);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+.f3d-view-btn:active {
+  transform: scale(0.97);
+}
+
+/* Uses Chrono's tuned --button token for crisp WCAG contrast with white text on ALL palettes! */
+.f3d-view-btn.active {
+  background: var(--button, #0e7490);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 16px -6px var(--accent-border, rgba(6, 182, 212, 0.48)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.f3d-view-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* Full-bleed 3D Diorama Stage inside #focus-timer-card */
+.f3d-stage {
+  position: relative;
+  width: calc(100% + 2rem);
+  margin-left: -1rem;
+  margin-right: -1rem;
+  margin-top: 0.15rem !important;
+  margin-bottom: 0 !important;
+  height: clamp(268px, 37vh, 332px);
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: radial-gradient(ellipse 82% 72% at 50% 48%, rgba(44, 58, 96, 0.22) 0%, transparent 74%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-mode='light'] .f3d-stage {
+  background: radial-gradient(ellipse 82% 72% at 50% 48%, rgba(15, 23, 42, 0.06) 0%, transparent 74%);
+}
+
+.f3d-stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.f3d-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #a1a1aa);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.f3d-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--accent, #22d3ee);
+  animation: f3dSpin 0.8s linear infinite;
+}
+
+html[data-mode='light'] .f3d-spinner {
+  border-color: rgba(15, 23, 42, 0.12);
+  border-top-color: var(--button, #0e7490);
+}
+
+@keyframes f3dSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Floating top-right Layers button to open Room & Gesture Sheet */
+.f3d-layers-fab {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 7;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f1f5f9;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+html[data-mode='light'] .f3d-layers-fab {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+}
+
+.f3d-layers-fab:active {
+  transform: scale(0.92);
+}
+
+.f3d-layers-fab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Interaction event toast pill inside 3D stage */
+.f3d-toast {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 6;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff7ed;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid var(--accent-border, rgba(251, 146, 60, 0.5));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 200ms ease, transform 200ms ease;
+  pointer-events: none;
+}
+
+.f3d-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Subtle interaction hint cleanly below controls (zero overlap) */
+.f3d-hint {
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--muted, #94a3b8);
+  margin-top: 0.25rem !important;
+  margin-bottom: 0 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Room Selector Sheet Layout & Typography (100% self-contained!) */
+#modal-focus-3d-rooms,
+#modal-focus-3d-clock {
+  z-index: 60;
+}
+
+.f3d-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 0.75rem 1.2rem 1.5rem;
+}
+
+.f3d-sheet-sub {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted, #94a3b8);
+  margin-top: 2px;
+}
+
+.f3d-room-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.f3d-room-card {
+  border-radius: 1rem;
+  padding: 0.5rem;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  transition: transform 150ms ease, border-color 170ms ease, background-color 170ms ease;
+}
+
+html[data-mode='light'] .f3d-room-card {
+  border-color: rgba(15, 23, 42, 0.1);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.f3d-room-card:active {
+  transform: scale(0.97);
+}
+
+.f3d-room-card.is-selected {
+  border-color: var(--accent, #22d3ee);
+  background: var(--accent-soft, rgba(6, 182, 212, 0.14));
+  box-shadow: 0 8px 20px -10px var(--accent-border, rgba(6, 182, 212, 0.5));
+}
+
+.f3d-room-thumb {
+  width: 100%;
+  aspect-ratio: 1.15 / 1;
+  border-radius: 0.72rem;
+  margin-bottom: 0.4rem;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 72, 110, 0.42), rgba(12, 18, 32, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.f3d-room-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.f3d-room-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink, #f4f4f5);
+}
+
+.f3d-room-card.is-selected .f3d-room-title {
+  color: var(--accent-bright, #67e8f9);
+}
+
+html[data-mode='light'] .f3d-room-card.is-selected .f3d-room-title {
+  color: var(--button, #0e7490);
+}
+
+.f3d-room-sub {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted, #94a3b8);
+  margin-top: 2px;
+}
+
+.f3d-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+html[data-mode='light'] .f3d-toggle-row {
+  border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+.f3d-toggle-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #f4f4f5);
+}
+
+.f3d-toggle-sub {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted, #94a3b8);
+  margin-top: 2px;
+}
+
+.f3d-chk {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--button, #0e7490);
+  cursor: pointer;
+}
+
+.f3d-sec-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+/* Action Gesture Chips */
+.f3d-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.74rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink, #f1f5f9);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+html[data-mode='light'] .f3d-chip {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.f3d-chip:active {
+  transform: scale(0.95);
+  background: var(--accent-soft, rgba(6, 182, 212, 0.16));
+  border-color: var(--accent-border, rgba(6, 182, 212, 0.45));
+}
+
+/* Zoomed Desk Clock Modal */
+.f3d-clock-sheet {
+  width: 100%;
+  max-width: 360px;
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.f3d-zoom-time {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #fff7ed);
+  text-shadow: 0 0 28px var(--accent-border, rgba(6, 182, 212, 0.45));
+}
+
+.f3d-clock-note {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+}
+
+/* When 3D stage is active, keep controls snug beneath diorama */
+#focus-timer-card.is-3d-active .v17-timer-controls {
+  margin-top: 0.25rem;
+}
